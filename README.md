@@ -107,13 +107,6 @@ Found a problem? Open an issue at [github.com/ilich/vscode-coldfusion/issues](ht
 
 See [CONTRIBUTING.md](https://github.com/ilich/vscode-coldfusion/blob/master/CONTRIBUTING.md) for building, testing and packaging the extension, and for syncing the snippets and grammar with cfdocs.
 
-## Acknowledgements
-
-- [`coldfusion.tmbundle`](https://github.com/textmate/coldfusion.tmbundle), on which the syntax highlighting is based.
-- [`vscode-cfml`](https://github.com/KamasamaK/vscode-cfml), [`sublimetext-cfml`](https://github.com/jcberquist/sublimetext-cfml), [`sublimetext-coldfusion`](https://github.com/SublimeText/ColdFusion) and [Ortus Solutions](https://www.ortussolutions.com), for inspiring some of the features and the CFML parser's regular expressions.
-- [`cfdocs`](https://github.com/foundeo/cfdocs), the source of the snippets and their documentation.
-- Everyone who contributed [pull requests](https://github.com/ilich/vscode-coldfusion/pulls) and [issues](https://github.com/ilich/vscode-coldfusion/issues). Thank you!
-
 ## License
 
 [MIT](https://github.com/ilich/vscode-coldfusion/blob/master/LICENSE)
