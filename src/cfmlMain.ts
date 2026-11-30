@@ -1,7 +1,6 @@
 "use strict";
 import * as vscode from "vscode";
-import { BlockCommentCommand } from "./editor/commands/BlockCommentCommand";
-import { LineCommentCommand } from "./editor/commands/LineCommentCommand";
+import { ToggleCommentCommand } from "./editor/commands/ToggleCommentCommand";
 import { CfmlSnippetsCompletionProvider } from "./editor/providers/CfmlSnippetsCompletionProvider";
 
 export const LANGUAGE_ID = "cfml";
@@ -19,13 +18,8 @@ function isEnabled(paramName: string, defaultValue: boolean = true): boolean {
 }
 
 function activateCommentsSupport(context: vscode.ExtensionContext) {
-    const lineComment = new LineCommentCommand();
-    const toggleLineCommentCommand = vscode.commands.registerCommand("cfml.toggleLineComment", lineComment.execute);
-    context.subscriptions.push(toggleLineCommentCommand);
-
-    const blockComment = new BlockCommentCommand();
-    const toggleBlockCommentCommand = vscode.commands.registerCommand("cfml.toggleBlockComment", blockComment.execute);
-    context.subscriptions.push(toggleBlockCommentCommand);
+    const toggleComment = new ToggleCommentCommand();
+    context.subscriptions.push(vscode.commands.registerCommand("cfml.toggleComment", toggleComment.execute));
 }
 
 function activateSnippets(context: vscode.ExtensionContext) {

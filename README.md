@@ -7,7 +7,7 @@ Syntax highlighting, snippets and context-aware comments for CFML (ColdFusion Ma
 - **Syntax highlighting** for `.cfm`, `.cfml` and `.cfc` files: CFML tags, CFScript, and embedded HTML, CSS, JavaScript and SQL. It works with any color theme. `<script>` blocks are colored by VS Code's own JavaScript highlighting, and `<cfquery>` and SQL strings in CFScript (such as `queryExecute()`) by VS Code's SQL highlighting, so they look the same as in `.js` and `.sql` files. CFML tags and `#expressions#` inside them are still colored as CFML.
 - **Snippets for 1,106 CFML functions and 166 CFML tags,** generated from [cfdocs](https://cfdocs.org/). Each snippet shows the documentation: description, usage and parameters, including allowed values.
 - **Multi-tag snippets** for common structures, such as `cfif`/`cfelse`, `cfswitch`, `cftry`/`cfcatch` and the different kinds of `cfloop`.
-- **Context-aware comments.** Toggle Line Comment and Toggle Block Comment use the right comment style for where the cursor is: `<!--- --->` in tag markup, `//` and `/* */` in CFScript and `<script>` blocks, and `--` in `<cfquery>`.
+- **Context-aware comments.** One shortcut comments or uncomments the current line or the selection, in the right comment style for where the cursor is: `<!--- --->` in tag markup, `//` and `/* */` in CFScript and `<script>` blocks, and `--` and `/* */` in `<cfquery>`.
 
 ## Requirements
 
@@ -15,17 +15,20 @@ VS Code 1.146 or newer.
 
 ## Keyboard shortcuts
 
-These shortcuts work in CFML files, and replace VS Code's built-in comment shortcuts there:
+In CFML files, this shortcut replaces VS Code's built-in Toggle Line Comment:
 
 | Command | Windows / Linux | macOS |
 | --- | --- | --- |
-| **CFML: Toggle Line Comment** | `Ctrl+/` | `Cmd+/` |
-| **CFML: Toggle Block Comment** | `Shift+Alt+A` | `Shift+Option+A` |
+| **CFML: Toggle Comment** | `Ctrl+/` | `Cmd+/` |
 
-- **Toggle Line Comment:** in CFScript, `<script>` and `<cfquery>`, it comments or uncomments every selected line. In tag markup, it wraps the current line in `<!--- --->`.
-- **Toggle Block Comment:** it wraps the selection in a block comment, or removes one.
+Press it again to remove the comment.
 
-You can also run both commands from the Command Palette: `Ctrl+Shift+P` on Windows/Linux, `Cmd+Shift+P` on macOS. To change the shortcuts, open Keyboard Shortcuts (`Ctrl+K Ctrl+S` on Windows/Linux, `Cmd+K Cmd+S` on macOS) and search for `cfml`.
+- **Without a selection,** it comments the current line: `//` in CFScript and `<script>`, `--` in `<cfquery>`, and `<!--- --->` around the line in tag markup.
+- **With a selection,** it comments exactly the selected text, even part of a line: `/* */` in CFScript, `<script>` and `<cfquery>`, and `<!--- --->` in tag markup.
+
+VS Code's Toggle Block Comment (`Shift+Alt+A` on Windows/Linux, `Shift+Option+A` on macOS) doesn't know which part of a CFML file you're in. Use `Ctrl+/` / `Cmd+/` with a selection instead.
+
+You can also run the command from the Command Palette: `Ctrl+Shift+P` on Windows/Linux, `Cmd+Shift+P` on macOS. To change the shortcuts, open Keyboard Shortcuts (`Ctrl+K Ctrl+S` on Windows/Linux, `Cmd+K Cmd+S` on macOS) and search for `cfml`.
 
 ## Using snippets
 
@@ -94,7 +97,6 @@ Versions before 1.1.0 shipped `CFML Light` and `CFML Dark` color themes. They we
 
 - **Comment context is a heuristic.** To choose a comment style, the extension compares the last opening and closing `<cfscript>`, `<script>` and `<cfquery>` tags before the cursor. Unusual layouts, such as these tag names inside strings or comments, can make it pick the wrong style.
 - **A file with no `<cf` tags counts as CFScript,** as in a script-based component.
-- **Line comments in tag markup only add a comment.** Toggle Line Comment wraps just the first selected line in `<!--- --->`, and running it again doesn't remove it. To comment out several lines of markup, or to remove the comment, use Toggle Block Comment.
 - **No IntelliSense.** The extension provides highlighting, snippets and comments only. There's no code completion based on your own code, no go-to-definition and no error checking.
 
 ## Project status

@@ -35,27 +35,16 @@
     "contributes": {
         "commands": [
             {
-                "command": "cfml.toggleBlockComment",
+                "command": "cfml.toggleComment",
                 "category": "CFML",
-                "title": "Toggle Block Comment"
-            },
-            {
-                "command": "cfml.toggleLineComment",
-                "category": "CFML",
-                "title": "Toggle Line Comment"
+                "title": "Toggle Comment"
             }
         ],
         "keybindings": [
             {
-                "command": "cfml.toggleLineComment",
+                "command": "cfml.toggleComment",
                 "key": "ctrl+/",
                 "mac": "cmd+/",
-                "when": "editorTextFocus && !editorReadonly && editorLangId == cfml"
-            },
-            {
-                "command": "cfml.toggleBlockComment",
-                "key": "shift+alt+a",
-                "mac": "shift+alt+a",
                 "when": "editorTextFocus && !editorReadonly && editorLangId == cfml"
             }
         ],

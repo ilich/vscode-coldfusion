@@ -59,7 +59,7 @@ oxfmt doesn't format `resources/`, `syntaxes/` or Markdown files. Those are gene
 src/
   cfmlMain.ts                 Extension entry point: registers commands and the completion provider
   parser/ScriptContext.ts     Decides whether a position is in <cfscript>, <script>, <cfquery> or markup
-  editor/commands/            Context-aware "Toggle Line/Block Comment" commands
+  editor/commands/            The context-aware "CFML: Toggle Comment" command
   editor/providers/           Snippet completion provider
   data/                       Loads resources/snippets/*.json and adds hand-written multi-tag snippets
   test/                       Extension tests (run inside VS Code)
@@ -81,13 +81,13 @@ The grammar doesn't carry its own JavaScript or SQL grammar. `<script>` blocks i
 - **SQL:** each region's own patterns color CFML tags and `#expressions#`. The injections replace the SQL string rules with ones that allow `#expressions#`. A CFScript string only gets the rule for the other quote character.
 - **Selectors:** injections use left priority (`L:`), so they beat the embedded grammar, and the end pattern of the enclosing rule too. That's why every selector excludes CFML tags, strings, comments and `#…#` expressions, and why no injection matches `</cfquery>` or a closing quote. Otherwise blocks run away. The grammar tests check that each block ends.
 
-### How the comment commands work
+### How the comment command works
 
-`cfml.toggleLineComment` (`Ctrl/Cmd+/`) and `cfml.toggleBlockComment` (`Shift+Alt+A`) replace the default comment commands for CFML files.
+`cfml.toggleComment` (`Ctrl/Cmd+/`) replaces the default Toggle Line Comment for CFML files. Without a selection it toggles a line comment on the current line. With a selection it toggles a block comment around exactly the selected text.
 
-1. Each command uses `ScriptContext` to find out whether the cursor is in script (`<cfscript>`, `<script>`, or a CFC with no tags at all), in a query (`<cfquery>`), or in tag markup. `ScriptContext` is a regular-expression heuristic: it compares the last opening tag with the last closing tag before the cursor.
-2. It sets the comment tokens for the `cfml` language on the fly with `vscode.languages.setLanguageConfiguration`: `//` and `/* */` for script, `--` for line comments in queries, `<!--- --->` for markup.
-3. It then runs VS Code's built-in `editor.action.commentLine` or `editor.action.blockComment`. The exception is line comments in markup: the extension inserts `<!--- ` and ` --->` around the line itself.
+1. The command uses `ScriptContext` to find out whether the cursor is in script (`<cfscript>`, `<script>`, or a CFC with no tags at all), in a query (`<cfquery>`), or in tag markup. `ScriptContext` is a regular-expression heuristic: it compares the last opening tag with the last closing tag before the cursor.
+2. It sets the comment tokens for the `cfml` language on the fly with `vscode.languages.setLanguageConfiguration`: `//` and `/* */` for script, `--` and `/* */` for queries, `<!--- --->` for markup.
+3. It then runs VS Code's built-in `editor.action.commentLine` (no selection) or `editor.action.blockComment` (selection). For a line comment in markup it sets only the `<!--- --->` block comment, with no line comment. VS Code's Toggle Line Comment then wraps the line in a block comment and removes it again, as it does for HTML.
 
 The built-in commands act on the editor that has **keyboard focus**, while `ScriptContext` reads `window.activeTextEditor`. These are the same editor when you use the keyboard shortcut. They can differ if focus is elsewhere, for example in the Chat input.
 
@@ -114,7 +114,7 @@ There are two kinds of tests.
 
 - `ScriptContext.test.ts`: the `ScriptContext Tests` suite opens `resources/test/ScriptContext/*.cfc` and checks hard-coded line and column positions, so update those positions if you edit the fixtures. The other suite uses in-memory documents.
 - `CfmlSnippetsDataSource.test.ts` and `CfmlSnippetsCompletionProvider.test.ts`: snippet loading and completion items, including the leading `<` handling from issue #32.
-- `CommentCommands.test.ts`: runs the real `cfml.*` commands on in-memory documents.
+- `CommentCommands.test.ts`: runs the real `cfml.toggleComment` command on in-memory documents, with and without a selection.
 
 `src/test/helpers.ts` creates in-memory CFML documents. In the text you pass to `openCfml` or `showCfml`, `|` marks the cursor, and two `|` marks the start and end of a selection.
 
