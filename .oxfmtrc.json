@@ -12,7 +12,6 @@
         "*.vsix",
         "*.md",
         "resources/",
-        "syntaxes/",
-        "themes/"
+        "syntaxes/"
     ]
 }

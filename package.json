@@ -19,8 +19,7 @@
     },
     "categories": [
         "Languages",
-        "Snippets",
-        "Themes"
+        "Snippets"
     ],
     "keywords": [
         "CFML",
@@ -80,18 +79,6 @@
                 "language": "cfml",
                 "scopeName": "text.html.cfm",
                 "path": "./syntaxes/cfml.tmLanguage"
-            }
-        ],
-        "themes": [
-            {
-                "label": "CFML Light",
-                "uiTheme": "vs",
-                "path": "./themes/cfml_light.json"
-            },
-            {
-                "label": "CFML Dark",
-                "uiTheme": "vs-dark",
-                "path": "./themes/cfml_dark.json"
             }
         ],
         "configuration": {

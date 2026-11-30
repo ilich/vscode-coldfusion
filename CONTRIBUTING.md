@@ -51,7 +51,7 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 | `pnpm run snippets` | Syncs only the snippet files. |
 | `pnpm run grammar` | Syncs only the tag names in the grammar. |
 
-oxfmt doesn't format `resources/`, `syntaxes/`, `themes/` or Markdown files. Those are generated or third-party data, and reformatting them would only add noise to diffs.
+oxfmt doesn't format `resources/`, `syntaxes/` or Markdown files. Those are generated or third-party data, and reformatting them would only add noise to diffs.
 
 ## Project layout
 
@@ -69,8 +69,7 @@ scripts/
   cfdocs.test.mts             Unit tests for the two files above
 resources/snippets/           Generated function and tag snippets shipped with the extension
 resources/test/               Test fixtures
-syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle)
-themes/                       CFML Light and CFML Dark themes
+syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle). Any color theme works with it.
 cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
 ```
 
@@ -173,7 +172,7 @@ pnpm run package          # builds coldfusion-<version>.vsix
 code --install-extension coldfusion-<version>.vsix
 ```
 
-`.vscodeignore` controls what goes into the package. Only the compiled extension (`out/` without tests and source maps), `resources/snippets/`, the grammar, the themes, the language configuration and the top-level docs ship. `vsce package` uses `--no-dependencies`, because vsce's dependency scan calls `npm list`, which doesn't understand pnpm's `node_modules` layout. The extension has no runtime dependencies.
+`.vscodeignore` controls what goes into the package. Only the compiled extension (`out/` without tests and source maps), `resources/snippets/`, the grammar, the language configuration and the top-level docs ship. `vsce package` uses `--no-dependencies`, because vsce's dependency scan calls `npm list`, which doesn't understand pnpm's `node_modules` layout. The extension has no runtime dependencies.
 
 To publish to the Marketplace:
 
@@ -227,7 +226,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/), che
 | `chore` | Other maintenance, such as regenerating snippets from cfdocs |
 | `revert` | Reverting an earlier commit |
 
-Scopes are optional. Useful ones in this repository are `snippets`, `grammar`, `comments`, `themes`, `scripts`, `tests` and `deps`.
+Scopes are optional. Useful ones in this repository are `snippets`, `grammar`, `comments`, `scripts`, `tests` and `deps`.
 
 The rules that most often reject a message:
 
