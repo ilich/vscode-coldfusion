@@ -9,7 +9,8 @@ tsconfig.json
 tslint.json
 vsc-extension-quickstart.md
 Gruntfile.js
-package-lock.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
 resources/test/**
 *.tmp
 .vscode-test.mjs

@@ -6,20 +6,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is the `coldfusion` VS Code extension (CFML language support, publisher `ilich8086`). The README marks the project as **discontinued** and points users to `KamasamaK/vscode-cfml`. Expect only small maintenance changes such as merged community PRs.
 
-The toolchain targets current VS Code. It uses TypeScript 7 (the native `tsc`) with `strict` on, `@types/vscode` matching `engines.vscode` (^1.146.0), and `@types/node` ^24, which matches the Node version VS Code's extension host runs on. Don't bump `@types/node` past the Node version that VS Code bundles. Tests run with `@vscode/test-cli` + `@vscode/test-electron` (Mocha, TDD UI). Use Node 24+ for development (`.nvmrc`).
+The toolchain targets current VS Code. It uses TypeScript 7 (the native `tsc`) with `strict` on, `@types/vscode` matching `engines.vscode` (^1.146.0), and `@types/node` ^24, which matches the Node version VS Code's extension host runs on. Don't bump `@types/node` past the Node version that VS Code bundles. Tests run with `@vscode/test-cli` + `@vscode/test-electron` (Mocha, TDD UI). Use Node 24+ for development (`.nvmrc`). The package manager is pnpm, pinned in `packageManager`.
 
 ## Commands
 
-- `npm install`
-- `npm run compile`: runs `tsc -p ./`, compiling `src/` into `out/`. The entry point is `out/cfmlMain.js`.
-- `npm run watch`: incremental build. The "Launch Extension" config in `.vscode/launch.json` uses it as its preLaunchTask.
-- `npm test`: compiles, then runs `vscode-test`. That uses `.vscode-test.mjs`, downloads VS Code into `.vscode-test/`, and runs `out/test/**/*.test.js`.
-- Single test: `npx vscode-test --grep "<test name>"`. Or use the Extension Test Runner extension (recommended in `.vscode/extensions.json`) to run and debug tests from the Testing view.
-- `npm run package`: builds a `.vsix` with `@vscode/vsce`.
-- `npm run snippets` (Grunt): regenerates snippet data from a [cfdocs](https://github.com/foundeo/cfdocs) checkout, which must be at `../cfdocs` (it reads `data/en/*.json`). It writes `build-snippets-functions.tmp` and `build-snippets-tags.tmp` (both gitignored). You then copy those by hand into `resources/snippets/functions.json` and `resources/snippets/tags.json`. `grunt get-tags` writes a tag-name regex alternation to `get-tags.tmp` for use in the grammar.
-- `npm run lint`: runs oxlint (`.oxlintrc.json`), with warnings treated as errors. The project uses oxlint instead of ESLint because typescript-eslint requires `typescript` below 6.1 and doesn't work with TypeScript 7.0.
-- `npm run format` / `npm run format:check`: oxfmt (`.oxfmtrc.json`: 4 spaces, 120 columns, double quotes, trailing commas; Prettier-compatible output). Its `ignorePatterns` exclude `resources/`, `syntaxes/`, `themes/` and Markdown, which are generated or third-party data.
-- `npm run check`: compile + lint + format check. Run it before committing.
+- `pnpm install`: `pnpm-workspace.yaml` denies the install scripts of `keytar` and `@vscode/vsce-sign` (`allowBuilds`). Both are `vsce` dependencies used only for `vsce login` and signing, not for packaging. A new dependency with an install script fails the install until it is approved or denied (`pnpm approve-builds`).
+- `pnpm run compile`: runs `tsc -p ./`, compiling `src/` into `out/`. The entry point is `out/cfmlMain.js`.
+- `pnpm run watch`: incremental build. The "Launch Extension" config in `.vscode/launch.json` uses it as its preLaunchTask.
+- `pnpm test`: compiles, then runs `vscode-test`. That uses `.vscode-test.mjs`, downloads VS Code into `.vscode-test/`, and runs `out/test/**/*.test.js`.
+- Single test: `pnpm exec vscode-test --grep "<test name>"`. Or use the Extension Test Runner extension (recommended in `.vscode/extensions.json`) to run and debug tests from the Testing view.
+- `pnpm run package`: builds a `.vsix` with `@vscode/vsce`. It uses `--no-dependencies`, because vsce's dependency scan calls `npm list` and doesn't understand pnpm's `node_modules` layout. The extension has no runtime dependencies.
+- `pnpm run snippets` (Grunt): regenerates snippet data from a [cfdocs](https://github.com/foundeo/cfdocs) checkout, which must be at `../cfdocs` (it reads `data/en/*.json`). It writes `build-snippets-functions.tmp` and `build-snippets-tags.tmp` (both gitignored). You then copy those by hand into `resources/snippets/functions.json` and `resources/snippets/tags.json`. `grunt get-tags` writes a tag-name regex alternation to `get-tags.tmp` for use in the grammar.
+- `pnpm run lint`: runs oxlint (`.oxlintrc.json`), with warnings treated as errors. The project uses oxlint instead of ESLint because typescript-eslint requires `typescript` below 6.1 and doesn't work with TypeScript 7.0.
+- `pnpm run format` / `pnpm run format:check`: oxfmt (`.oxfmtrc.json`: 4 spaces, 120 columns, double quotes, trailing commas; Prettier-compatible output). Its `ignorePatterns` exclude `resources/`, `syntaxes/`, `themes/` and Markdown, which are generated or third-party data.
+- `pnpm run check`: compile + lint + format check. Run it before committing.
 
 ## Architecture
 
@@ -43,7 +43,7 @@ The extension has two parts:
 
 ## Tests
 
-All tests run inside a real VS Code instance (`npm test`). There's one file per unit in `src/test/`.
+All tests run inside a real VS Code instance (`pnpm test`). There's one file per unit in `src/test/`.
 
 - The `ScriptContext Tests` suite opens the fixture files `resources/test/ScriptContext/*.cfc` and checks `ScriptContext` at hard-coded line and column positions. If you edit those fixtures, update the positions.
 - The other tests use in-memory documents from `src/test/helpers.ts`. `openCfml(text)` and `showCfml(text)` take a `|` marker for the cursor, and two markers for a selection.

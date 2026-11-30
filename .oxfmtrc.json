@@ -8,7 +8,7 @@
         "out/",
         ".vscode-test/",
         "node_modules/",
-        "package-lock.json",
+        "pnpm-lock.yaml",
         "*.vsix",
         "*.md",
         "resources/",
