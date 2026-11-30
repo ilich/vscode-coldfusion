@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Snippet documentation shows `false` and `0` default values, and no longer doubles the period before **Default:**.
 - Commenting no longer fails when no editor is active.
 - Commenting a line of tag markup can be undone with the same shortcut. Before, it added `<!--- --->` but couldn't remove it.
+- Numeric struct keys in dot notation, such as `cameras.2746 = "Front"`, no longer break the syntax highlighting of the rest of the file ([#43](https://github.com/ilich/vscode-coldfusion/issues/43)).
 
 ## v1.0.1 - 2018-01-01
 ### Added
