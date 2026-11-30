@@ -2,7 +2,7 @@
     "name": "coldfusion",
     "displayName": "coldfusion",
     "description": "CFML Language Support for Visual Studio Code",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "publisher": "ilich8086",
     "homepage": "https://github.com/ilich/vscode-coldfusion",
     "icon": "icon.png",
@@ -14,12 +14,12 @@
         "url": "https://github.com/ilich/vscode-coldfusion/issues"
     },
     "engines": {
-        "vscode": "^1.18.0"
+        "vscode": "^1.146.0",
+        "node": ">=24"
     },
     "categories": [
         "Languages",
-        "Snippets",
-        "Themes"
+        "Snippets"
     ],
     "keywords": [
         "CFML",
@@ -27,7 +27,6 @@
         "Lucee"
     ],
     "activationEvents": [
-        "onLanguage:cfml",
         "workspaceContains:**/*.cfm",
         "workspaceContains:**/*.cfml",
         "workspaceContains:**/*.cfc"
@@ -36,27 +35,16 @@
     "contributes": {
         "commands": [
             {
-                "command": "cfml.toggleBlockComment",
+                "command": "cfml.toggleComment",
                 "category": "CFML",
-                "title": "Toggle Block Comment"
-            },
-            {
-                "command": "cfml.toggleLineComment",
-                "category": "CFML",
-                "title": "Toggle Line Comment"
+                "title": "Toggle Comment"
             }
         ],
         "keybindings": [
             {
-                "command": "cfml.toggleLineComment",
+                "command": "cfml.toggleComment",
                 "key": "ctrl+/",
                 "mac": "cmd+/",
-                "when": "editorTextFocus && !editorReadonly && editorLangId == cfml"
-            },
-            {
-                "command": "cfml.toggleBlockComment",
-                "key": "shift+alt+a",
-                "mac": "shift+alt+a",
                 "when": "editorTextFocus && !editorReadonly && editorLangId == cfml"
             }
         ],
@@ -82,18 +70,6 @@
                 "path": "./syntaxes/cfml.tmLanguage"
             }
         ],
-        "themes": [
-            {
-                "label": "CFML Light",
-                "uiTheme": "vs",
-                "path": "./themes/cfml_light.json"
-            },
-            {
-                "label": "CFML Dark",
-                "uiTheme": "vs-dark",
-                "path": "./themes/cfml_dark.json"
-            }
-        ],
         "configuration": {
             "title": "CFML Language Support for Visual Studio Code configuration",
             "properties": {
@@ -106,18 +82,37 @@
         }
     },
     "scripts": {
-        "vscode:prepublish": "npm run compile",
+        "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+        "vscode:prepublish": "pnpm run compile",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
-        "postinstall": "node ./node_modules/vscode/bin/install",
-        "test": "npm run compile && node ./node_modules/vscode/bin/test",
-        "snippets": "grunt"
+        "test": "pnpm run test:unit && pnpm run test:vscode",
+        "test:unit": "node --test \"scripts/**/*.test.mts\"",
+        "test:vscode": "pnpm run compile && vscode-test",
+        "lint": "oxlint --deny-warnings",
+        "format": "oxfmt",
+        "format:check": "oxfmt --check",
+        "typecheck:scripts": "tsc -p scripts",
+        "check": "pnpm run compile && pnpm run typecheck:scripts && pnpm run lint && pnpm run format:check",
+        "package": "vsce package --no-dependencies",
+        "sync:cfdocs": "node scripts/sync-cfdocs.mts",
+        "snippets": "node scripts/sync-cfdocs.mts --only snippets",
+        "grammar": "node scripts/sync-cfdocs.mts --only grammar"
     },
     "devDependencies": {
-        "@types/mocha": "^2.2.42",
-        "@types/node": "^7.0.43",
-        "grunt": "^1.0.1",
-        "typescript": "^2.5.3",
-        "vscode": "^1.1.5"
-    }
+        "@commitlint/cli": "^21.3.0",
+        "@commitlint/config-conventional": "^21.3.0",
+        "@types/mocha": "^10.0.10",
+        "@types/node": "^24.19.4",
+        "@types/vscode": "^1.146.0",
+        "@vscode/test-cli": "^0.0.15",
+        "@vscode/test-electron": "^3.1.0",
+        "@vscode/vsce": "^4.1.1",
+        "oxfmt": "^0.80.0",
+        "oxlint": "^1.95.0",
+        "typescript": "^7.0.2",
+        "vscode-oniguruma": "^2.0.1",
+        "vscode-textmate": "^9.3.2"
+    },
+    "packageManager": "pnpm@12.23.0"
 }

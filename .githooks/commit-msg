@@ -1,0 +1,10 @@
+#!/bin/sh
+# Rejects commit messages that don't follow Conventional Commits (rules: commitlint.config.mjs).
+# Enabled by `pnpm install` (the `prepare` script sets `git config core.hooksPath .githooks`).
+root="$(git rev-parse --show-toplevel)"
+commitlint="$root/node_modules/.bin/commitlint"
+if [ ! -x "$commitlint" ]; then
+    echo "commit-msg: commitlint is not installed. Run 'pnpm install' first." >&2
+    exit 1
+fi
+exec "$commitlint" --edit "$1"

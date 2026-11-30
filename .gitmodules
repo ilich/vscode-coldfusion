@@ -1,0 +1,3 @@
+[submodule "vendor/cfdocs"]
+	path = vendor/cfdocs
+	url = https://github.com/foundeo/cfdocs.git

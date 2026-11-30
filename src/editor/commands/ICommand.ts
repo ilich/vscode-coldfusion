@@ -1,4 +1,4 @@
 "use strict";
 export interface ICommand {
-    execute(): void;
+    execute(): Thenable<unknown>;
 }

@@ -1,0 +1,17 @@
+{
+    // Type-checks the build scripts. They run directly with Node's built-in TypeScript
+    // support (`node scripts/build-snippets.mts`), so nothing is emitted.
+    "compilerOptions": {
+        "module": "nodenext",
+        "target": "es2024",
+        "lib": ["es2024"],
+        "types": ["node"],
+        "noEmit": true,
+        "allowImportingTsExtensions": true,
+        "erasableSyntaxOnly": true,
+        "strict": true,
+        // vscode-oniguruma's types use the browser WebAssembly namespace, which lib es2024 lacks.
+        "skipLibCheck": true
+    },
+    "include": ["./**/*.mts"]
+}

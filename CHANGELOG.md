@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## v1.1.0 - 2026-11-30
+### Removed
+- The **CFML: Toggle Line Comment** and **CFML: Toggle Block Comment** commands, and the extension's `Shift+Alt+A` (`Shift+Option+A` on macOS) binding. **CFML: Toggle Comment** replaces both (see Changed).
+- The `CFML Light` and `CFML Dark` color themes. Syntax highlighting works with any theme. If you used them, pick another theme (VS Code falls back to its default). To keep a separate color for CFML tags, add the `editor.tokenColorCustomizations` setting shown in the README.
+### Changed
+- Requires VS Code 1.146 or newer.
+- Updated CFML function and tag snippets from the latest [cfdocs](https://cfdocs.org/): 1,106 functions (was 734) and 166 tags (was 159). Function names follow cfdocs capitalization, for example `javaCast` and `getTimeZone`. `directorySize`, which cfdocs removed, is gone.
+- Syntax highlighting recognizes the CFML tags added to cfdocs since the grammar was last generated, such as `cfstopwatch` and `cfhtmlbody`.
+- `<script>` blocks are colored with VS Code's built-in JavaScript grammar, so modern JavaScript (`async`, template literals, arrow functions) is highlighted correctly. SQL in `<cfquery>` and in CFScript strings such as `queryExecute()` uses VS Code's built-in SQL grammar. CFML tags and `#expressions#` inside them keep their CFML colors.
+- One comment shortcut, `Ctrl+/` (`Cmd+/` on macOS), runs the new **CFML: Toggle Comment**. Without a selection, it comments or uncomments the current line: `//` in CFScript and `<script>`, `--` in `<cfquery>`, `<!--- --->` in tag markup. With a selection, it comments or uncomments exactly the selected text: `/* */` in CFScript, `<script>` and `<cfquery>`, `<!--- --->` in tag markup. If you bound keys to `cfml.toggleLineComment` or `cfml.toggleBlockComment`, bind them to `cfml.toggleComment` instead.
+- Rewrote the README: keyboard shortcuts for Windows/Linux and macOS, how to use snippets, the list of multi-tag snippets, how to give CFML tags their own color in any theme, and known limitations. The extension is in active development again, and a roadmap is coming soon.
+### Fixed
+- Tag snippets no longer insert two spaces before the first attribute (for example `<cfargument  name="">`).
+- Snippet documentation shows `false` and `0` default values, and no longer doubles the period before **Default:**.
+- Commenting no longer fails when no editor is active.
+- Commenting a line of tag markup can be undone with the same shortcut. Before, it added `<!--- --->` but couldn't remove it.
+
 ## v1.0.1 - 2018-01-01
 ### Added
 - CFML tags support to CFScript context.

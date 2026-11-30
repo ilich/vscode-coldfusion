@@ -4,11 +4,11 @@ import * as vscode from "vscode";
 export class ScriptContext {
     private document: vscode.TextDocument;
     private cfqueryBegin = new RegExp("<cfquery", "ig");
-    private cfqueryEnd = new RegExp("<\/cfquery", "ig");
+    private cfqueryEnd = new RegExp("</cfquery", "ig");
     private cfscriptBegin = new RegExp("<cfscript", "ig");
-    private cfscriptEnd = new RegExp("<\/cfscript", "ig");
+    private cfscriptEnd = new RegExp("</cfscript", "ig");
     private scriptBegin = new RegExp("<script", "ig");
-    private scriptEnd = new RegExp("<\/script", "ig");
+    private scriptEnd = new RegExp("</script", "ig");
     private anyCfml = new RegExp("<cf", "ig");
 
     constructor(document: vscode.TextDocument) {
@@ -42,7 +42,7 @@ export class ScriptContext {
     private isBetweenTags(text: string, start: RegExp, end: RegExp) {
         let lastBegin = -1;
         let lastEnd = -1;
-        let match: RegExpExecArray;
+        let match: RegExpExecArray | null;
 
         match = start.exec(text);
         while (match !== null) {

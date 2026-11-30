@@ -1,0 +1,18 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "printWidth": 120,
+    "tabWidth": 4,
+    "trailingComma": "all",
+    "sortPackageJson": false,
+    "ignorePatterns": [
+        "out/",
+        ".vscode-test/",
+        "node_modules/",
+        "vendor/",
+        "pnpm-lock.yaml",
+        "*.vsix",
+        "*.md",
+        "resources/",
+        "syntaxes/"
+    ]
+}

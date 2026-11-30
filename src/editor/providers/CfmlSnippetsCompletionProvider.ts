@@ -1,56 +1,53 @@
 "use strict";
 import * as vscode from "vscode";
-import { CfmlSnippetsDataSource, ICfmlSnippets, ISnippet } from "../../data/CfmlSnippetsDataSource";
+import { CfmlSnippetsDataSource, ISnippet } from "../../data/CfmlSnippetsDataSource";
 
 export class CfmlSnippetsCompletionProvider implements vscode.CompletionItemProvider {
     private dataSource = new CfmlSnippetsDataSource();
 
-    public provideCompletionItems(document: vscode.TextDocument,
-                                  position: vscode.Position,
-                                  token: vscode.CancellationToken,
-                                  context: vscode.CompletionContext):
-                                  vscode.ProviderResult<vscode.CompletionItem[] | vscode.CompletionList> {
-        return new Promise<vscode.CompletionItem[]>((resolve, reject) => {
-            this.dataSource.getSnippets().then((cfml) => {
-                const completions: vscode.CompletionItem[] = [];
-                if (cfml === null) {
-                    resolve(completions);
-                }
+    public async provideCompletionItems(
+        document: vscode.TextDocument,
+        position: vscode.Position,
+    ): Promise<vscode.CompletionItem[]> {
+        const cfml = await this.dataSource.getSnippets();
+        const completions: vscode.CompletionItem[] = [];
 
-                if (cfml.functions !== null) {
-                    for (const snippet of cfml.functions) {
-                        const item = this.snippet2CompletionItem(snippet);
-                        completions.push(item);
-                    }
-                }
+        if (cfml.functions !== null) {
+            for (const snippet of cfml.functions) {
+                completions.push(this.snippet2CompletionItem(snippet));
+            }
+        }
 
-                if (cfml.tags !== null) {
-                    for (const snippet of cfml.tags) {
-                        const item = this.snippet2CompletionItem(snippet, true, document, position);
-                        completions.push(item);
-                    }
-                }
+        if (cfml.tags !== null) {
+            for (const snippet of cfml.tags) {
+                completions.push(this.snippet2CompletionItem(snippet, true, document, position));
+            }
+        }
 
-                return resolve(completions);
-            });
-        });
+        return completions;
     }
 
-    private snippet2CompletionItem(snippet: ISnippet,
-                                   isTag: boolean = false,
-                                   document?: vscode.TextDocument,
-                                   position?: vscode.Position) {
+    private snippet2CompletionItem(
+        snippet: ISnippet,
+        isTag: boolean = false,
+        document?: vscode.TextDocument,
+        position?: vscode.Position,
+    ) {
         const prefix = snippet.prefix;
         const item = new vscode.CompletionItem(prefix, vscode.CompletionItemKind.Snippet);
         item.documentation = new vscode.MarkdownString(snippet.documentation);
 
         // https://github.com/ilich/vscode-coldfusion/issues/32
         let isSnippetSet = false;
-        if (isTag) {
+        if (isTag && document && position) {
             const currentWord = document.getWordRangeAtPosition(position);
             if (currentWord && currentWord.start.character > 0) {
-                const chBeforeRange = new vscode.Range(currentWord.start.line, currentWord.start.character - 1,
-                    currentWord.start.line, currentWord.start.character);
+                const chBeforeRange = new vscode.Range(
+                    currentWord.start.line,
+                    currentWord.start.character - 1,
+                    currentWord.start.line,
+                    currentWord.start.character,
+                );
                 const chBefore = document.getText(chBeforeRange);
                 if (chBefore === "<") {
                     item.insertText = new vscode.SnippetString(snippet.body.substr(1));
