@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+### Changed
+- Requires VS Code 1.146 or newer.
+- Updated CFML function and tag snippets from the latest [cfdocs](https://cfdocs.org/): 1,106 functions (was 734) and 166 tags (was 159). Function names follow cfdocs capitalization, for example `javaCast` and `getTimeZone`. `directorySize`, which cfdocs removed, is gone.
+- Syntax highlighting recognizes the CFML tags added to cfdocs since the grammar was last generated, such as `cfstopwatch` and `cfhtmlbody`.
+### Fixed
+- Tag snippets no longer insert two spaces before the first attribute (for example `<cfargument  name="">`).
+- Snippet documentation shows `false` and `0` default values, and no longer doubles the period before **Default:**.
+- Toggle Line/Block Comment no longer fails when no editor is active.
+
 ## v1.0.1 - 2018-01-01
 ### Added
 - CFML tags support to CFScript context.

@@ -109,13 +109,18 @@
         "vscode:prepublish": "pnpm run compile",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
-        "test": "pnpm run compile && vscode-test",
-        "package": "vsce package --no-dependencies",
-        "snippets": "grunt",
+        "test": "pnpm run test:unit && pnpm run test:vscode",
+        "test:unit": "node --test \"scripts/**/*.test.mts\"",
+        "test:vscode": "pnpm run compile && vscode-test",
         "lint": "oxlint --deny-warnings",
         "format": "oxfmt",
         "format:check": "oxfmt --check",
-        "check": "pnpm run compile && pnpm run lint && pnpm run format:check"
+        "typecheck:scripts": "tsc -p scripts",
+        "check": "pnpm run compile && pnpm run typecheck:scripts && pnpm run lint && pnpm run format:check",
+        "package": "vsce package --no-dependencies",
+        "sync:cfdocs": "node scripts/sync-cfdocs.mts",
+        "snippets": "node scripts/sync-cfdocs.mts --only snippets",
+        "grammar": "node scripts/sync-cfdocs.mts --only grammar"
     },
     "devDependencies": {
         "@types/mocha": "^10.0.10",
@@ -124,7 +129,6 @@
         "@vscode/test-cli": "^0.0.15",
         "@vscode/test-electron": "^3.1.0",
         "@vscode/vsce": "^3.9.0",
-        "grunt": "^1.6.3",
         "oxfmt": "^0.80.0",
         "oxlint": "^1.95.0",
         "typescript": "^7.0.2"

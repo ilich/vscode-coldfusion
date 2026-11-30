@@ -1,0 +1,182 @@
+# Contributing
+
+This guide covers working on the extension: setup, building, testing, syncing the CFML snippets and grammar with cfdocs, and packaging. The user-facing documentation is in [README.md](README.md), which is also the Visual Studio Marketplace page, so keep development notes here.
+
+## Prerequisites
+
+- **Node.js 24 or newer.** `.nvmrc` pins the major version (`nvm use`). The build scripts in `scripts/` run TypeScript directly with Node's built-in type stripping, so they need Node 24.
+- **pnpm**, the version pinned in `package.json` (`packageManager`). With Corepack: `corepack enable`.
+- **VS Code 1.146 or newer** to run the extension (`engines.vscode`).
+- Optionally, a [cfdocs](https://github.com/foundeo/cfdocs) checkout next to this repository (`../cfdocs`), needed only to sync the snippets and grammar.
+
+## Setup
+
+```sh
+pnpm install
+```
+
+`pnpm-workspace.yaml` denies the install scripts of `keytar` and `@vscode/vsce-sign` (`allowBuilds`). Both come with `@vscode/vsce` and are used only by `vsce login` and package signing. Packaging works without them. If you add a dependency that has an install script, `pnpm install` stops until you approve or deny it with `pnpm approve-builds`.
+
+## Toolchain
+
+| Tool | Purpose | Config |
+| --- | --- | --- |
+| TypeScript 7 (native `tsc`) | Compiles `src/` to `out/` (strict mode) and type-checks `scripts/` | `tsconfig.json`, `scripts/tsconfig.json` |
+| `@types/vscode` | VS Code API types. Keep it in step with `engines.vscode`. | `package.json` |
+| `@types/node` ^24 | Matches the Node version that VS Code's extension host runs. Don't bump it past the Node version VS Code bundles. | `package.json` |
+| `@vscode/test-cli` + `@vscode/test-electron` | Run the extension tests in a downloaded VS Code | `.vscode-test.mjs` |
+| `node:test` | Unit tests for the build scripts. Built into Node, no dependency. | — |
+| oxlint | Linting. Warnings fail the build. | `.oxlintrc.json` |
+| oxfmt | Formatting (Prettier-compatible) | `.oxfmtrc.json` |
+| `@vscode/vsce` | Packaging and publishing | `.vscodeignore` |
+
+ESLint isn't used because typescript-eslint requires a `typescript` package older than 6.1 and can't run alongside TypeScript 7.0.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm run compile` | Compiles `src/` into `out/`. The extension entry point is `out/cfmlMain.js`. |
+| `pnpm run watch` | Incremental compile. The **Launch Extension** debug config starts it automatically. |
+| `pnpm test` | Runs all tests: `test:unit`, then `test:vscode`. |
+| `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`). Fast, doesn't need VS Code. |
+| `pnpm run test:vscode` | Compiles, then runs the extension tests inside VS Code. The first run downloads VS Code into `.vscode-test/`. |
+| `pnpm run lint` | oxlint over the whole repository. |
+| `pnpm run format` | Formats files in place with oxfmt. |
+| `pnpm run format:check` | Reports files that aren't formatted, without changing them. |
+| `pnpm run typecheck:scripts` | Type-checks `scripts/`. |
+| `pnpm run check` | Compile + scripts type-check + lint + format check. **Run it before committing.** |
+| `pnpm run package` | Builds `coldfusion-<version>.vsix`. |
+| `pnpm run sync:cfdocs` | Syncs both the snippets and the grammar's tag names with cfdocs (see [Syncing with cfdocs](#syncing-with-cfdocs)). |
+| `pnpm run snippets` | Syncs only the snippet files. |
+| `pnpm run grammar` | Syncs only the tag names in the grammar. |
+
+oxfmt doesn't format `resources/`, `syntaxes/`, `themes/` or Markdown files. Those are generated or third-party data, and reformatting them would only add noise to diffs.
+
+## Project layout
+
+```
+src/
+  cfmlMain.ts                 Extension entry point: registers commands and the completion provider
+  parser/ScriptContext.ts     Decides whether a position is in <cfscript>, <script>, <cfquery> or markup
+  editor/commands/            Context-aware "Toggle Line/Block Comment" commands
+  editor/providers/           Snippet completion provider
+  data/                       Loads resources/snippets/*.json and adds hand-written multi-tag snippets
+  test/                       Extension tests (run inside VS Code)
+scripts/
+  cfdocs.mts                  Turns cfdocs data into snippets and grammar tag names (pure functions)
+  sync-cfdocs.mts             Command-line entry point: pnpm run sync:cfdocs / snippets / grammar
+  cfdocs.test.mts             Unit tests for the two files above
+resources/snippets/           Generated function and tag snippets shipped with the extension
+resources/test/               Test fixtures
+syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle)
+themes/                       CFML Light and CFML Dark themes
+cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
+```
+
+### How the comment commands work
+
+`cfml.toggleLineComment` (`Ctrl/Cmd+/`) and `cfml.toggleBlockComment` (`Shift+Alt+A`) replace the default comment commands for CFML files.
+
+1. Each command uses `ScriptContext` to find out whether the cursor is in script (`<cfscript>`, `<script>`, or a CFC with no tags at all), in a query (`<cfquery>`), or in tag markup. `ScriptContext` is a regular-expression heuristic: it compares the last opening tag with the last closing tag before the cursor.
+2. It sets the comment tokens for the `cfml` language on the fly with `vscode.languages.setLanguageConfiguration`: `//` and `/* */` for script, `--` for line comments in queries, `<!--- --->` for markup.
+3. It then runs VS Code's built-in `editor.action.commentLine` or `editor.action.blockComment`. The exception is line comments in markup: the extension inserts `<!--- ` and ` --->` around the line itself.
+
+The built-in commands act on the editor that has **keyboard focus**, while `ScriptContext` reads `window.activeTextEditor`. These are the same editor when you use the keyboard shortcut. They can differ if focus is elsewhere, for example in the Chat input.
+
+## Running and debugging
+
+Open the folder in VS Code and press **F5** (**Launch Extension**). It starts `pnpm run watch` and opens an Extension Development Host window with the extension loaded.
+
+To run or debug individual tests, install the recommended **Extension Test Runner** extension (`ms-vscode.extension-test-runner`). It reads `.vscode-test.mjs` and lists the tests in the Testing view. From the command line:
+
+```sh
+pnpm exec vscode-test --grep "comment"                     # extension tests whose name matches
+node --test --test-name-pattern="createTagSnippet" "scripts/**/*.test.mts"
+```
+
+## Tests
+
+There are two kinds of tests.
+
+**Unit tests (`scripts/*.test.mts`)** cover the cfdocs sync. They build snippets from small, hand-written cfdocs entries, and update the tag names in a minimal grammar. They also run the command-line tool against a temporary fake cfdocs checkout and grammar file, so the real files are never touched. One test checks that the real `syntaxes/cfml.tmLanguage` still has exactly one tag-name rule the sync can update. They run in plain Node in well under a second.
+
+**Extension tests (`src/test/*.test.ts`)** run inside a real VS Code instance, one file per unit:
+
+- `ScriptContext.test.ts`: the `ScriptContext Tests` suite opens `resources/test/ScriptContext/*.cfc` and checks hard-coded line and column positions, so update those positions if you edit the fixtures. The other suite uses in-memory documents.
+- `CfmlSnippetsDataSource.test.ts` and `CfmlSnippetsCompletionProvider.test.ts`: snippet loading and completion items, including the leading `<` handling from issue #32.
+- `CommentCommands.test.ts`: runs the real `cfml.*` commands on in-memory documents.
+
+`src/test/helpers.ts` creates in-memory CFML documents. In the text you pass to `openCfml` or `showCfml`, `|` marks the cursor, and two `|` marks the start and end of a selection.
+
+Two details keep the comment-command tests reliable. Keep both if you change the test setup:
+
+- `showCfml` waits until the document is the active editor and then runs `workbench.action.focusActiveEditorGroup`, because the built-in comment commands act on the focused editor.
+- `.vscode-test.mjs` writes user settings for the throwaway test profile that disable Chat/AI features and the startup editor. Without them, the Chat input can take focus at startup. If the test window isn't the foreground app, VS Code then never notices focus moving back to the editor, and every comment command silently edits nothing. That happens often when tests run from a background terminal.
+
+## Syncing with cfdocs
+
+Two things are generated from [cfdocs](https://github.com/foundeo/cfdocs) (`data/en/*.json`):
+
+- **Snippets:** `resources/snippets/functions.json` and `resources/snippets/tags.json`.
+- **Grammar tag names:** the list of CFML tag names in `syntaxes/cfml.tmLanguage`. It's a single rule, `(cfabort|cfadmin|…)[$\w]*` with scope `entity.name.tag.cfml`, which colors tag names used in script context. The rest of the grammar is maintained by hand.
+
+To sync both after cfdocs changes:
+
+1. Update your cfdocs checkout:
+
+    ```sh
+    git -C ../cfdocs pull --ff-only
+    ```
+
+2. Run the sync:
+
+    ```sh
+    pnpm run sync:cfdocs                               # reads ../cfdocs
+    pnpm run sync:cfdocs --cfdocs /path/to/cfdocs      # another location
+    ```
+
+    It reports what it did, for example:
+
+    ```
+    Read 1106 functions and 170 tags from ../cfdocs
+    Wrote resources/snippets/functions.json (1106 snippets)
+    Wrote resources/snippets/tags.json (166 snippets)
+    Updated tag names in syntaxes/cfml.tmLanguage: 7 added (cfhtmlbody, cfstopwatch, …), 0 removed
+    ```
+
+    The snippet files are pretty-printed, with entries in cfdocs file-name order, so `git diff` shows exactly what changed upstream. The grammar is rewritten only when its tag list changed, and only that one line changes. If the grammar no longer contains exactly one such rule, the sync stops with an error rather than guessing.
+
+3. Review the diff, run `pnpm test`, and try a few completions and some tag highlighting with **Launch Extension**.
+
+Options, for `pnpm run sync:cfdocs` and the `snippets` / `grammar` shortcuts:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--cfdocs <dir>` | `../cfdocs` | The cfdocs checkout to read. |
+| `--only snippets\|grammar` | both | Sync only one target. `pnpm run snippets` and `pnpm run grammar` are shortcuts for this. |
+| `--out <dir>` | `resources/snippets` | Where to write the snippet files. |
+| `--grammar <file>` | `syntaxes/cfml.tmLanguage` | The grammar to update. |
+| `--tags` | | Print the tag-name list and write nothing. |
+
+How cfdocs entries become snippets (`scripts/cfdocs.mts`):
+
+- **Functions:** required parameters become placeholders, `listLast(${1:list})`. A parameter with a list of known values becomes a choice, `${1|true,false|}`. Optional parameters appear only in the documentation.
+- **Tags:** required attributes become placeholders, `<cfargument name="${1:name}">`. The tags in `CLOSED_TAGS` (such as `cfoutput` and `cfquery`) also insert their closing tag.
+- **Excluded tags:** the tags in `EXCLUDED_TAGS` (`cfswitch`, `cfloop`, `cftry`, `cfset`) get no generated snippet. Hand-written multi-tag snippets for them live in `TAG_SNIPPETS` in `src/data/CfmlSnippetsDataSource.ts`.
+- **Documentation:** each snippet's documentation is Markdown. It has the description, a usage line, and one line per parameter with its type, description, default value and allowed values.
+
+## Packaging and publishing
+
+```sh
+pnpm run package          # builds coldfusion-<version>.vsix
+code --install-extension coldfusion-<version>.vsix
+```
+
+`.vscodeignore` controls what goes into the package. Only the compiled extension (`out/` without tests and source maps), `resources/snippets/`, the grammar, the themes, the language configuration and the top-level docs ship. `vsce package` uses `--no-dependencies`, because vsce's dependency scan calls `npm list`, which doesn't understand pnpm's `node_modules` layout. The extension has no runtime dependencies.
+
+To publish to the Marketplace:
+
+1. Bump `version` in `package.json` and add a section to `CHANGELOG.md`.
+2. Approve the `keytar` install script so `vsce login` can store your token: `pnpm approve-builds keytar`.
+3. Run `pnpm exec vsce publish --no-dependencies`.

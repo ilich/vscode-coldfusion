@@ -6,15 +6,13 @@ out/**/*.map
 src/**
 .gitignore
 tsconfig.json
-tslint.json
-vsc-extension-quickstart.md
-Gruntfile.js
 pnpm-lock.yaml
 pnpm-workspace.yaml
 resources/test/**
-*.tmp
 .vscode-test.mjs
 .nvmrc
 CLAUDE.md
 .oxlintrc.json
 .oxfmtrc.json
+scripts/**
+CONTRIBUTING.md
