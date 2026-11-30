@@ -5,10 +5,10 @@ import { ScriptContext } from "../../parser/ScriptContext";
 import { ICommand } from "./ICommand";
 
 export class BlockCommentCommand implements ICommand {
-    public execute() {
+    public execute(): Thenable<unknown> {
         const editor = vscode.window.activeTextEditor;
         if (!editor) {
-            return;
+            return Promise.resolve();
         }
 
         const context = new ScriptContext(editor.document);
@@ -39,6 +39,6 @@ export class BlockCommentCommand implements ICommand {
         }
 
         vscode.languages.setLanguageConfiguration(LANGUAGE_ID, config);
-        vscode.commands.executeCommand("editor.action.blockComment");
+        return vscode.commands.executeCommand("editor.action.blockComment");
     }
 }

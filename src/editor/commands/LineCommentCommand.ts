@@ -5,10 +5,10 @@ import { ScriptContext } from "../../parser/ScriptContext";
 import { ICommand } from "./ICommand";
 
 export class LineCommentCommand implements ICommand {
-    public execute() {
+    public execute(): Thenable<unknown> {
         const editor = vscode.window.activeTextEditor;
         if (!editor) {
-            return;
+            return Promise.resolve();
         }
 
         const context = new ScriptContext(editor.document);
@@ -24,7 +24,6 @@ export class LineCommentCommand implements ICommand {
             position = line.range.start;
         }
 
-        let executeCommand = true;
         const command = "editor.action.commentLine";
         let config: vscode.LanguageConfiguration = {
             comments: {
@@ -42,17 +41,14 @@ export class LineCommentCommand implements ICommand {
         } else if (!context.isScript(position)) {
             // it is not a cfquery or cfscript or script tag
             // apply cfml comment manually
-            executeCommand = false;
-            editor.edit((builder: vscode.TextEditorEdit) => {
+            return editor.edit((builder: vscode.TextEditorEdit) => {
                 const range = line.range;
                 builder.insert(range.start, "<!--- ");
                 builder.insert(range.end, " --->");
             });
         }
 
-        if (executeCommand) {
-            vscode.languages.setLanguageConfiguration(LANGUAGE_ID, config);
-            vscode.commands.executeCommand(command);
-        }
+        vscode.languages.setLanguageConfiguration(LANGUAGE_ID, config);
+        return vscode.commands.executeCommand(command);
     }
 }

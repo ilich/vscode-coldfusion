@@ -41,4 +41,10 @@ The extension has two parts:
      Line comments in markup are inserted by hand instead. `ScriptContext` is a regex heuristic: it compares the last opening tag with the last closing tag before the position. A file with no `<cf` at all counts as pure script, as in a script-based CFC.
    - **Snippet completion**, in `src/editor/providers/CfmlSnippetsCompletionProvider.ts`, but only if `cfml.snippets.enabled` is on. `CfmlSnippetsDataSource` (`src/data/`) loads `resources/snippets/functions.json` and `tags.json` at runtime, using paths relative to `out/`. It appends the hand-written multi-tag snippets in its `TAG_SNIPPETS` array, such as `cfif/cfelse` and the `cfloop` variants. When the user has already typed `<`, tag snippets drop their leading `<` (issue #32).
 
-The tests in `src/test/ScriptContext.test.ts` open the fixture files `resources/test/ScriptContext/*.cfc` and check `ScriptContext` at hard-coded line and column positions. If you edit those fixtures, update the positions.
+## Tests
+
+All tests run inside a real VS Code instance (`npm test`). There's one file per unit in `src/test/`.
+
+- The `ScriptContext Tests` suite opens the fixture files `resources/test/ScriptContext/*.cfc` and checks `ScriptContext` at hard-coded line and column positions. If you edit those fixtures, update the positions.
+- The other tests use in-memory documents from `src/test/helpers.ts`. `openCfml(text)` and `showCfml(text)` take a `|` marker for the cursor, and two markers for a selection.
+- `CommentCommands.test.ts` calls the real `cfml.*` commands. Those delegate to built-in commands that act on the *focused* editor, not on `activeTextEditor`. `showCfml` therefore also runs `workbench.action.focusActiveEditorGroup`. Without it, the tests fail intermittently when the Chat input has focus at startup.
