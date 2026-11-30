@@ -105,6 +105,40 @@ describe("<script> uses VS Code's JavaScript grammar", () => {
     });
 });
 
+describe("inline CFML blocks inside <script>", () => {
+    let t: Token[][];
+    before(async () => {
+        t = await tokenize(
+            lines(
+                "<script>",
+                "var x = <cfoutput>#a.b#</cfoutput>;",
+                "f(<cfoutput>#a#</cfoutput>);",
+                "var y = 2;",
+                "</script>",
+                "<p>after</p>",
+            ),
+        );
+    });
+
+    test("colors an inline <cfoutput> and its #expressions#", () => {
+        assert.ok(hasScope(token(t, 1, "cfoutput", 0), "entity.name.tag.cfml"));
+        assert.ok(hasScope(token(t, 1, "a"), "variable.other.struct.cfml"));
+        assert.ok(hasScope(token(t, 1, "cfoutput", 1), "entity.name.tag.cfml"));
+        assert.ok(hasScope(token(t, 2, "cfoutput", 0), "entity.name.tag.cfml"));
+    });
+
+    test("resumes JavaScript after an inline </cfoutput>", () => {
+        assert.ok(hasScope(token(t, 3, "var"), "storage.type.js"));
+        assert.ok(hasScope(token(t, 3, "2"), "constant.numeric.decimal.js"));
+    });
+
+    test("returns to markup after a block with inline <cfoutput>", () => {
+        const p = token(t, 5, "p");
+        assert.ok(hasScope(p, "entity.name.tag"));
+        assert.ok(!hasScope(p, "source.js"));
+    });
+});
+
 describe("SQL uses VS Code's SQL grammar", () => {
     let t: Token[][];
     before(async () => {

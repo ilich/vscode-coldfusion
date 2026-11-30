@@ -12,8 +12,10 @@
 	<string>CFML</string>
 	<key>injections</key>
 	<dict>
-		<!-- <script> includes VS Code's source.js. These inject CFML tags into it, and #expressions# when inside <cfoutput>. -->
-		<key>L:meta.embedded.block.js.cfml - meta.tag.cfml - string.quoted.double.cfml - string.quoted.single.cfml - source.cfml.script - comment</key>
+		<!-- <script> includes VS Code's source.js. These inject CFML tags into it, and #expressions# when inside <cfoutput>.
+		     A CFML block nested in the script (meta.cfml.block.*, such as an inline <cfoutput>) is excluded: its rule begins with a
+		     lookahead, and re-injecting it at the same position would loop. -->
+		<key>L:meta.embedded.block.js.cfml - meta.tag.cfml - string.quoted.double.cfml - string.quoted.single.cfml - source.cfml.script - comment - (meta.embedded.block.js.cfml meta.cfml.block)</key>
 		<dict>
 			<key>patterns</key>
 			<array>
@@ -23,7 +25,7 @@
 				</dict>
 			</array>
 		</dict>
-		<key>L:meta.embedded.block.js.cfml.cfoutput - meta.tag.cfml - string.quoted.double.cfml - string.quoted.single.cfml - source.cfml.script - comment</key>
+		<key>L:meta.embedded.block.js.cfml.cfoutput - meta.tag.cfml - string.quoted.double.cfml - string.quoted.single.cfml - source.cfml.script - comment - (meta.embedded.block.js.cfml meta.cfml.block)</key>
 		<dict>
 			<key>patterns</key>
 			<array>
@@ -399,6 +401,8 @@
 		<dict>
 			<key>begin</key>
 			<string>(?i)(?=&lt;cffunction)</string>
+			<key>name</key>
+			<string>meta.cfml.block.cffunction</string>
 			<key>end</key>
 			<string>(?i)(&lt;/)(cffunction)(&gt;)</string>
 			<key>endCaptures</key>
@@ -837,6 +841,8 @@
 		<dict>
 			<key>begin</key>
 			<string>(?i)(?=&lt;cfoutput)</string>
+			<key>name</key>
+			<string>meta.cfml.block.cfoutput</string>
 			<key>end</key>
 			<string>(?i)(&lt;/)(cfoutput)(&gt;)</string>
 			<key>endCaptures</key>
@@ -1076,6 +1082,8 @@
 		<dict>
 			<key>begin</key>
 			<string>(?i)(?=&lt;cfquery\b)</string>
+			<key>name</key>
+			<string>meta.cfml.block.cfquery</string>
 			<key>end</key>
 			<string>(?i)(&lt;/)(cfquery)(&gt;)</string>
 			<key>endCaptures</key>
