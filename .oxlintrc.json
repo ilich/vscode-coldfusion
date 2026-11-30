@@ -9,7 +9,7 @@
         "node": true,
         "es2023": true
     },
-    "ignorePatterns": ["out/**", ".vscode-test/**", "node_modules/**"],
+    "ignorePatterns": ["out/**", ".vscode-test/**", "node_modules/**", "vendor/**"],
     "overrides": [
         {
             "files": ["src/test/**/*.ts"],

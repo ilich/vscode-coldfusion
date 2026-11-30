@@ -20,3 +20,6 @@ coverage/**
 commitlint.config.mjs
 .githooks/**
 docs/**
+vendor/**
+.gitmodules
+.superpowers/**

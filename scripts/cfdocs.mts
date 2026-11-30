@@ -53,7 +53,10 @@ export const EXCLUDED_TAGS = ["cfswitch", "cfloop", "cftry", "cfset"];
 export function loadCfDocs(repo: string): CfDocs {
     const docsDir = path.join(repo, "data", "en");
     if (!fs.existsSync(docsDir)) {
-        throw new Error(`cfdocs data not found at ${docsDir}. Clone https://github.com/foundeo/cfdocs first.`);
+        throw new Error(
+            `cfdocs data not found at ${docsDir}. Run \`git submodule update --init vendor/cfdocs\`, ` +
+                "or pass --cfdocs with the path to a checkout of https://github.com/foundeo/cfdocs.",
+        );
     }
 
     const result: CfDocs = { tags: [], functions: [] };

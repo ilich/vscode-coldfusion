@@ -1,4 +1,4 @@
-// Syncs the extension with a cfdocs checkout (https://github.com/foundeo/cfdocs):
+// Syncs the extension with cfdocs (https://github.com/foundeo/cfdocs), by default the vendor/cfdocs submodule:
 //   - resources/snippets/functions.json and tags.json (function and tag snippets)
 //   - the tag-name list in syntaxes/cfml.tmLanguage (tag-name highlighting)
 //
@@ -18,6 +18,8 @@ import {
 } from "./cfdocs.mts";
 
 const ROOT = path.join(import.meta.dirname, "..");
+/** The cfdocs checkout read by default: the vendor/cfdocs git submodule. */
+export const DEFAULT_CFDOCS = path.join(ROOT, "vendor", "cfdocs");
 const TARGETS = ["snippets", "grammar"] as const;
 type Target = (typeof TARGETS)[number];
 
@@ -34,7 +36,7 @@ export function run(argv: string[]): RunResult {
         // the script). This tool takes no positional arguments, so drop it.
         args: argv.filter((arg) => arg !== "--"),
         options: {
-            cfdocs: { type: "string", default: path.join(ROOT, "..", "cfdocs") },
+            cfdocs: { type: "string", default: DEFAULT_CFDOCS },
             only: { type: "string" },
             out: { type: "string", default: path.join(ROOT, "resources", "snippets") },
             grammar: { type: "string", default: path.join(ROOT, "syntaxes", "cfml.tmLanguage") },

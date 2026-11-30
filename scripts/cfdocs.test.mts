@@ -16,7 +16,7 @@ import {
     tagNamePattern,
     updateGrammarTags,
 } from "./cfdocs.mts";
-import { run } from "./sync-cfdocs.mts";
+import { DEFAULT_CFDOCS, run } from "./sync-cfdocs.mts";
 
 const listLast: CfDoc = {
     name: "listLast",
@@ -298,7 +298,14 @@ describe("loadCfDocs and the CLI", () => {
     });
 
     test("fails with a helpful message when the checkout is missing", () => {
-        assert.throws(() => loadCfDocs(path.join(repo, "missing")), /cfdocs data not found .*foundeo\/cfdocs/);
+        assert.throws(
+            () => loadCfDocs(path.join(repo, "missing")),
+            /cfdocs data not found .*git submodule update --init vendor\/cfdocs/,
+        );
+    });
+
+    test("reads the vendor/cfdocs submodule by default", () => {
+        assert.equal(DEFAULT_CFDOCS, path.join(import.meta.dirname, "..", "vendor", "cfdocs"));
     });
 
     test("by default syncs both the snippets and the grammar", () => {

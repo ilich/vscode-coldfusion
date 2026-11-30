@@ -8,6 +8,7 @@
         "out/",
         ".vscode-test/",
         "node_modules/",
+        "vendor/",
         "pnpm-lock.yaml",
         "*.vsix",
         "*.md",

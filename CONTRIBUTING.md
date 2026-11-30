@@ -7,13 +7,20 @@ This guide covers working on the extension: setup, building, testing, syncing th
 - **Node.js 24 or newer.** `.nvmrc` pins the major version (`nvm use`). The build scripts in `scripts/` run TypeScript directly with Node's built-in type stripping, so they need Node 24.
 - **pnpm**, the version pinned in `package.json` (`packageManager`). With Corepack: `corepack enable`.
 - **VS Code 1.146 or newer** to run the extension (`engines.vscode`).
-- Optionally, a [cfdocs](https://github.com/foundeo/cfdocs) checkout next to this repository (`../cfdocs`), needed only to sync the snippets and grammar.
 
 ## Setup
 
 ```sh
 pnpm install
 ```
+
+[cfdocs](https://github.com/foundeo/cfdocs), the source of the snippets and the grammar's tag names, is a git submodule at `vendor/cfdocs`. You need it only to sync the snippets and grammar, so a plain `git clone` leaves it empty. To fetch it, clone with `git clone --recurse-submodules`, or run this in an existing clone:
+
+```sh
+git submodule update --init vendor/cfdocs
+```
+
+`vendor/` is excluded from the package, lint and formatting.
 
 `pnpm-workspace.yaml` denies the install script of `@vscode/vsce-sign` (`allowBuilds`). It comes with `@vscode/vsce`, is used only for package signing, and packaging works without it. If you add a dependency that has an install script, `pnpm install` stops until you approve or deny it with `pnpm approve-builds`.
 
@@ -73,6 +80,7 @@ resources/snippets/           Generated function and tag snippets shipped with t
 resources/test/               Test fixtures
 syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle). Any color theme works with it.
 cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
+vendor/cfdocs/                cfdocs git submodule: the source of the snippets and grammar tag names
 ```
 
 The grammar doesn't carry its own JavaScript or SQL grammar. `<script>` blocks include VS Code's built-in `source.js`, and `<cfquery>` bodies and SQL strings in CFScript include `source.sql`. CFML still works inside them through the `injections` dictionary at the top of `syntaxes/cfml.tmLanguage`:
@@ -130,25 +138,26 @@ Two things are generated from [cfdocs](https://github.com/foundeo/cfdocs) (`data
 - **Snippets:** `resources/snippets/functions.json` and `resources/snippets/tags.json`.
 - **Grammar tag names:** the list of CFML tag names in `syntaxes/cfml.tmLanguage`. It's a single rule, `(cfabort|cfadmin|…)[$\w]*` with scope `entity.name.tag.cfml`, which colors tag names used in script context. The rest of the grammar is maintained by hand.
 
-To sync both after cfdocs changes:
+The submodule pins the cfdocs commit the generated files come from. Syncing the submodule pointer and the generated files in the same commit keeps that link. To sync after cfdocs changes:
 
-1. Update your cfdocs checkout:
+1. Move the submodule to the latest cfdocs `master`:
 
     ```sh
-    git -C ../cfdocs pull --ff-only
+    git submodule update --init --remote vendor/cfdocs
+    git -C vendor/cfdocs log -1 --format='%h %cd' --date=short    # note the commit for the message
     ```
 
 2. Run the sync:
 
     ```sh
-    pnpm run sync:cfdocs                               # reads ../cfdocs
-    pnpm run sync:cfdocs --cfdocs /path/to/cfdocs      # another location
+    pnpm run sync:cfdocs                               # reads vendor/cfdocs
+    pnpm run sync:cfdocs --cfdocs /path/to/cfdocs      # another checkout
     ```
 
     It reports what it did, for example:
 
     ```
-    Read 1106 functions and 170 tags from ../cfdocs
+    Read 1106 functions and 170 tags from /path/to/vscode-coldfusion/vendor/cfdocs
     Wrote resources/snippets/functions.json (1106 snippets)
     Wrote resources/snippets/tags.json (166 snippets)
     Updated tag names in syntaxes/cfml.tmLanguage: 7 added (cfhtmlbody, cfstopwatch, …), 0 removed
@@ -157,12 +166,18 @@ To sync both after cfdocs changes:
     The snippet files are pretty-printed, with entries in cfdocs file-name order, so `git diff` shows exactly what changed upstream. The grammar is rewritten only when its tag list changed, and only that one line changes. If the grammar no longer contains exactly one such rule, the sync stops with an error rather than guessing.
 
 3. Review the diff, run `pnpm test`, and try a few completions and some tag highlighting with **Launch Extension**.
+4. Commit the submodule pointer together with the generated files, naming the cfdocs commit:
+
+    ```sh
+    git add vendor/cfdocs resources/snippets syntaxes/cfml.tmLanguage
+    git commit -m "chore(snippets): sync with cfdocs <commit>"
+    ```
 
 Options, for `pnpm run sync:cfdocs` and the `snippets` / `grammar` shortcuts:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--cfdocs <dir>` | `../cfdocs` | The cfdocs checkout to read. |
+| `--cfdocs <dir>` | `vendor/cfdocs` | The cfdocs checkout to read. |
 | `--only snippets\|grammar` | both | Sync only one target. `pnpm run snippets` and `pnpm run grammar` are shortcuts for this. |
 | `--out <dir>` | `resources/snippets` | Where to write the snippet files. |
 | `--grammar <file>` | `syntaxes/cfml.tmLanguage` | The grammar to update. |
