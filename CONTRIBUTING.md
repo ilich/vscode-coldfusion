@@ -15,7 +15,7 @@ This guide covers working on the extension: setup, building, testing, syncing th
 pnpm install
 ```
 
-`pnpm-workspace.yaml` denies the install scripts of `keytar` and `@vscode/vsce-sign` (`allowBuilds`). Both come with `@vscode/vsce` and are used only by `vsce login` and package signing. Packaging works without them. If you add a dependency that has an install script, `pnpm install` stops until you approve or deny it with `pnpm approve-builds`.
+`pnpm-workspace.yaml` denies the install script of `@vscode/vsce-sign` (`allowBuilds`). It comes with `@vscode/vsce`, is used only for package signing, and packaging works without it. If you add a dependency that has an install script, `pnpm install` stops until you approve or deny it with `pnpm approve-builds`.
 
 ## Toolchain
 
@@ -28,7 +28,7 @@ pnpm install
 | `node:test` | Unit tests for the build scripts. Built into Node, no dependency. | — |
 | oxlint | Linting. Warnings fail the build. | `.oxlintrc.json` |
 | oxfmt | Formatting (Prettier-compatible) | `.oxfmtrc.json` |
-| `@vscode/vsce` | Packaging and publishing | `.vscodeignore` |
+| `@vscode/vsce` 4 | Packaging and publishing | `.vscodeignore` |
 
 ESLint isn't used because typescript-eslint requires a `typescript` package older than 6.1 and can't run alongside TypeScript 7.0.
 
@@ -178,5 +178,25 @@ code --install-extension coldfusion-<version>.vsix
 To publish to the Marketplace:
 
 1. Bump `version` in `package.json` and add a section to `CHANGELOG.md`.
-2. Approve the `keytar` install script so `vsce login` can store your token: `pnpm approve-builds keytar`.
-3. Run `pnpm exec vsce publish --no-dependencies`.
+2. Run `pnpm exec vsce publish --no-dependencies`.
+
+    `vsce` asks for a Personal Access Token and stores it in the system credential store (Keychain on macOS). Alternatively, set the `VSCE_PAT` environment variable or pass `--pat`.
+
+## Security audit
+
+`pnpm audit` should report no known vulnerabilities. Every dependency is a development tool, and the `.vsix` ships no `node_modules` at all. Advisories still matter for the machines and CI that run the tooling.
+
+When the parents of a vulnerable package don't depend on a patched version yet, `pnpm-workspace.yaml` forces one with `overrides`. Each entry has a comment naming the advisory and the parent packages it comes through. The current entries cover `diff`, `serialize-javascript`, `glob` and `minimatch`, used by `@vscode/test-cli` (mocha, c8) and `@vscode/vsce`.
+
+To handle a new advisory:
+
+1. Run `pnpm audit` and `pnpm why <package>` to see which parent pulls in the vulnerable version.
+2. Prefer upgrading the parent (`pnpm update --latest <parent>`) if a newer release depends on a patched version.
+3. Otherwise add an override for the first patched major, with a comment, and run `pnpm install`. Start the range at the **first patched release** (for example `^14.0.2`), not the newest one. pnpm refuses versions published too recently (its minimum-release-age check), so a range that allows only a brand-new release fails to install. When that happens, pnpm may write a `minimumReleaseAgeExclude` entry into `pnpm-workspace.yaml`. Delete it rather than bypass the check, widen the range, and then run `pnpm clean --lockfile && pnpm install` so the lockfile picks an eligible version.
+4. Check that the tooling still works. These code paths use the overridden packages:
+    - `pnpm test`: mocha test discovery and results (`glob`, `minimatch`, `serialize-javascript`)
+    - a deliberately failing assertion, to see mocha's "+ expected - actual" output (`diff`)
+    - `pnpm exec vscode-test --coverage`: c8 (`glob`, `minimatch`)
+    - `pnpm run package`: vsce file matching (`minimatch`)
+
+Remove an override once the parents' own version ranges include a patched version. Check with `pnpm why <package>` after removing it, then run `pnpm audit` again.

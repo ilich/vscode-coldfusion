@@ -16,3 +16,4 @@ CLAUDE.md
 .oxfmtrc.json
 scripts/**
 CONTRIBUTING.md
+coverage/**

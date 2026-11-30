@@ -1,3 +1,14 @@
 allowBuilds:
     "@vscode/vsce-sign": false
-    keytar: false
+
+# Security overrides for dev-only tooling (none of this ships in the .vsix). Each forces a package
+# that `pnpm audit` flags to its first patched major, because no upstream release of the parents
+# (@vscode/test-cli -> mocha / c8, @vscode/vsce) depends on a patched version yet.
+# Ranges start at the first patched release so pnpm can pick a version that also passes its
+# minimum-release-age check. Remove an entry once the parents' own ranges are patched;
+# see CONTRIBUTING.md ("Security audit").
+overrides:
+    diff: ^8.0.3 # GHSA-73rr-hh4g-fpgx (via mocha)
+    serialize-javascript: ^7.1.4 # GHSA-5c6j-r48x-rmvq (high), GHSA-qj8w-gfj5-8c6v, GHSA-m5mm-p8h7-m29v (via mocha)
+    glob: ^14.0.2 # GHSA-3g3m-2fjr-6pw4 (via mocha, c8, @vscode/test-cli)
+    minimatch: ^11.0.1 # GHSA-g3hv-75wg-m249 (via mocha, c8, @vscode/test-cli, @vscode/vsce)

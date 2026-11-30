@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**[CONTRIBUTING.md](CONTRIBUTING.md) is the full developer guide.** It covers setup, every script, the project layout, how the comment commands work, the tests, syncing snippets and grammar with cfdocs, and packaging. Keep it up to date when you change any of those. This file lists only what matters most when making changes.
+**[CONTRIBUTING.md](CONTRIBUTING.md) is the full developer guide.** It covers setup, every script, the project layout, how the comment commands work, the tests, syncing snippets and grammar with cfdocs, packaging and the security audit. Keep it up to date when you change any of those. This file lists only what matters most when making changes.
 
 ## Project status
 
@@ -24,3 +24,4 @@ This is the `coldfusion` VS Code extension (CFML language support, publisher `il
 - The comment commands decide the context from `window.activeTextEditor`, but the built-in `editor.action.commentLine` / `blockComment` they call act on the *focused* editor. The test helper `showCfml` refocuses the editor group. `.vscode-test.mjs` writes test-profile settings that keep Chat from taking focus at startup. Removing either makes `CommentCommands.test.ts` flaky: all of its delegating tests silently edit nothing.
 - `ScriptContext` tests use hard-coded positions in `resources/test/ScriptContext/*.cfc`. Update them if you edit the fixtures.
 - `vsce` must run with `--no-dependencies`, because its `npm list` scan breaks on pnpm's `node_modules` layout.
+- `pnpm audit` must stay clean. `overrides` in `pnpm-workspace.yaml` force patched versions of vulnerable packages inside the dev tooling, one commented entry per advisory. Don't remove an entry unless `pnpm why` shows the parents now depend on a patched version. See CONTRIBUTING.md, "Security audit".
