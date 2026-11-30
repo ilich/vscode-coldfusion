@@ -117,8 +117,8 @@ Found a problem, or missing a feature? Open an issue at [github.com/ilich/vscode
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/ilich/vscode-coldfusion/blob/master/CONTRIBUTING.md) for building, testing and packaging the extension, and for syncing the snippets and grammar with cfdocs.
+See [CONTRIBUTING.md](https://github.com/ilich/vscode-coldfusion/blob/main/CONTRIBUTING.md) for building, testing and packaging the extension, and for syncing the snippets and grammar with cfdocs.
 
 ## License
 
-[MIT](https://github.com/ilich/vscode-coldfusion/blob/master/LICENSE)
+[MIT](https://github.com/ilich/vscode-coldfusion/blob/main/LICENSE)
