@@ -229,3 +229,43 @@ describe("SQL uses VS Code's SQL grammar", () => {
         assert.ok(!hasScope(z, "source.sql"));
     });
 });
+
+describe("numeric struct keys in dot notation (#43)", () => {
+    let t: Token[][];
+    before(async () => {
+        t = await tokenize(
+            lines(
+                "<cfscript>",
+                's.2746 = "Monsterboard";',
+                "x = 1.5 + s.27;",
+                "</cfscript>",
+                '<cfset s.2746 = "x">',
+                "<cfoutput>#s.2746#</cfoutput>",
+                "<p>after</p>",
+            ),
+        );
+    });
+
+    test("colors a numeric key as a property", () => {
+        assert.ok(hasScope(token(t, 1, "2746"), "meta.property.cfml"));
+        assert.ok(hasScope(token(t, 2, "27"), "meta.property.cfml"));
+        assert.ok(hasScope(token(t, 4, "2746"), "meta.property.cfml"));
+        assert.ok(hasScope(token(t, 5, "2746"), "meta.property.cfml"));
+    });
+
+    test("keeps the assigned string a string", () => {
+        assert.ok(hasScope(token(t, 1, "Monsterboard"), "string.quoted.double.cfml"));
+        assert.ok(hasScope(token(t, 1, ";"), "punctuation.terminator.statement.cfml"));
+    });
+
+    test("still colors decimals as numbers", () => {
+        assert.ok(hasScope(token(t, 2, "1.5"), "constant.numeric.cfml"));
+    });
+
+    test("returns to markup afterwards", () => {
+        const p = token(t, 6, "p");
+        assert.ok(hasScope(p, "entity.name.tag"));
+        assert.ok(!hasScope(p, "source.cfml.script"));
+        assert.ok(!hasScope(p, "string.quoted.double.cfml"));
+    });
+});

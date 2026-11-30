@@ -4248,7 +4248,7 @@
 						</dict>
 					</dict>
 					<key>end</key>
-					<string>(?&lt;=\))|(?=\n)|(\})|(;)|(?:([A-Z][_$\dA-Z]*)|([_$a-zA-Z][$\w]*))(?=\n|[^$\w])(?!(\s*\(|\s*=\s*(function\b|\([^\(]*?\)\s*=&gt;)))</string>
+					<string>(?&lt;=\))|(?=\n)|(\})|(;)|(?:([A-Z][_$\dA-Z]*)|([_$a-zA-Z][$\w]*|\d[$\w]*))(?=\n|[^$\w])(?!(\s*\(|\s*=\s*(function\b|\([^\(]*?\)\s*=&gt;)))</string>
 					<key>endCaptures</key>
 					<dict>
 						<key>1</key>
