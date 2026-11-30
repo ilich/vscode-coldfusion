@@ -1,0 +1,19 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript", "eslint", "oxc", "node"],
+    "categories": {
+        "correctness": "error",
+        "suspicious": "warn"
+    },
+    "env": {
+        "node": true,
+        "es2023": true
+    },
+    "ignorePatterns": ["out/**", ".vscode-test/**", "node_modules/**"],
+    "overrides": [
+        {
+            "files": ["src/test/**/*.ts"],
+            "env": { "mocha": true }
+        }
+    ]
+}

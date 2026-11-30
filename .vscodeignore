@@ -12,3 +12,8 @@ Gruntfile.js
 package-lock.json
 resources/test/**
 *.tmp
+.vscode-test.mjs
+.nvmrc
+CLAUDE.md
+.oxlintrc.json
+.oxfmtrc.json

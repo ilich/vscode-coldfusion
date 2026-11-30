@@ -14,7 +14,8 @@
         "url": "https://github.com/ilich/vscode-coldfusion/issues"
     },
     "engines": {
-        "vscode": "^1.18.0"
+        "vscode": "^1.146.0",
+        "node": ">=24"
     },
     "categories": [
         "Languages",
@@ -27,7 +28,6 @@
         "Lucee"
     ],
     "activationEvents": [
-        "onLanguage:cfml",
         "workspaceContains:**/*.cfm",
         "workspaceContains:**/*.cfml",
         "workspaceContains:**/*.cfc"
@@ -109,15 +109,25 @@
         "vscode:prepublish": "npm run compile",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
-        "postinstall": "node ./node_modules/vscode/bin/install",
-        "test": "npm run compile && node ./node_modules/vscode/bin/test",
-        "snippets": "grunt"
+        "pretest": "npm run compile",
+        "test": "vscode-test",
+        "package": "vsce package",
+        "snippets": "grunt",
+        "lint": "oxlint --deny-warnings",
+        "format": "oxfmt",
+        "format:check": "oxfmt --check",
+        "check": "npm run compile && npm run lint && npm run format:check"
     },
     "devDependencies": {
-        "@types/mocha": "^2.2.42",
-        "@types/node": "^7.0.43",
-        "grunt": "^1.0.1",
-        "typescript": "^2.5.3",
-        "vscode": "^1.1.5"
+        "@types/mocha": "^10.0.10",
+        "@types/node": "^24.19.4",
+        "@types/vscode": "^1.146.0",
+        "@vscode/test-cli": "^0.0.15",
+        "@vscode/test-electron": "^3.1.0",
+        "@vscode/vsce": "^3.9.0",
+        "grunt": "^1.6.3",
+        "oxfmt": "^0.80.0",
+        "oxlint": "^1.95.0",
+        "typescript": "^7.0.2"
     }
 }

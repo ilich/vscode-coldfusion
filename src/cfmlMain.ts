@@ -12,7 +12,7 @@ function isEnabled(paramName: string, defaultValue: boolean = true): boolean {
     if (config === null) {
         enabled = defaultValue;
     } else {
-        enabled = config.get(paramName);
+        enabled = config.get<boolean>(paramName, defaultValue);
     }
 
     return enabled;
@@ -20,15 +20,11 @@ function isEnabled(paramName: string, defaultValue: boolean = true): boolean {
 
 function activateCommentsSupport(context: vscode.ExtensionContext) {
     const lineComment = new LineCommentCommand();
-    const toggleLineCommentCommand = vscode.commands.registerCommand(
-        "cfml.toggleLineComment",
-        lineComment.execute);
+    const toggleLineCommentCommand = vscode.commands.registerCommand("cfml.toggleLineComment", lineComment.execute);
     context.subscriptions.push(toggleLineCommentCommand);
 
     const blockComment = new BlockCommentCommand();
-    const toggleBlockCommentCommand = vscode.commands.registerCommand(
-        "cfml.toggleBlockComment",
-        blockComment.execute);
+    const toggleBlockCommentCommand = vscode.commands.registerCommand("cfml.toggleBlockComment", blockComment.execute);
     context.subscriptions.push(toggleBlockCommentCommand);
 }
 

@@ -1,34 +1,33 @@
-let fs = require('fs');
-let path = require('path');
+let fs = require("fs");
+let path = require("path");
 
-module.exports = function(grunt) {
-
+module.exports = function (grunt) {
     function parseCfDocs(repo) {
         return new Promise(function (resolve, reject) {
-            let docs = path.join(repo, 'data/en/');
+            let docs = path.join(repo, "data/en/");
             if (!fs.existsSync(docs)) {
-                reject(`CFDocs repository is not found at ${docs}. Git repository: https://github.com/foundeo/cfdocs/.`);
-            }
-            else {
+                reject(
+                    `CFDocs repository is not found at ${docs}. Git repository: https://github.com/foundeo/cfdocs/.`,
+                );
+            } else {
                 files = fs.readdirSync(docs);
                 let result = {
                     tags: [],
-                    functions: []
+                    functions: [],
                 };
 
                 for (let file of files) {
-                    if (path.extname(file) !== '.json') {
+                    if (path.extname(file) !== ".json") {
                         continue;
                     }
 
                     console.log(`Parsing ${file}`);
                     let filename = path.join(docs, file);
-                    let content = fs.readFileSync(filename, 'utf8');
+                    let content = fs.readFileSync(filename, "utf8");
                     let doc = JSON.parse(content);
-                    if (doc.type === 'tag') {
+                    if (doc.type === "tag") {
                         result.tags.push(doc);
-                    }
-                    else if (doc.type === 'function') {
+                    } else if (doc.type === "function") {
                         result.functions.push(doc);
                     }
                 }
@@ -37,20 +36,20 @@ module.exports = function(grunt) {
             }
         });
     }
-    
+
     grunt.initConfig({
-        pkg: grunt.file.readJSON('package.json')
+        pkg: grunt.file.readJSON("package.json"),
     });
 
     let cfdocs = null;
-    grunt.registerTask('parse-cfdocs', function() {
+    grunt.registerTask("parse-cfdocs", function () {
         if (cfdocs !== null) {
             // parse the documentation just once for all tasks
             return;
         }
 
         var done = this.async();
-        parseCfDocs('../cfdocs')
+        parseCfDocs("../cfdocs")
             .then(function (docs) {
                 cfdocs = docs;
                 done();
@@ -60,10 +59,10 @@ module.exports = function(grunt) {
             });
     });
 
-    grunt.registerTask('build-snippets', function() {
+    grunt.registerTask("build-snippets", function () {
         function createFunctionSnippet(item) {
             let snippet = {
-                prefix: item.name
+                prefix: item.name,
             };
 
             let code = `${item.name}(`;
@@ -73,31 +72,29 @@ module.exports = function(grunt) {
 
             for (let i = 0; item.params && i < item.params.length; i++) {
                 let param = item.params[i];
-                
+
                 if (param.required) {
                     if (i > 0) {
-                        doc += ', ';
-                        code += ', ';
+                        doc += ", ";
+                        code += ", ";
                     }
 
                     doc += param.name;
-                    
+
                     if (param.values && param.values.length > 0) {
-                        let values = param.values.join(',');
+                        let values = param.values.join(",");
                         code += `\${${codeCounter}|${values}|}`;
-                    }
-                    else {
+                    } else {
                         code += `\${${codeCounter}:${param.name}}`;
                     }
-                    
+
                     codeCounter++;
-                }
-                else {
-                    doc += ' [';
+                } else {
+                    doc += " [";
                     if (i > 0) {
-                        doc += ', ';
+                        doc += ", ";
                     }
-                    
+
                     doc += `${param.name}]`;
                 }
 
@@ -111,16 +108,16 @@ module.exports = function(grunt) {
                 }
 
                 if (param.values && param.values.length > 0) {
-                    paramHelp += ' **Values:** *' + param.values.join(', ') + '*.';
+                    paramHelp += " **Values:** *" + param.values.join(", ") + "*.";
                 }
 
-                docParams.push(paramHelp + '\n');
+                docParams.push(paramHelp + "\n");
             }
 
-            code += ')';
-            doc += ')*';
-            doc += '\n\n**PARAMETERS:**\n\n';
-            doc += docParams.join('\n');
+            code += ")";
+            doc += ")*";
+            doc += "\n\n**PARAMETERS:**\n\n";
+            doc += docParams.join("\n");
 
             snippet.body = code;
             snippet.documentation = doc;
@@ -128,26 +125,21 @@ module.exports = function(grunt) {
         }
 
         const closedTags = [
-            'cfoutput', 
-            'cfquery', 
-            'cfif', 
-            'cfscript',
-            'cffunction',
-            'cfcomponent',
-            'cfmail',
-            'cfsavecontent'
+            "cfoutput",
+            "cfquery",
+            "cfif",
+            "cfscript",
+            "cffunction",
+            "cfcomponent",
+            "cfmail",
+            "cfsavecontent",
         ];
 
-        const excludedTags = [
-            'cfswitch',
-            'cfloop',
-            'cftry',
-            'cfset'
-        ];
+        const excludedTags = ["cfswitch", "cfloop", "cftry", "cfset"];
 
         function createTagSnippet(item) {
             let snippet = {
-                prefix: item.name
+                prefix: item.name,
             };
 
             let code = `<${item.name}`;
@@ -157,24 +149,22 @@ module.exports = function(grunt) {
 
             for (let i = 0; item.params && i < item.params.length; i++) {
                 let param = item.params[i];
-                
+
                 if (param.required) {
-                    doc += ' ';
-                    code += ' ';
+                    doc += " ";
+                    code += " ";
 
                     doc += param.name + '=""';
-                    
+
                     if (param.values && param.values.length > 0) {
-                        let values = param.values.join(',');
+                        let values = param.values.join(",");
                         code += ` ${param.name}="\${${codeCounter}|${values}|}"`;
-                    }
-                    else {
+                    } else {
                         code += ` ${param.name}="\${${codeCounter}:${param.name}}"`;
                     }
-                    
+
                     codeCounter++;
-                }
-                else {
+                } else {
                     doc += ` [${param.name}=""]`;
                 }
 
@@ -188,29 +178,29 @@ module.exports = function(grunt) {
                 }
 
                 if (param.values && param.values.length > 0) {
-                    paramHelp += ' **Values:** *' + param.values.join(', ') + '*.';
+                    paramHelp += " **Values:** *" + param.values.join(", ") + "*.";
                 }
 
-                docParams.push(paramHelp + '\n');
+                docParams.push(paramHelp + "\n");
             }
 
             if (closedTags.indexOf(item.name) > -1) {
                 code += `>\n</${item.name}>`;
                 doc += `></${item.name}>*`;
             } else {
-                code += '>';
-                doc += '>*';
+                code += ">";
+                doc += ">*";
             }
-            
-            doc += '\n\n**PARAMETERS:**\n\n';
-            doc += docParams.join('\n');
+
+            doc += "\n\n**PARAMETERS:**\n\n";
+            doc += docParams.join("\n");
 
             snippet.body = code;
             snippet.documentation = doc;
             return snippet;
         }
 
-        grunt.task.requires('parse-cfdocs');
+        grunt.task.requires("parse-cfdocs");
 
         // prepare function snippets
 
@@ -220,7 +210,7 @@ module.exports = function(grunt) {
             snippets.push(snippet);
         }
 
-        fs.writeFileSync('./build-snippets-functions.tmp', JSON.stringify(snippets), 'utf8');
+        fs.writeFileSync("./build-snippets-functions.tmp", JSON.stringify(snippets), "utf8");
 
         // prepare tag snippets
 
@@ -229,26 +219,27 @@ module.exports = function(grunt) {
             if (excludedTags.indexOf(tag.name) > -1) {
                 continue;
             }
-            
+
             let snippet = createTagSnippet(tag);
             snippets.push(snippet);
         }
 
-        fs.writeFileSync('./build-snippets-tags.tmp', JSON.stringify(snippets), 'utf8');
+        fs.writeFileSync("./build-snippets-tags.tmp", JSON.stringify(snippets), "utf8");
     });
 
-    grunt.registerTask('get-tags', function() {
+    grunt.registerTask("get-tags", function () {
         // create regular expression to parse CFML tags
 
-        grunt.task.requires('parse-cfdocs');
-        let regexp = cfdocs.tags.map(function (doc) {
-            return doc.name;
-        }).join('|');
+        grunt.task.requires("parse-cfdocs");
+        let regexp = cfdocs.tags
+            .map(function (doc) {
+                return doc.name;
+            })
+            .join("|");
 
         console.log(regexp);
-        fs.writeFileSync('./get-tags.tmp', regexp, 'utf8');
+        fs.writeFileSync("./get-tags.tmp", regexp, "utf8");
     });
 
-    grunt.registerTask('default', ['parse-cfdocs', 'build-snippets']);
-
+    grunt.registerTask("default", ["parse-cfdocs", "build-snippets"]);
 };

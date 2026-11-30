@@ -7,6 +7,10 @@ import { ICommand } from "./ICommand";
 export class LineCommentCommand implements ICommand {
     public execute() {
         const editor = vscode.window.activeTextEditor;
+        if (!editor) {
+            return;
+        }
+
         const context = new ScriptContext(editor.document);
         const line = editor.document.lineAt(editor.selection.start.line);
         let position = line.range.end;
@@ -14,9 +18,9 @@ export class LineCommentCommand implements ICommand {
         // first we should check if current selection starts with </cfscript> or </script>.
         // in this case we should start checking context after </cfscript> tag.
         // the same is applicable for <cfscript> and <script> tags.
-        if (/[\s\t]*<\/[c]?[f]?script>/ig.test(line.text)) {
+        if (/[\s\t]*<\/[c]?[f]?script>/gi.test(line.text)) {
             position = line.range.end;
-        } else if (/[\s\t]*<[c]?[f]?script>/ig.test(line.text)) {
+        } else if (/[\s\t]*<[c]?[f]?script>/gi.test(line.text)) {
             position = line.range.start;
         }
 
