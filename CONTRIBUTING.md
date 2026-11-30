@@ -39,7 +39,7 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 | `pnpm run compile` | Compiles `src/` into `out/`. The extension entry point is `out/cfmlMain.js`. |
 | `pnpm run watch` | Incremental compile. The **Launch Extension** debug config starts it automatically. |
 | `pnpm test` | Runs all tests: `test:unit`, then `test:vscode`. |
-| `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`). Fast, doesn't need VS Code. |
+| `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`): the cfdocs sync and the grammar. Fast. The grammar tests use the VS Code copy in `.vscode-test/` and download it on the first run. |
 | `pnpm run test:vscode` | Compiles, then runs the extension tests inside VS Code. The first run downloads VS Code into `.vscode-test/`. |
 | `pnpm run lint` | oxlint over the whole repository. |
 | `pnpm run format` | Formats files in place with oxfmt. |
@@ -67,11 +67,19 @@ scripts/
   cfdocs.mts                  Turns cfdocs data into snippets and grammar tag names (pure functions)
   sync-cfdocs.mts             Command-line entry point: pnpm run sync:cfdocs / snippets / grammar
   cfdocs.test.mts             Unit tests for the two files above
+  grammar-harness.mts         Tokenizes CFML with the real grammar, for the grammar tests
+  grammar.test.mts            Grammar tests: checks the scopes of tokens in small CFML samples
 resources/snippets/           Generated function and tag snippets shipped with the extension
 resources/test/               Test fixtures
 syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle). Any color theme works with it.
 cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
 ```
+
+The grammar doesn't carry its own JavaScript or SQL grammar. `<script>` blocks include VS Code's built-in `source.js`, and `<cfquery>` bodies and SQL strings in CFScript include `source.sql`. CFML still works inside them through the `injections` dictionary at the top of `syntaxes/cfml.tmLanguage`:
+
+- **`<script>`:** CFML tags are injected into every block, and `#expressions#` only into blocks inside `<cfoutput>` (scope `meta.embedded.block.js.cfml.cfoutput`), so `$("#id")` stays plain JavaScript elsewhere.
+- **SQL:** each region's own patterns color CFML tags and `#expressions#`. The injections replace the SQL string rules with ones that allow `#expressions#`. A CFScript string only gets the rule for the other quote character.
+- **Selectors:** injections use left priority (`L:`), so they beat the embedded grammar, and the end pattern of the enclosing rule too. That's why every selector excludes CFML tags, strings, comments and `#…#` expressions, and why no injection matches `</cfquery>` or a closing quote. Otherwise blocks run away. The grammar tests check that each block ends.
 
 ### How the comment commands work
 
@@ -98,7 +106,9 @@ node --test --test-name-pattern="createTagSnippet" "scripts/**/*.test.mts"
 
 There are two kinds of tests.
 
-**Unit tests (`scripts/*.test.mts`)** cover the cfdocs sync. They build snippets from small, hand-written cfdocs entries, and update the tag names in a minimal grammar. They also run the command-line tool against a temporary fake cfdocs checkout and grammar file, so the real files are never touched. One test checks that the real `syntaxes/cfml.tmLanguage` still has exactly one tag-name rule the sync can update. They run in plain Node in well under a second.
+**Unit tests (`scripts/*.test.mts`)** cover the cfdocs sync and the grammar. `cfdocs.test.mts` tests the sync. They build snippets from small, hand-written cfdocs entries, and update the tag names in a minimal grammar. They also run the command-line tool against a temporary fake cfdocs checkout and grammar file, so the real files are never touched. One test checks that the real `syntaxes/cfml.tmLanguage` still has exactly one tag-name rule the sync can update. They run in plain Node in well under a second.
+
+`grammar.test.mts` tokenizes small CFML samples with the real grammar, using `vscode-textmate` and `vscode-oniguruma`, the engine VS Code uses. It then checks the scopes of individual tokens, with `token(lines, line, text)` and `hasScope(token, scope)` from `grammar-harness.mts`. The JavaScript and SQL grammars come from the built-in extensions of the VS Code copy that `@vscode/test-electron` keeps in `.vscode-test/`. The first run downloads it, and the tests fail with an error if `source.js` or `source.sql` is missing. To see a token's scopes while writing a test, run **Developer: Inspect Editor Tokens and Scopes** in VS Code. When you change the grammar, add a test that the text after the changed block is colored normally again.
 
 **Extension tests (`src/test/*.test.ts`)** run inside a real VS Code instance, one file per unit:
 

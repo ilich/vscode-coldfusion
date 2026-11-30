@@ -19,3 +19,4 @@ CONTRIBUTING.md
 coverage/**
 commitlint.config.mjs
 .githooks/**
+docs/**

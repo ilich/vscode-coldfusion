@@ -4,7 +4,7 @@ Syntax highlighting, snippets and context-aware comments for CFML (ColdFusion Ma
 
 ## Features
 
-- **Syntax highlighting** for `.cfm`, `.cfml` and `.cfc` files: CFML tags, CFScript, embedded HTML, JavaScript, CSS and SQL. It works with any color theme.
+- **Syntax highlighting** for `.cfm`, `.cfml` and `.cfc` files: CFML tags, CFScript, and embedded HTML, CSS, JavaScript and SQL. It works with any color theme. `<script>` blocks are colored by VS Code's own JavaScript highlighting, and `<cfquery>` and SQL strings in CFScript (such as `queryExecute()`) by VS Code's SQL highlighting, so they look the same as in `.js` and `.sql` files. CFML tags and `#expressions#` inside them are still colored as CFML.
 - **Snippets for 1,106 CFML functions and 166 CFML tags,** generated from [cfdocs](https://cfdocs.org/). Each snippet shows the documentation: description, usage and parameters, including allowed values.
 - **Multi-tag snippets** for common structures, such as `cfif`/`cfelse`, `cfswitch`, `cftry`/`cfcatch` and the different kinds of `cfloop`.
 - **Context-aware comments.** Toggle Line Comment and Toggle Block Comment use the right comment style for where the cursor is: `<!--- --->` in tag markup, `//` and `/* */` in CFScript and `<script>` blocks, and `--` in `<cfquery>`.
