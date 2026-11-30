@@ -176,7 +176,7 @@ code --install-extension coldfusion-<version>.vsix
 
 To publish to the Marketplace:
 
-1. Bump `version` in `package.json` and add a section to `CHANGELOG.md`.
+1. Set `version` in `package.json`, and make sure `CHANGELOG.md` has a section for it. Replace `Unreleased` in its heading with the release date (`## v1.1.0 - YYYY-MM-DD`).
 2. Run `pnpm exec vsce publish --no-dependencies`.
 
     `vsce` asks for a Personal Access Token and stores it in the system credential store (Keychain on macOS). Alternatively, set the `VSCE_PAT` environment variable or pass `--pat`.

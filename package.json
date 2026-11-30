@@ -2,7 +2,7 @@
     "name": "coldfusion",
     "displayName": "coldfusion",
     "description": "CFML Language Support for Visual Studio Code",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "publisher": "ilich8086",
     "homepage": "https://github.com/ilich/vscode-coldfusion",
     "icon": "icon.png",
