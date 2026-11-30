@@ -17,3 +17,5 @@ CLAUDE.md
 scripts/**
 CONTRIBUTING.md
 coverage/**
+commitlint.config.mjs
+.githooks/**

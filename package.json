@@ -106,6 +106,7 @@
         }
     },
     "scripts": {
+        "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
         "vscode:prepublish": "pnpm run compile",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
@@ -123,6 +124,8 @@
         "grammar": "node scripts/sync-cfdocs.mts --only grammar"
     },
     "devDependencies": {
+        "@commitlint/cli": "^21.3.0",
+        "@commitlint/config-conventional": "^21.3.0",
         "@types/mocha": "^10.0.10",
         "@types/node": "^24.19.4",
         "@types/vscode": "^1.146.0",

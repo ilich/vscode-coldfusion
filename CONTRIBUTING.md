@@ -200,3 +200,62 @@ To handle a new advisory:
     - `pnpm run package`: vsce file matching (`minimatch`)
 
 Remove an override once the parents' own version ranges include a patched version. Check with `pnpm why <package>` after removing it, then run `pnpm audit` again.
+
+## Commit messages
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/), checked by [commitlint](https://commitlint.js.org/) with the `@commitlint/config-conventional` rules (`commitlint.config.mjs`). Commits made before this rule was introduced don't follow it. Leave them as they are.
+
+```
+<type>[optional scope][!]: <subject>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+| Type | Use for |
+| --- | --- |
+| `feat` | A new user-visible feature (a snippet, command, setting, highlighting) |
+| `fix` | A user-visible bug fix |
+| `docs` | Documentation only (README, CONTRIBUTING, CHANGELOG, comments) |
+| `test` | Adding or fixing tests |
+| `refactor` | Code changes that neither fix a bug nor add a feature |
+| `perf` | Performance improvements |
+| `style` | Formatting only |
+| `build` | Dependencies, the build, packaging (`package.json`, `pnpm-*.yaml`, `tsconfig.json`) |
+| `ci` | CI configuration |
+| `chore` | Other maintenance, such as regenerating snippets from cfdocs |
+| `revert` | Reverting an earlier commit |
+
+Scopes are optional. Useful ones in this repository are `snippets`, `grammar`, `comments`, `themes`, `scripts`, `tests` and `deps`.
+
+The rules that most often reject a message:
+
+- **Type and subject:** the type is lowercase, and a colon and a space follow it (`fix: …`).
+- **Subject case:** the subject doesn't start with a capital letter. Write `fix: drop double space`, not `fix: Drop double space`.
+- **Full stop:** the subject doesn't end with a period.
+- **Length:** the header is at most 100 characters, and so is each body line.
+- **Breaking changes:** mark them with `!` after the type or scope (`feat!: …`), or with a `BREAKING CHANGE: …` footer.
+
+Merge commits and `git revert` messages are accepted as git writes them.
+
+Examples:
+
+```
+feat(snippets): add cfstopwatch snippet
+fix(grammar): highlight cfhtmlbody in script context
+build(deps): override glob to ^14.0.2 for GHSA-3g3m-2fjr-6pw4
+chore(snippets): sync with cfdocs 809bd4a0
+```
+
+**How it's enforced:** `pnpm install` runs the `prepare` script, which sets `git config core.hooksPath .githooks`. The `.githooks/commit-msg` hook then rejects a non-conforming message before the commit is created. If you cloned before the hook existed, run `pnpm run prepare` once. To check commits that are already made, for example on a branch before opening a pull request, run:
+
+```sh
+pnpm exec commitlint --from master --to HEAD
+```
+
+Don't bypass the hook with `git commit --no-verify`.
+
+### Branch names
+
+Name branches `<type>/<short-description>`, using the same types as commit messages and a lowercase, hyphenated description. For example: `feat/cfstopwatch-snippet`, `fix/grammar-script-tags`, `build/modernize-toolchain`, `docs/contributing-guide`. Pick the type that fits most of the branch's commits.

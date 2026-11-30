@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**[CONTRIBUTING.md](CONTRIBUTING.md) is the full developer guide.** It covers setup, every script, the project layout, how the comment commands work, the tests, syncing snippets and grammar with cfdocs, packaging and the security audit. Keep it up to date when you change any of those. This file lists only what matters most when making changes.
+**[CONTRIBUTING.md](CONTRIBUTING.md) is the full developer guide.** It covers setup, every script, the project layout, how the comment commands work, the tests, syncing snippets and grammar with cfdocs, packaging, the security audit and commit messages. Keep it up to date when you change any of those. This file lists only what matters most when making changes.
 
 ## Project status
 
@@ -14,6 +14,7 @@ This is the `coldfusion` VS Code extension (CFML language support, publisher `il
 
 - pnpm, Node 24+, TypeScript 7 (native `tsc`, `strict`), oxlint and oxfmt. ESLint can't be used: typescript-eslint doesn't support TypeScript 7.0.
 - **Before committing, run `pnpm run check` (compile, scripts type-check, lint, format check) and `pnpm test` (unit + VS Code tests).**
+- **Commit messages must follow Conventional Commits** (`type(scope): subject`, lowercase subject, no trailing period, header of 100 characters or fewer). The `.githooks/commit-msg` hook runs commitlint and rejects anything else. Never bypass it with `--no-verify`. See CONTRIBUTING.md, "Commit messages", for the types and scopes. Name branches `<type>/<short-description>` (for example `fix/grammar-script-tags`).
 - Keep `@types/vscode` in step with `engines.vscode`. Keep `@types/node` at the Node major that VS Code's extension host bundles (24), not the latest.
 - `scripts/*.mts` run directly with Node's type stripping, with no build step. Use only erasable TypeScript syntax (no enums, no namespaces, no parameter properties), use `import type` for types, and include the `.mts` extension in relative imports. `scripts/tsconfig.json` enforces this.
 - `resources/snippets/*.json` and the tag-name list in `syntaxes/cfml.tmLanguage` (the `(cfabort|…)[$\w]*` rule) are generated from `../cfdocs` by `pnpm run sync:cfdocs`. Don't hand-edit them: change `scripts/cfdocs.mts` and run the sync again. Hand-written multi-tag snippets live in `TAG_SNIPPETS` in `src/data/CfmlSnippetsDataSource.ts`.
