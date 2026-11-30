@@ -134,7 +134,7 @@ Two details keep the comment-command tests reliable. Keep both if you change the
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and on pushes to `master`. On Ubuntu, with the Node version from `.nvmrc` and the pnpm version from `packageManager`, it runs `pnpm install --frozen-lockfile`, `pnpm run check` and `pnpm test`. The VS Code tests run under `xvfb-run`, because VS Code needs a display. The workflow doesn't check out the cfdocs submodule: no test reads it.
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. On Ubuntu, with the Node version from `.nvmrc` and the pnpm version from `packageManager`, it runs `pnpm install --frozen-lockfile`, `pnpm run check` and `pnpm test`. The VS Code tests run under `xvfb-run`, because VS Code needs a display. The workflow doesn't check out the cfdocs submodule: no test reads it.
 
 ## Syncing with cfdocs
 
@@ -280,7 +280,7 @@ chore(snippets): sync with cfdocs 809bd4a0
 **How it's enforced:** `pnpm install` runs the `prepare` script, which sets `git config core.hooksPath .githooks`. The `.githooks/commit-msg` hook then rejects a non-conforming message before the commit is created. If you cloned before the hook existed, run `pnpm run prepare` once. To check commits that are already made, for example on a branch before opening a pull request, run:
 
 ```sh
-pnpm exec commitlint --from master --to HEAD
+pnpm exec commitlint --from main --to HEAD
 ```
 
 Don't bypass the hook with `git commit --no-verify`.
