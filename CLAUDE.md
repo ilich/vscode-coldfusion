@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-This is the `coldfusion` VS Code extension (CFML language support, publisher `ilich8086`). The README marks the project as **discontinued** and points users to `KamasamaK/vscode-cfml`. Expect only small maintenance changes such as merged community PRs.
+This is the `coldfusion` VS Code extension (CFML language support, publisher `ilich8086`). It is in **active development** again; the README says a roadmap is coming soon.
 
 `README.md` is the Visual Studio Marketplace page: keep it user-facing. Developer documentation belongs in `CONTRIBUTING.md`, which `.vscodeignore` excludes from the package. User-visible changes go in `CHANGELOG.md`, which is also shown on the Marketplace.
 

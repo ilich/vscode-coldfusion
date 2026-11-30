@@ -2,6 +2,8 @@
 
 Syntax highlighting, snippets and context-aware comments for CFML (ColdFusion Markup Language) in Visual Studio Code. It works with Adobe ColdFusion and Lucee code, in both tag-based and script-based (CFScript) style.
 
+> **The extension is in active development.** A public roadmap is coming soon. Until then, feature requests and bug reports are welcome in the [issue tracker](https://github.com/ilich/vscode-coldfusion/issues).
+
 ## Features
 
 - **Syntax highlighting** for `.cfm`, `.cfml` and `.cfc` files: CFML tags, CFScript, and embedded HTML, CSS, JavaScript and SQL. It works with any color theme. `<script>` blocks are colored by VS Code's own JavaScript highlighting, and `<cfquery>` and SQL strings in CFScript (such as `queryExecute()`) by VS Code's SQL highlighting, so they look the same as in `.js` and `.sql` files. CFML tags and `#expressions#` inside them are still colored as CFML.
@@ -32,7 +34,13 @@ You can also run the command from the Command Palette: `Ctrl+Shift+P` on Windows
 
 ## Using snippets
 
-Start typing a function or tag name, such as `listLast`, `cfoutput` or `cfloop`, and pick the snippet from the suggestions. To open the suggestions yourself, press `Ctrl+Space`. That's the same key on Windows, Linux and macOS.
+Start typing a function or tag name, such as `listLast`, `cfoutput` or `cfloop`, and pick the snippet from the suggestions. To open the suggestions yourself:
+
+| Windows / Linux | macOS |
+| --- | --- |
+| `Ctrl+Space` | `Ctrl+Space` or `Option+Esc` |
+
+On macOS, `Ctrl+Space` (Control, not Command) is often taken by the system shortcut for switching input sources, so the suggestions don't open. Use `Option+Esc`, or turn off **Select the previous input source** in **System Settings → Keyboard → Keyboard Shortcuts → Input Sources**. If no shortcut works, check that the status bar shows **CFML** as the file's language.
 
 - **Placeholders:** after you insert a snippet, press `Tab` to move between its placeholders. A placeholder with a fixed set of values offers them as a dropdown list.
 - **Optional parameters:** function snippets include only the required parameters. The optional ones are listed in the snippet's documentation.
@@ -101,9 +109,11 @@ Versions before 1.1.0 shipped `CFML Light` and `CFML Dark` color themes. They we
 
 ## Project status
 
-This extension gets maintenance updates: compatibility with current VS Code, refreshed cfdocs snippets, and fixes. For a CFML extension with more language features, see [vscode-cfml](https://github.com/KamasamaK/vscode-cfml).
+The extension is in active development again. Version 1.1.0 brings it up to date with current VS Code: snippets refreshed from cfdocs, modern JavaScript and SQL highlighting, and a single context-aware comment shortcut.
 
-Found a problem? Open an issue at [github.com/ilich/vscode-coldfusion/issues](https://github.com/ilich/vscode-coldfusion/issues).
+**A roadmap is coming soon.** It will be published in this repository and linked from here.
+
+Found a problem, or missing a feature? Open an issue at [github.com/ilich/vscode-coldfusion/issues](https://github.com/ilich/vscode-coldfusion/issues).
 
 ## Contributing
 
