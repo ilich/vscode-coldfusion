@@ -104,3 +104,94 @@ describe("<script> uses VS Code's JavaScript grammar", () => {
         assert.ok(!hasScope(p, "source.js"));
     });
 });
+
+describe("SQL uses VS Code's SQL grammar", () => {
+    let t: Token[][];
+    before(async () => {
+        t = await tokenize(
+            lines(
+                '<cfquery name="q" datasource="ds">',
+                `SELECT id FROM users WHERE id = <cfqueryparam value="#url.id#" cfsqltype="cf_sql_integer"> AND name = '#form.n#' -- total #x#`,
+                "<cfif y>AND active = 1</cfif> AND tag = '##'",
+                "</cfquery>",
+                "<p>after</p>",
+                "<cfscript>",
+                `q = queryExecute("SELECT * FROM t WHERE n = '#x#' AND id = #y#");`,
+                'r = "SELECT name FROM users";',
+                "</cfscript>",
+                "<cfscript>",
+                `q = queryExecute("SELECT #fn('a')# FROM t"); z = 1;`,
+                "</cfscript>",
+            ),
+        );
+    });
+
+    test("colors SQL keywords and CFML tags in <cfquery>", () => {
+        assert.ok(hasScope(token(t, 1, "SELECT"), "keyword.other.DML.sql"));
+        assert.ok(hasScope(token(t, 1, "cfqueryparam"), "entity.name.tag.cfml"));
+    });
+
+    test("closes CFML attribute strings that contain #expressions#", () => {
+        const and = token(t, 1, "AND");
+        assert.ok(hasScope(and, "keyword.other.DML.sql"));
+        assert.ok(!hasScope(and, "string"));
+    });
+
+    test("colors #expressions# inside SQL strings", () => {
+        const form = token(t, 1, "form");
+        assert.ok(hasScope(form, "variable.language.scope.cfml"));
+        assert.ok(hasScope(form, "string.quoted.single.sql"));
+    });
+
+    test("leaves # alone in SQL comments", () => {
+        const comment = t[1].findIndex((tok) => tok.text === "--");
+        assert.ok(comment > 0);
+        assert.ok(t[1].slice(comment).every((tok) => hasScope(tok, "comment.line.double-dash.sql")));
+        assert.ok(t[1].slice(comment).every((tok) => !hasScope(tok, "constant.character.hash.cfml")));
+    });
+
+    test("colors CFML tags between SQL clauses", () => {
+        assert.ok(hasScope(token(t, 2, "cfif"), "entity.name.tag.cfml"));
+        assert.ok(hasScope(token(t, 2, "active"), "source.sql"));
+    });
+
+    test("keeps ## in a SQL string as part of the string", () => {
+        assert.ok(hasScope(token(t, 2, "##"), "string.quoted.single.sql"));
+    });
+
+    test("returns to markup after </cfquery>", () => {
+        const p = token(t, 4, "p");
+        assert.ok(hasScope(p, "entity.name.tag"));
+        assert.ok(!hasScope(p, "source.sql"));
+    });
+
+    test("colors SQL and #expressions# in queryExecute strings", () => {
+        assert.ok(hasScope(token(t, 6, "SELECT"), "source.sql"));
+        assert.ok(hasScope(token(t, 6, "SELECT"), "keyword.other.DML.sql"));
+        assert.ok(hasScope(token(t, 6, "x"), "variable.other.readwrite.cfml"));
+        assert.ok(hasScope(token(t, 6, "y"), "variable.other.readwrite.cfml"));
+    });
+
+    test("ends a queryExecute string at its closing quote", () => {
+        const semicolon = token(t, 6, ";");
+        assert.ok(hasScope(semicolon, "punctuation.terminator.statement.cfml"));
+        assert.ok(!hasScope(semicolon, "source.sql"));
+    });
+
+    test("colors SQL in plain CFScript strings that start with a SQL keyword", () => {
+        assert.ok(hasScope(token(t, 7, "SELECT"), "keyword.other.DML.sql"));
+        assert.ok(hasScope(token(t, 7, "FROM"), "keyword.other.DML.sql"));
+    });
+
+    test("uses VS Code's SQL grammar, not the old embedded copy", () => {
+        // VS Code's grammar knows `name` as a keyword; the old copy colored it as plain text.
+        assert.ok(hasScope(token(t, 7, "name"), "keyword.other.sql"));
+    });
+
+    test("ends a SQL string whose #expression# contains a CFScript string", () => {
+        assert.ok(hasScope(token(t, 10, "FROM"), "keyword.other.DML.sql"));
+        const z = token(t, 10, "z");
+        assert.ok(hasScope(z, "variable.other.readwrite.cfml"));
+        assert.ok(!hasScope(z, "source.sql"));
+    });
+});
