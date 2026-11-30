@@ -81,6 +81,7 @@ resources/test/               Test fixtures
 syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle). Any color theme works with it.
 cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
 vendor/cfdocs/                cfdocs git submodule: the source of the snippets and grammar tag names
+.github/workflows/ci.yml      CI: lint and tests on every pull request
 ```
 
 The grammar doesn't carry its own JavaScript or SQL grammar. `<script>` blocks include VS Code's built-in `source.js`, and `<cfquery>` bodies and SQL strings in CFScript include `source.sql`. CFML still works inside them through the `injections` dictionary at the top of `syntaxes/cfml.tmLanguage`:
@@ -130,6 +131,10 @@ Two details keep the comment-command tests reliable. Keep both if you change the
 
 - `showCfml` waits until the document is the active editor and then runs `workbench.action.focusActiveEditorGroup`, because the built-in comment commands act on the focused editor.
 - `.vscode-test.mjs` writes user settings for the throwaway test profile that disable Chat/AI features and the startup editor. Without them, the Chat input can take focus at startup. If the test window isn't the foreground app, VS Code then never notices focus moving back to the editor, and every comment command silently edits nothing. That happens often when tests run from a background terminal.
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `master`. On Ubuntu, with the Node version from `.nvmrc` and the pnpm version from `packageManager`, it runs `pnpm install --frozen-lockfile`, `pnpm run check` and `pnpm test`. The VS Code tests run under `xvfb-run`, because VS Code needs a display. The workflow doesn't check out the cfdocs submodule: no test reads it.
 
 ## Syncing with cfdocs
 
