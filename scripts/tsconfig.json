@@ -9,7 +9,9 @@
         "noEmit": true,
         "allowImportingTsExtensions": true,
         "erasableSyntaxOnly": true,
-        "strict": true
+        "strict": true,
+        // vscode-oniguruma's types use the browser WebAssembly namespace, which lib es2024 lacks.
+        "skipLibCheck": true
     },
     "include": ["./**/*.mts"]
 }

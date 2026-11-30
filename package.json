@@ -121,7 +121,9 @@
         "@vscode/vsce": "^4.1.1",
         "oxfmt": "^0.80.0",
         "oxlint": "^1.95.0",
-        "typescript": "^7.0.2"
+        "typescript": "^7.0.2",
+        "vscode-oniguruma": "^2.0.1",
+        "vscode-textmate": "^9.3.2"
     },
     "packageManager": "pnpm@12.23.0"
 }
