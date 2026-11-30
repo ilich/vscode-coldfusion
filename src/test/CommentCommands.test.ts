@@ -64,6 +64,15 @@ suite("Comment commands", () => {
             assert.strictEqual(await toggleBlock("<cfset x = 1>\n|<p>Hi</p>|"), "<cfset x = 1>\n<!--- <p>Hi</p> --->");
         });
 
+        test("removes a <!--- ---> comment in markup", async () => {
+            assert.strictEqual(await toggleBlock("<cfset x = 1>\n|<!--- <p>Hi</p> --->|"), "<cfset x = 1>\n<p>Hi</p>");
+        });
+
+        test("removes a /* */ comment inside <cfscript>", async () => {
+            const result = await toggleBlock("<cfscript>\n|/* x = 1; */|\n</cfscript>");
+            assert.strictEqual(result, "<cfscript>\nx = 1;\n</cfscript>");
+        });
+
         test("uses /* */ inside <cfscript>", async () => {
             const result = await toggleBlock("<cfscript>\n|x = 1;|\n</cfscript>");
             assert.strictEqual(result, "<cfscript>\n/* x = 1; */\n</cfscript>");
