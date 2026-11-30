@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Requires VS Code 1.146 or newer.
 - Updated CFML function and tag snippets from the latest [cfdocs](https://cfdocs.org/): 1,106 functions (was 734) and 166 tags (was 159). Function names follow cfdocs capitalization, for example `javaCast` and `getTimeZone`. `directorySize`, which cfdocs removed, is gone.
 - Syntax highlighting recognizes the CFML tags added to cfdocs since the grammar was last generated, such as `cfstopwatch` and `cfhtmlbody`.
+- Rewrote the README: keyboard shortcuts for Windows/Linux and macOS, how to use snippets, the list of multi-tag snippets, how to give CFML tags their own color in any theme, and known limitations.
 ### Fixed
 - Tag snippets no longer insert two spaces before the first attribute (for example `<cfargument  name="">`).
 - Snippet documentation shows `false` and `0` default values, and no longer doubles the period before **Default:**.
