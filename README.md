@@ -1,8 +1,10 @@
 # CFML Language Support for Visual Studio Code
 
-Syntax highlighting, snippets and context-aware comments for CFML (ColdFusion Markup Language) in Visual Studio Code. It works with Adobe ColdFusion and Lucee code, in both tag-based and script-based (CFScript) style.
+Syntax highlighting, snippets and context-aware comments for CFML (ColdFusion Markup Language) in Visual Studio Code, in both tag-based and script-based (CFScript) style.
 
-> **The extension is in active development.** A public roadmap is coming soon. Until then, feature requests and bug reports are welcome in the [issue tracker](https://github.com/ilich/vscode-coldfusion/issues).
+**Lucee first.** The extension is built around [Lucee](https://www.lucee.org/), the open-source CFML engine: Lucee is the reference for its language support, and the planned server, debugging, testing and profiling features work with Lucee servers. Code written for other CFML engines, such as Adobe ColdFusion, is supported wherever the language is the same.
+
+> **The extension is in active development.** See the [roadmap](https://github.com/ilich/vscode-coldfusion/blob/main/docs/ROADMAP.md) for what's planned. Feature requests and bug reports are welcome in the [issue tracker](https://github.com/ilich/vscode-coldfusion/issues).
 
 ## Features
 
@@ -111,13 +113,24 @@ Versions before 1.1.0 shipped `CFML Light` and `CFML Dark` color themes. They we
 
 The extension is in active development again. Version 1.1.0 brings it up to date with current VS Code: snippets refreshed from cfdocs, modern JavaScript and SQL highlighting, and a single context-aware comment shortcut.
 
-**A roadmap is coming soon.** It will be published in this repository and linked from here.
+**[Roadmap](https://github.com/ilich/vscode-coldfusion/blob/main/docs/ROADMAP.md).** The extension is growing into a complete CFML development environment for VS Code, built around Lucee: code intelligence, diagnostics, formatting, refactoring, security analysis, server management, debugging, TestBox integration and profiling. The roadmap lists the planned phases and their progress.
 
 Found a problem, or missing a feature? Open an issue at [github.com/ilich/vscode-coldfusion/issues](https://github.com/ilich/vscode-coldfusion/issues).
 
 ## Contributing
 
 See [CONTRIBUTING.md](https://github.com/ilich/vscode-coldfusion/blob/main/CONTRIBUTING.md) for building, testing and packaging the extension, and for syncing the snippets and grammar with cfdocs.
+
+## Acknowledgements
+
+- [`coldfusion.tmbundle`](https://github.com/textmate/coldfusion.tmbundle), on which the syntax highlighting is based.
+- [`cfdocs`](https://github.com/foundeo/cfdocs), the source of the snippets and their documentation.
+- [Lucee](https://www.lucee.org/) and its [documentation](https://docs.lucee.org/), including the [language server](https://docs.lucee.org/recipes/language-server.html) and the [debugging](https://docs.lucee.org/categories/debugging.html) tools.
+- [CFML Editor](https://github.com/cfmleditor/cfmleditor), [`vscode-cfml`](https://github.com/KamasamaK/vscode-cfml) and its [fork](https://github.com/vadim-sibiryanskiy-yumasoft/vscode-cfml), [`sublimetext-cfml`](https://github.com/jcberquist/sublimetext-cfml) and [`sublimetext-coldfusion`](https://github.com/SublimeText/ColdFusion), for inspiring features of this extension and its roadmap.
+- [TestBox](https://www.ortussolutions.com/products/testbox), [CommandBox](https://www.ortussolutions.com/products/commandbox) and [Ortus Solutions](https://www.ortussolutions.com), for the CFML testing, server and package tools.
+- [CFLint](https://github.com/cflint/CFLint), the CFML linter.
+- [PHP DocBlocker](https://github.com/neild3r/vscode-php-docblocker), the model for docblock generation.
+- Everyone who contributed [pull requests](https://github.com/ilich/vscode-coldfusion/pulls) and [issues](https://github.com/ilich/vscode-coldfusion/issues). Thank you!
 
 ## License
 
