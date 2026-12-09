@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+- DocBox support. DocBox comments are highlighted, including `@param`, `@return`, `@throws` and the other tags.
+- Typing `/**` above a function, component or property suggests a DocBox comment filled in from the declaration. Typing `@` in a DocBox comment suggests tags and argument names.
+- **CFML: Add DocBox Documentation** adds a DocBox comment, or the missing `@param` and `@return` lines, to the declaration at the cursor. In tag-based components it adds missing `hint` attributes.
+- **CFML: Generate DocBox Documentation**, **CFML: Open DocBox Documentation** and **CFML: Install DocBox** run DocBox through CommandBox. The documentation is HTML in `docs/` by default; the `cfml.docbox.*` settings change the format, folders, mapping, excludes and title.
 ### Changed
 - CFML function and tag snippets are generated from the [Lucee documentation](https://docs.lucee.org/) instead of cfdocs: 840 functions and 119 tags. Each snippet's documentation links to its page on docs.lucee.org and lists parameter aliases. 56 functions that cfdocs didn't have, such as `argon2Hash` and `redisCommand`, are included.
 - Snippets for tags that need a body, such as `cflock`, `cftransaction` and `cfcatch`, insert the closing tag.

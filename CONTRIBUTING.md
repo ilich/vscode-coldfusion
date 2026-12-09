@@ -70,6 +70,8 @@ src/
   editor/commands/            The context-aware "CFML: Toggle Comment" command
   editor/providers/           Snippet completion provider
   data/                       Loads resources/snippets/*.json and adds hand-written multi-tag snippets
+  docbox/                     DocBox support: declaration parsing, comment skeletons, completion,
+                              the Add DocBox Documentation command, settings and running `box`
   test/                       Extension tests (run inside VS Code)
 scripts/
   download-lucee-docs.mts     Downloads and extracts the Lucee docs: pnpm run download:lucee-docs
@@ -83,6 +85,7 @@ scripts/
 resources/snippets/           Generated function and tag snippets shipped with the extension
 resources/test/               Test fixtures
 syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle). Any color theme works with it.
+syntaxes/docbox.tmLanguage.json  Injection grammar for DocBox tags inside /** */ comments
 cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
 vendor/lucee-docs/            Downloaded Lucee docs (git-ignored): the source of the snippets and grammar tag names
 .github/workflows/ci.yml      CI: lint and tests on every pull request
@@ -121,13 +124,15 @@ There are two kinds of tests.
 
 **Unit tests (`scripts/*.test.mts`)** cover the Lucee docs download and sync, and the grammar. `lucee-docs.test.mts` tests the sync. It builds snippets from small, hand-written Lucee docs entries, and updates the tag names in a minimal grammar. It also runs the command-line tool against a temporary fake docs directory and grammar file, so the real files are never touched. One test checks that the real `syntaxes/cfml.tmLanguage` still has exactly one tag-name rule the sync can update. `download-lucee-docs.test.mts` tests the zip reader and the extraction with zip archives built in memory, and the `--zip` option with a local archive; it never downloads anything. They run in plain Node in about a second.
 
-`grammar.test.mts` tokenizes small CFML samples with the real grammar, using `vscode-textmate` and `vscode-oniguruma`, the engine VS Code uses. It then checks the scopes of individual tokens, with `token(lines, line, text)` and `hasScope(token, scope)` from `grammar-harness.mts`. The JavaScript and SQL grammars come from the built-in extensions of the VS Code copy that `@vscode/test-electron` keeps in `.vscode-test/`. The first run downloads it, and the tests fail with an error if `source.js` or `source.sql` is missing. To see a token's scopes while writing a test, run **Developer: Inspect Editor Tokens and Scopes** in VS Code. When you change the grammar, add a test that the text after the changed block is colored normally again.
+`grammar.test.mts` tokenizes small CFML samples with the real grammar, using `vscode-textmate` and `vscode-oniguruma`, the engine VS Code uses. It then checks the scopes of individual tokens, with `token(lines, line, text)` and `hasScope(token, scope)` from `grammar-harness.mts`. The JavaScript and SQL grammars come from the built-in extensions of the VS Code copy that `@vscode/test-electron` keeps in `.vscode-test/`. The first run downloads it, and the tests fail with an error if `source.js` or `source.sql` is missing. To see a token's scopes while writing a test, run **Developer: Inspect Editor Tokens and Scopes** in VS Code. When you change the grammar, add a test that the text after the changed block is colored normally again. The harness also loads `syntaxes/docbox.tmLanguage.json` as an injection into `text.html.cfm`, the way `injectTo` in `package.json` does in VS Code, so the DocBox tests see the tags inside `/** */` comments.
 
 **Extension tests (`src/test/*.test.ts`)** run inside a real VS Code instance, one file per unit:
 
 - `ScriptContext.test.ts`: the `ScriptContext Tests` suite opens `resources/test/ScriptContext/*.cfc` and checks hard-coded line and column positions, so update those positions if you edit the fixtures. The other suite uses in-memory documents.
 - `CfmlSnippetsDataSource.test.ts` and `CfmlSnippetsCompletionProvider.test.ts`: snippet loading and completion items, including the leading `<` handling from issue #32.
 - `CommentCommands.test.ts`: runs the real `cfml.toggleComment` command on in-memory documents, with and without a selection.
+
+- `DocBox*.test.ts`: declaration parsing, comment skeletons, completion, the Add DocBox Documentation command, settings, running `box` and the install, generate and open commands. The `box` tests use `src/test/fakeBox.ts`, a small Node script written to a temporary folder that records its arguments and answers from a JSON file, so they never need CommandBox. It relies on a shebang, so those suites are skipped on Windows.
 
 `src/test/helpers.ts` creates in-memory CFML documents. In the text you pass to `openCfml` or `showCfml`, `|` marks the cursor, and two `|` marks the start and end of a selection.
 
