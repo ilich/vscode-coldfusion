@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
-import { isDocBoxMissing, killCommand, runBox, stripAnsi } from "../docbox/runBox";
+import { isDocBoxMissing, killCommand, runBox, stopAllBox, stripAnsi } from "../docbox/runBox";
 import {
     DEFAULT_EXCLUDES,
     DEFAULT_SETTINGS,
@@ -124,6 +124,43 @@ suite("DocBox runBox", () => {
     test("isDocBoxMissing recognizes CommandBox's unknown-command message", () => {
         assert.strictEqual(isDocBoxMissing(MISSING), true);
         assert.strictEqual(isDocBoxMissing("Generated 12 classes"), false);
+    });
+
+    test("isDocBoxMissing works when a value in the echoed command has quotes", () => {
+        assert.strictEqual(
+            isDocBoxMissing(
+                'Command "docbox generate strategy-projectTitle=Bob\'s "API" source=." cannot be resolved.',
+            ),
+            true,
+        );
+    });
+
+    test("characters and color codes split across output chunks come out whole", async () => {
+        const hex = (text: string | Buffer) => Buffer.from(text).toString("hex");
+        const cafe = Buffer.from("café");
+        box.reply({
+            default: {
+                chunks: [
+                    hex(cafe.subarray(0, 4)),
+                    hex(Buffer.concat([cafe.subarray(4), Buffer.from(" \x1b[1")])),
+                    hex("mX\x1b[0m\n"),
+                ],
+            },
+        });
+        const chunks: string[] = [];
+        const result = await runBox(box.path, [], cwd, (text) => chunks.push(text));
+        assert.strictEqual(result.output, "café X\n");
+        assert.strictEqual(chunks.join(""), "café X\n");
+    });
+
+    test("stopAllBox stops every running box, as when the window closes", async () => {
+        box.reply({ default: { sleep: 30000 } });
+        const started = Date.now();
+        const running = runBox(box.path, [], cwd, () => undefined);
+        setTimeout(stopAllBox, 200);
+        const result = await running;
+        assert.strictEqual(result.cancelled, true);
+        assert.ok(Date.now() - started < 5000);
     });
 
     test("runs box with the arguments as given, in the folder, and streams stripped output", async () => {

@@ -108,7 +108,7 @@
                 "cfml.docbox.boxPath": {
                     "type": "string",
                     "default": "box",
-                    "scope": "resource",
+                    "scope": "machine-overridable",
                     "markdownDescription": "The CommandBox executable that runs DocBox. Set a full path if `box` isn't on your `PATH`."
                 },
                 "cfml.docbox.source": {

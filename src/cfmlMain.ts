@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import { DocBoxCommands } from "./docbox/DocBoxCommands";
 import { DocBoxCompletionProvider } from "./docbox/DocBoxCompletionProvider";
 import { addDocBoxDocumentationCommand } from "./docbox/documentCommand";
+import { stopAllBox } from "./docbox/runBox";
 import { ToggleCommentCommand } from "./editor/commands/ToggleCommentCommand";
 import { CfmlSnippetsCompletionProvider } from "./editor/providers/CfmlSnippetsCompletionProvider";
 
@@ -45,6 +46,8 @@ function activateDocBox(context: vscode.ExtensionContext) {
     const commands = new DocBoxCommands(context, output);
     context.subscriptions.push(
         output,
+        // Don't leave box (and its JVM) running after the window closes or reloads.
+        { dispose: stopAllBox },
         vscode.commands.registerCommand("cfml.docbox.install", () => commands.install()),
         vscode.commands.registerCommand("cfml.docbox.generate", () => commands.generate()),
         vscode.commands.registerCommand("cfml.docbox.open", () => commands.open()),

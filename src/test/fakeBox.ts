@@ -11,6 +11,8 @@ import * as path from "path";
 export interface FakeBoxReply {
     /** Printed to stdout. */
     output?: string;
+    /** Hex-encoded byte chunks written to stdout 30 ms apart, to split characters and escape codes. */
+    chunks?: string[];
     /** Prints this many numbered lines. */
     lines?: number;
     /** Waits this long (ms) before exiting. */
@@ -52,7 +54,16 @@ if (reply.writeIndex) {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "index.html"), "<html></html>");
 }
-setTimeout(() => process.exit(reply.exit || 0), reply.sleep || 0);
+const chunks = (reply.chunks || []).slice();
+const next = () => {
+    if (chunks.length > 0) {
+        process.stdout.write(Buffer.from(chunks.shift(), "hex"));
+        setTimeout(next, 30);
+    } else {
+        setTimeout(() => process.exit(reply.exit || 0), reply.sleep || 0);
+    }
+};
+next();
 `;
 
 export class FakeBox {

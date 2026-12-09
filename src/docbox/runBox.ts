@@ -10,7 +10,10 @@ export interface BoxResult {
     notFound: boolean;
 }
 
-const ANSI = new RegExp(String.fromCharCode(27) + "\\[[0-9;?]*[A-Za-z]", "g");
+const ESC = String.fromCharCode(27);
+const ANSI = new RegExp(ESC + "\\[[0-9;?]*[A-Za-z]", "g");
+/** The start of a color code cut off at the end of a chunk. */
+const PARTIAL_ANSI = new RegExp(ESC + "(?:\\[[0-9;?]*)?$");
 
 export function stripAnsi(text: string): string {
     return text.replace(ANSI, "");
@@ -18,8 +21,12 @@ export function stripAnsi(text: string): string {
 
 /** CommandBox's answer when the commandbox-docbox module isn't installed. */
 export function isDocBoxMissing(output: string): boolean {
-    return /Command "docbox generate[^"]*" cannot be resolved/.test(stripAnsi(output));
+    // The echoed command can contain quotes of its own, so match up to the end of the line.
+    return /Command "docbox generate[^\n]*" cannot be resolved/.test(stripAnsi(output));
 }
+
+/** Cancel functions of the `box` processes still running. */
+const running = new Set<() => void>();
 
 /**
  * Runs `box` with `args` (no shell, so values are passed exactly) in `cwd`, streaming its output.
@@ -41,6 +48,7 @@ export function runBox(
             if (!settled) {
                 settled = true;
                 subscription?.dispose();
+                running.delete(cancel);
                 resolve({ ...result, output, cancelled });
             }
         };
@@ -61,9 +69,20 @@ export function runBox(
             return;
         }
 
-        const onData = (data: Buffer) => print(stripAnsi(data.toString()));
-        child.stdout?.on("data", onData);
-        child.stderr?.on("data", onData);
+        // A chunk can end in the middle of a color code: hold that part back until the next chunk.
+        const decoder = (stream: NodeJS.ReadableStream | null) => {
+            let pending = "";
+            stream?.setEncoding("utf8");
+            stream?.on("data", (data: string) => {
+                const text = pending + data;
+                const partial = PARTIAL_ANSI.exec(text);
+                pending = partial ? partial[0] : "";
+                print(stripAnsi(partial ? text.slice(0, partial.index) : text));
+            });
+            stream?.on("end", () => pending && print(pending));
+        };
+        decoder(child.stdout);
+        decoder(child.stderr);
         child.on("error", (error: NodeJS.ErrnoException) => {
             // ENOENT: not found; EACCES: a folder or a file that isn't executable.
             print(`${error.message}\n`);
@@ -71,7 +90,7 @@ export function runBox(
         });
         child.on("close", (code) => finish({ exitCode: code, notFound: false }));
 
-        const subscription = token?.onCancellationRequested(() => {
+        const cancel = () => {
             cancelled = true;
             try {
                 const kill = child.pid === undefined ? undefined : killCommand(process.platform, child.pid);
@@ -85,7 +104,9 @@ export function runBox(
             } catch {
                 // Already gone.
             }
-        });
+        };
+        running.add(cancel);
+        const subscription = token?.onCancellationRequested(cancel);
     });
 }
 
@@ -95,4 +116,11 @@ export function runBox(
  */
 export function killCommand(platform: NodeJS.Platform, pid: number): [string, string[]] | undefined {
     return platform === "win32" ? ["taskkill", ["/pid", String(pid), "/T", "/F"]] : undefined;
+}
+
+/** Stops every running `box`, for example when the extension deactivates. */
+export function stopAllBox(): void {
+    for (const cancel of [...running]) {
+        cancel();
+    }
 }
