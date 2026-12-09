@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
-import { isDocBoxMissing, runBox, stripAnsi } from "../docbox/runBox";
+import { isDocBoxMissing, killCommand, runBox, stripAnsi } from "../docbox/runBox";
 import {
     DEFAULT_EXCLUDES,
     DEFAULT_SETTINGS,
@@ -149,6 +149,20 @@ suite("DocBox runBox", () => {
     test("a missing executable is reported as not found", async () => {
         const result = await runBox(path.join(cwd, "definitely-not-a-real-box"), [], cwd, () => undefined);
         assert.strictEqual(result.notFound, true);
+    });
+
+    test("a box path that can't be started is reported as not found, with the reason in the output", async () => {
+        for (const boxPath of ["", cwd]) {
+            const chunks: string[] = [];
+            const result = await runBox(boxPath, [], cwd, (text) => chunks.push(text));
+            assert.strictEqual(result.notFound, true, JSON.stringify(boxPath));
+            assert.notStrictEqual(chunks.join("").trim(), "", JSON.stringify(boxPath));
+        }
+    });
+
+    test("on Windows, cancelling kills the whole process tree with taskkill", () => {
+        assert.deepStrictEqual(killCommand("win32", 42), ["taskkill", ["/pid", "42", "/T", "/F"]]);
+        assert.strictEqual(killCommand("darwin", 42), undefined);
     });
 
     test("cancelling kills the process", async () => {
