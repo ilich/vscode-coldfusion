@@ -1,5 +1,6 @@
 "use strict";
 import * as vscode from "vscode";
+import { DocBoxCommands } from "./docbox/DocBoxCommands";
 import { DocBoxCompletionProvider } from "./docbox/DocBoxCompletionProvider";
 import { addDocBoxDocumentationCommand } from "./docbox/documentCommand";
 import { ToggleCommentCommand } from "./editor/commands/ToggleCommentCommand";
@@ -38,6 +39,15 @@ function activateDocBox(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         vscode.languages.registerCompletionItemProvider(LANGUAGE_ID, new DocBoxCompletionProvider(), "*", "@"),
         vscode.commands.registerCommand("cfml.docbox.document", addDocBoxDocumentationCommand),
+    );
+
+    const output = vscode.window.createOutputChannel("DocBox");
+    const commands = new DocBoxCommands(context, output);
+    context.subscriptions.push(
+        output,
+        vscode.commands.registerCommand("cfml.docbox.install", () => commands.install()),
+        vscode.commands.registerCommand("cfml.docbox.generate", () => commands.generate()),
+        vscode.commands.registerCommand("cfml.docbox.open", () => commands.open()),
     );
 }
 

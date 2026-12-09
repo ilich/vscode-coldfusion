@@ -4,7 +4,10 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-/** How the fake answers a call, keyed by its first two arguments ("docbox generate") or "default". */
+/**
+ * How the fake answers a call, keyed by its first two arguments ("docbox generate") or "default".
+ * A list gives one reply per call with that key, in order; the last one repeats.
+ */
 export interface FakeBoxReply {
     /** Printed to stdout. */
     output?: string;
@@ -15,6 +18,8 @@ export interface FakeBoxReply {
     exit?: number;
     /** Writes an index.html into the folder given by strategy-outputDir. */
     writeIndex?: boolean;
+    /** Like real DocBox: fails when the strategy-outputDir folder doesn't exist. */
+    requireOutputDir?: boolean;
 }
 
 export interface FakeBoxCall {
@@ -26,13 +31,24 @@ const SCRIPT = `#!/usr/bin/env node
 const fs = require("fs");
 const path = require("path");
 const args = process.argv.slice(2);
+const key = args.slice(0, 2).join(" ");
+const log = path.join(__dirname, "calls.jsonl");
+const earlier = fs.existsSync(log)
+    ? fs.readFileSync(log, "utf8").split("\\n").filter((l) => l && JSON.parse(l).args.slice(0, 2).join(" ") === key).length
+    : 0;
 fs.appendFileSync(path.join(__dirname, "calls.jsonl"), JSON.stringify({ args, cwd: process.cwd() }) + "\\n");
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, "fake-box.json"), "utf8"));
-const reply = config[args.slice(0, 2).join(" ")] || config.default || {};
+const entry = config[key] || config.default || {};
+const reply = Array.isArray(entry) ? entry[Math.min(earlier, entry.length - 1)] : entry;
 if (reply.output) process.stdout.write(reply.output);
 for (let i = 0; i < (reply.lines || 0); i++) process.stdout.write("line " + i + "\\n");
+const outputDir = (args.find((a) => a.startsWith("strategy-outputDir=")) || "=").split("=").slice(1).join("=");
+if (reply.requireOutputDir && !fs.existsSync(outputDir)) {
+    process.stdout.write("Invalid configuration; output directory not found\\n");
+    process.exit(1);
+}
 if (reply.writeIndex) {
-    const dir = args.find((a) => a.startsWith("strategy-outputDir=")).slice("strategy-outputDir=".length);
+    const dir = outputDir;
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "index.html"), "<html></html>");
 }
@@ -43,12 +59,12 @@ export class FakeBox {
     public readonly dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-box-"));
     public readonly path = path.join(this.dir, "box");
 
-    constructor(replies: Record<string, FakeBoxReply> = {}) {
+    constructor(replies: Record<string, FakeBoxReply | FakeBoxReply[]> = {}) {
         fs.writeFileSync(this.path, SCRIPT, { mode: 0o755 });
         this.reply(replies);
     }
 
-    public reply(replies: Record<string, FakeBoxReply>): void {
+    public reply(replies: Record<string, FakeBoxReply | FakeBoxReply[]>): void {
         fs.writeFileSync(path.join(this.dir, "fake-box.json"), JSON.stringify(replies));
     }
 

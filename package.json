@@ -43,6 +43,21 @@
                 "command": "cfml.docbox.document",
                 "category": "CFML",
                 "title": "Add DocBox Documentation"
+            },
+            {
+                "command": "cfml.docbox.install",
+                "category": "CFML",
+                "title": "Install DocBox"
+            },
+            {
+                "command": "cfml.docbox.generate",
+                "category": "CFML",
+                "title": "Generate DocBox Documentation"
+            },
+            {
+                "command": "cfml.docbox.open",
+                "category": "CFML",
+                "title": "Open DocBox Documentation"
             }
         ],
         "keybindings": [
