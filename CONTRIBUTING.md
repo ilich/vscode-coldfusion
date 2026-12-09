@@ -1,6 +1,6 @@
 # Contributing
 
-This guide covers working on the extension: setup, building, testing, syncing the CFML snippets and grammar with cfdocs, and packaging. The user-facing documentation is in [README.md](README.md), which is also the Visual Studio Marketplace page, so keep development notes here.
+This guide covers working on the extension: setup, building, testing, syncing the CFML snippets and grammar with the Lucee docs, and packaging. The user-facing documentation is in [README.md](README.md), which is also the Visual Studio Marketplace page, so keep development notes here.
 
 ## Prerequisites
 
@@ -14,10 +14,10 @@ This guide covers working on the extension: setup, building, testing, syncing th
 pnpm install
 ```
 
-[cfdocs](https://github.com/foundeo/cfdocs), the source of the snippets and the grammar's tag names, is a git submodule at `vendor/cfdocs`. You need it only to sync the snippets and grammar, so a plain `git clone` leaves it empty. To fetch it, clone with `git clone --recurse-submodules`, or run this in an existing clone:
+The [Lucee docs](https://docs.lucee.org/) are the source of the snippets and the grammar's tag names. You need them only to sync the snippets and grammar. To download them into `vendor/lucee-docs/` (git-ignored):
 
 ```sh
-git submodule update --init vendor/cfdocs
+pnpm run download:lucee-docs
 ```
 
 `vendor/` is excluded from the package, lint and formatting.
@@ -46,7 +46,7 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 | `pnpm run compile` | Compiles `src/` into `out/`. The extension entry point is `out/cfmlMain.js`. |
 | `pnpm run watch` | Incremental compile. The **Launch Extension** debug config starts it automatically. |
 | `pnpm test` | Runs all tests: `test:unit`, then `test:vscode`. |
-| `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`): the cfdocs sync and the grammar. Fast. The grammar tests use the VS Code copy in `.vscode-test/` and download it on the first run. |
+| `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`): the Lucee docs download and sync, and the grammar. Fast. The grammar tests use the VS Code copy in `.vscode-test/` and download it on the first run. |
 | `pnpm run test:vscode` | Compiles, then runs the extension tests inside VS Code. The first run downloads VS Code into `.vscode-test/`. |
 | `pnpm run lint` | oxlint over the whole repository. |
 | `pnpm run format` | Formats files in place with oxfmt. |
@@ -54,7 +54,8 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 | `pnpm run typecheck:scripts` | Type-checks `scripts/`. |
 | `pnpm run check` | Compile + scripts type-check + lint + format check. **Run it before committing.** |
 | `pnpm run package` | Builds `coldfusion-<version>.vsix`. |
-| `pnpm run sync:cfdocs` | Syncs both the snippets and the grammar's tag names with cfdocs (see [Syncing with cfdocs](#syncing-with-cfdocs)). |
+| `pnpm run download:lucee-docs` | Downloads the Lucee docs into `vendor/lucee-docs/` (see [Syncing with the Lucee docs](#syncing-with-the-lucee-docs)). |
+| `pnpm run sync:lucee-docs` | Syncs both the snippets and the grammar's tag names with the downloaded Lucee docs. |
 | `pnpm run snippets` | Syncs only the snippet files. |
 | `pnpm run grammar` | Syncs only the tag names in the grammar. |
 
@@ -71,16 +72,19 @@ src/
   data/                       Loads resources/snippets/*.json and adds hand-written multi-tag snippets
   test/                       Extension tests (run inside VS Code)
 scripts/
-  cfdocs.mts                  Turns cfdocs data into snippets and grammar tag names (pure functions)
-  sync-cfdocs.mts             Command-line entry point: pnpm run sync:cfdocs / snippets / grammar
-  cfdocs.test.mts             Unit tests for the two files above
+  download-lucee-docs.mts     Downloads and extracts the Lucee docs: pnpm run download:lucee-docs
+  zip.mts                     Minimal zip reader used by the download
+  lucee-docs.mts              Turns Lucee docs data into snippets and grammar tag names (pure functions)
+  sync-lucee-docs.mts         Command-line entry point: pnpm run sync:lucee-docs / snippets / grammar
+  download-lucee-docs.test.mts  Unit tests for the download and the zip reader
+  lucee-docs.test.mts         Unit tests for lucee-docs.mts and sync-lucee-docs.mts
   grammar-harness.mts         Tokenizes CFML with the real grammar, for the grammar tests
   grammar.test.mts            Grammar tests: checks the scopes of tokens in small CFML samples
 resources/snippets/           Generated function and tag snippets shipped with the extension
 resources/test/               Test fixtures
 syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle). Any color theme works with it.
 cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
-vendor/cfdocs/                cfdocs git submodule: the source of the snippets and grammar tag names
+vendor/lucee-docs/            Downloaded Lucee docs (git-ignored): the source of the snippets and grammar tag names
 .github/workflows/ci.yml      CI: lint and tests on every pull request
 ```
 
@@ -115,7 +119,7 @@ node --test --test-name-pattern="createTagSnippet" "scripts/**/*.test.mts"
 
 There are two kinds of tests.
 
-**Unit tests (`scripts/*.test.mts`)** cover the cfdocs sync and the grammar. `cfdocs.test.mts` tests the sync. They build snippets from small, hand-written cfdocs entries, and update the tag names in a minimal grammar. They also run the command-line tool against a temporary fake cfdocs checkout and grammar file, so the real files are never touched. One test checks that the real `syntaxes/cfml.tmLanguage` still has exactly one tag-name rule the sync can update. They run in plain Node in well under a second.
+**Unit tests (`scripts/*.test.mts`)** cover the Lucee docs download and sync, and the grammar. `lucee-docs.test.mts` tests the sync. It builds snippets from small, hand-written Lucee docs entries, and updates the tag names in a minimal grammar. It also runs the command-line tool against a temporary fake docs directory and grammar file, so the real files are never touched. One test checks that the real `syntaxes/cfml.tmLanguage` still has exactly one tag-name rule the sync can update. `download-lucee-docs.test.mts` tests the zip reader and the extraction with zip archives built in memory, and the `--zip` option with a local archive; it never downloads anything. They run in plain Node in about a second.
 
 `grammar.test.mts` tokenizes small CFML samples with the real grammar, using `vscode-textmate` and `vscode-oniguruma`, the engine VS Code uses. It then checks the scopes of individual tokens, with `token(lines, line, text)` and `hasScope(token, scope)` from `grammar-harness.mts`. The JavaScript and SQL grammars come from the built-in extensions of the VS Code copy that `@vscode/test-electron` keeps in `.vscode-test/`. The first run downloads it, and the tests fail with an error if `source.js` or `source.sql` is missing. To see a token's scopes while writing a test, run **Developer: Inspect Editor Tokens and Scopes** in VS Code. When you change the grammar, add a test that the text after the changed block is colored normally again.
 
@@ -134,66 +138,69 @@ Two details keep the comment-command tests reliable. Keep both if you change the
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. On Ubuntu, with the Node version from `.nvmrc` and the pnpm version from `packageManager`, it runs `pnpm install --frozen-lockfile`, `pnpm run check` and `pnpm test`. The VS Code tests run under `xvfb-run`, because VS Code needs a display. The workflow doesn't check out the cfdocs submodule: no test reads it.
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. On Ubuntu, with the Node version from `.nvmrc` and the pnpm version from `packageManager`, it runs `pnpm install --frozen-lockfile`, `pnpm run check` and `pnpm test`. The VS Code tests run under `xvfb-run`, because VS Code needs a display. The workflow doesn't download the Lucee docs: no test reads them or touches the network.
 
-## Syncing with cfdocs
+## Syncing with the Lucee docs
 
-Two things are generated from [cfdocs](https://github.com/foundeo/cfdocs) (`data/en/*.json`):
+Two things are generated from the Lucee docs' tag and function reference, which Lucee publishes in the cfdocs JSON format as [lucee-docs-json.zip](https://docs.lucee.org/lucee-docs-json.zip) (one `<name>.json` file per tag or function):
 
 - **Snippets:** `resources/snippets/functions.json` and `resources/snippets/tags.json`.
-- **Grammar tag names:** the list of CFML tag names in `syntaxes/cfml.tmLanguage`. It's a single rule, `(cfabort|cfadmin|…)[$\w]*` with scope `entity.name.tag.cfml`, which colors tag names used in script context. The rest of the grammar is maintained by hand.
+- **Grammar tag names:** the list of CFML tag names in `syntaxes/cfml.tmLanguage`. It's a single rule, `(cfabort|cfajaximport|…)[$\w]*` with scope `entity.name.tag.cfml`, which colors tag names used in script context. The rest of the grammar is maintained by hand.
 
-The submodule pins the cfdocs commit the generated files come from. Syncing the submodule pointer and the generated files in the same commit keeps that link. To sync after cfdocs changes:
+The docs aren't committed. To sync after the Lucee docs change:
 
-1. Move the submodule to the latest cfdocs `master`:
+1. Download the latest docs:
 
     ```sh
-    git submodule update --init --remote vendor/cfdocs
-    git -C vendor/cfdocs log -1 --format='%h %cd' --date=short    # note the commit for the message
+    pnpm run download:lucee-docs
     ```
+
+    It downloads the archive, checks it against the SHA-1 that Lucee publishes next to it ([lucee-docs-json.sha1](https://docs.lucee.org/lucee-docs-json.sha1)), and replaces `vendor/lucee-docs/` with its JSON files. It also writes `vendor/lucee-docs/.source.json` with the URL, SHA-1 and `Last-Modified` date of the archive, which the sync reports. `--dir <dir>` extracts somewhere else, and `--zip <file>` extracts an archive you already have instead of downloading.
 
 2. Run the sync:
 
     ```sh
-    pnpm run sync:cfdocs                               # reads vendor/cfdocs
-    pnpm run sync:cfdocs --cfdocs /path/to/cfdocs      # another checkout
+    pnpm run sync:lucee-docs                           # reads vendor/lucee-docs
+    pnpm run sync:lucee-docs --docs /path/to/docs      # another directory of extracted docs
     ```
 
     It reports what it did, for example:
 
     ```
-    Read 1106 functions and 170 tags from /path/to/vscode-coldfusion/vendor/cfdocs
-    Wrote resources/snippets/functions.json (1106 snippets)
-    Wrote resources/snippets/tags.json (166 snippets)
-    Updated tag names in syntaxes/cfml.tmLanguage: 7 added (cfhtmlbody, cfstopwatch, …), 0 removed
+    Read 840 functions and 123 tags from vendor/lucee-docs (lucee-docs-json.zip of Tue, 08 Dec 2026 09:36:46 GMT, SHA-1 fab5c15a)
+    Wrote resources/snippets/functions.json (840 snippets)
+    Wrote resources/snippets/tags.json (119 snippets)
+    syntaxes/cfml.tmLanguage tag names are up to date
     ```
 
-    The snippet files are pretty-printed, with entries in cfdocs file-name order, so `git diff` shows exactly what changed upstream. The grammar is rewritten only when its tag list changed, and only that one line changes. If the grammar no longer contains exactly one such rule, the sync stops with an error rather than guessing.
+    The snippet files are pretty-printed, with entries in file-name order, so `git diff` shows exactly what changed upstream. The grammar is rewritten only when its tag list changed, and only that one line changes. If the grammar no longer contains exactly one such rule, the sync stops with an error rather than guessing.
 
 3. Review the diff, run `pnpm test`, and try a few completions and some tag highlighting with **Launch Extension**.
-4. Commit the submodule pointer together with the generated files, naming the cfdocs commit:
+4. Commit the generated files, naming the date and SHA-1 of the docs from the sync output:
 
     ```sh
-    git add vendor/cfdocs resources/snippets syntaxes/cfml.tmLanguage
-    git commit -m "chore(snippets): sync with cfdocs <commit>"
+    git add resources/snippets syntaxes/cfml.tmLanguage
+    git commit -m "chore(snippets): sync with lucee docs of 2026-12-08 (fab5c15a)"
     ```
 
-Options, for `pnpm run sync:cfdocs` and the `snippets` / `grammar` shortcuts:
+Options, for `pnpm run sync:lucee-docs` and the `snippets` / `grammar` shortcuts:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--cfdocs <dir>` | `vendor/cfdocs` | The cfdocs checkout to read. |
+| `--docs <dir>` | `vendor/lucee-docs` | The directory of extracted Lucee docs to read. |
 | `--only snippets\|grammar` | both | Sync only one target. `pnpm run snippets` and `pnpm run grammar` are shortcuts for this. |
 | `--out <dir>` | `resources/snippets` | Where to write the snippet files. |
 | `--grammar <file>` | `syntaxes/cfml.tmLanguage` | The grammar to update. |
 | `--tags` | | Print the tag-name list and write nothing. |
 
-How cfdocs entries become snippets (`scripts/cfdocs.mts`):
+How Lucee docs entries become snippets (`scripts/lucee-docs.mts`):
 
-- **Functions:** required parameters become placeholders, `listLast(${1:list})`. A parameter with a list of known values becomes a choice, `${1|true,false|}`. Optional parameters appear only in the documentation.
-- **Tags:** required attributes become placeholders, `<cfargument name="${1:name}">`. The tags in `CLOSED_TAGS` (such as `cfoutput` and `cfquery`) also insert their closing tag.
+- **Functions:** required parameters become placeholders, `listLast(${1:list})`. Optional parameters appear only in the documentation.
+- **Function names:** the export mixes `listLast`, `QueryExecute` and `hTMLEditFormat`. `functionName()` turns them into camelCase by lowering the leading word or acronym, except for the capital that starts the next word: `queryExecute`, `ormFlush`, `htmlEditFormat`. Capitals later in the name are kept as Lucee writes them. Names the rule splits wrongly, such as `acos` and `lsLCase`, are in `FUNCTION_NAME_OVERRIDES`.
+- **Tags:** required attributes become placeholders, `<cfargument name="${1:name}">`. Tags whose body Lucee marks as required (`"body": "required"`, such as `cfoutput` and `cflock`) also insert their closing tag, and so do the tags in `CLOSED_TAGS` (`cfquery`), whose body is optional but almost always there.
 - **Excluded tags:** the tags in `EXCLUDED_TAGS` (`cfswitch`, `cfloop`, `cftry`, `cfset`) get no generated snippet. Hand-written multi-tag snippets for them live in `TAG_SNIPPETS` in `src/data/CfmlSnippetsDataSource.ts`.
-- **Documentation:** each snippet's documentation is Markdown. It has the description, a usage line, and one line per parameter with its type, description, default value and allowed values.
+- **Documentation:** each snippet's documentation is Markdown. It has the description, a link to the page on docs.lucee.org, a usage line, and one line per parameter with its type, description, default value and aliases. Lucee writes `"default": false` (a boolean) for every tag attribute that has no default, so a boolean `false` is treated as "no default". A string `"false"` is a real default.
+- **Coverage:** the export has only what Lucee supports. Tags and functions that exist only in Adobe ColdFusion (such as `cfgrid` or `spreadsheetNew()`) have no snippets and no entry in the grammar's tag-name list.
 
 ## Packaging and publishing
 
@@ -253,7 +260,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/), che
 | `style` | Formatting only |
 | `build` | Dependencies, the build, packaging (`package.json`, `pnpm-*.yaml`, `tsconfig.json`) |
 | `ci` | CI configuration |
-| `chore` | Other maintenance, such as regenerating snippets from cfdocs |
+| `chore` | Other maintenance, such as regenerating snippets from the Lucee docs |
 | `revert` | Reverting an earlier commit |
 
 Scopes are optional. Useful ones in this repository are `snippets`, `grammar`, `comments`, `scripts`, `tests` and `deps`.
@@ -274,7 +281,7 @@ Examples:
 feat(snippets): add cfstopwatch snippet
 fix(grammar): highlight cfhtmlbody in script context
 build(deps): override glob to ^14.0.2 for GHSA-3g3m-2fjr-6pw4
-chore(snippets): sync with cfdocs 809bd4a0
+chore(snippets): sync with lucee docs of 2026-12-08 (fab5c15a)
 ```
 
 **How it's enforced:** `pnpm install` runs the `prepare` script, which sets `git config core.hooksPath .githooks`. The `.githooks/commit-msg` hook then rejects a non-conforming message before the commit is created. If you cloned before the hook existed, run `pnpm run prepare` once. To check commits that are already made, for example on a branch before opening a pull request, run:

@@ -49,7 +49,7 @@ Everything a CFML developer needs, in one free extension:
 Version 1.1.0 provides:
 
 - Syntax highlighting for `.cfm`, `.cfml` and `.cfc` files, with embedded HTML, CSS, JavaScript and SQL.
-- Snippets for 1,106 functions and 166 tags generated from cfdocs, plus hand-written multi-tag snippets.
+- Snippets for 840 functions and 119 tags generated from the Lucee docs, plus hand-written multi-tag snippets.
 - A context-aware comment command (`Ctrl+/` / `Cmd+/`).
 
 There is no code intelligence yet: no completion from your own code, no navigation and no error checking.

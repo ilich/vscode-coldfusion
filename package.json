@@ -95,9 +95,10 @@
         "typecheck:scripts": "tsc -p scripts",
         "check": "pnpm run compile && pnpm run typecheck:scripts && pnpm run lint && pnpm run format:check",
         "package": "vsce package --no-dependencies",
-        "sync:cfdocs": "node scripts/sync-cfdocs.mts",
-        "snippets": "node scripts/sync-cfdocs.mts --only snippets",
-        "grammar": "node scripts/sync-cfdocs.mts --only grammar"
+        "download:lucee-docs": "node scripts/download-lucee-docs.mts",
+        "sync:lucee-docs": "node scripts/sync-lucee-docs.mts",
+        "snippets": "node scripts/sync-lucee-docs.mts --only snippets",
+        "grammar": "node scripts/sync-lucee-docs.mts --only grammar"
     },
     "devDependencies": {
         "@commitlint/cli": "^21.3.0",

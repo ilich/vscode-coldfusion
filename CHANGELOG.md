@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+### Changed
+- CFML function and tag snippets are generated from the [Lucee documentation](https://docs.lucee.org/) instead of cfdocs: 840 functions and 119 tags. Each snippet's documentation links to its page on docs.lucee.org and lists parameter aliases. 56 functions that cfdocs didn't have, such as `argon2Hash` and `redisCommand`, are included.
+- Snippets for tags that need a body, such as `cflock`, `cftransaction` and `cfcatch`, insert the closing tag.
+- Function names follow the Lucee documentation's capitalization, in camelCase. 44 names change case, for example `isJson` (was `isJSON`) and `createTimeSpan` (was `createTimespan`). CFML function names are case-insensitive, so existing code is unaffected.
+### Removed
+- Snippets for the 322 functions and 51 tags that the Lucee docs don't cover, most of them Adobe ColdFusion only, such as `spreadsheetNew` and `cfgrid`. Their bare names, such as `cfgrid`, are no longer highlighted as tags inside CFScript.
+- Choice lists for parameter values, such as `${1|true,false|}`. The Lucee docs don't list allowed values.
+
 ## v1.1.0 - 2026-11-30
 ### Removed
 - The **CFML: Toggle Line Comment** and **CFML: Toggle Block Comment** commands, and the extension's `Shift+Alt+A` (`Shift+Option+A` on macOS) binding. **CFML: Toggle Comment** replaces both (see Changed).

@@ -1,25 +1,25 @@
-// Syncs the extension with cfdocs (https://github.com/foundeo/cfdocs), by default the vendor/cfdocs submodule:
+// Syncs the extension with the Lucee docs, by default those that download-lucee-docs.mts extracted
+// into vendor/lucee-docs/:
 //   - resources/snippets/functions.json and tags.json (function and tag snippets)
 //   - the tag-name list in syntaxes/cfml.tmLanguage (tag-name highlighting)
 //
-// Usage: node scripts/sync-cfdocs.mts [--cfdocs <dir>] [--only snippets|grammar]
-//                                     [--out <dir>] [--grammar <file>] [--tags]
-// See CONTRIBUTING.md ("Syncing with cfdocs").
+// Usage: node scripts/sync-lucee-docs.mts [--docs <dir>] [--only snippets|grammar]
+//                                         [--out <dir>] [--grammar <file>] [--tags]
+// See CONTRIBUTING.md ("Syncing with the Lucee docs").
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
+import { DEFAULT_DOCS_DIR, describeSource, readDocsSource } from "./download-lucee-docs.mts";
 import {
     buildSnippets,
     diffTagPatterns,
     grammarTags,
-    loadCfDocs,
+    loadLuceeDocs,
     tagNamePattern,
     updateGrammarTags,
-} from "./cfdocs.mts";
+} from "./lucee-docs.mts";
 
 const ROOT = path.join(import.meta.dirname, "..");
-/** The cfdocs checkout read by default: the vendor/cfdocs git submodule. */
-export const DEFAULT_CFDOCS = path.join(ROOT, "vendor", "cfdocs");
 const TARGETS = ["snippets", "grammar"] as const;
 type Target = (typeof TARGETS)[number];
 
@@ -32,11 +32,11 @@ export interface RunResult {
 
 export function run(argv: string[]): RunResult {
     const { values } = parseArgs({
-        // `pnpm run snippets -- --cfdocs x` passes the `--` through (after any options already in
+        // `pnpm run snippets -- --docs x` passes the `--` through (after any options already in
         // the script). This tool takes no positional arguments, so drop it.
         args: argv.filter((arg) => arg !== "--"),
         options: {
-            cfdocs: { type: "string", default: DEFAULT_CFDOCS },
+            docs: { type: "string", default: DEFAULT_DOCS_DIR },
             only: { type: "string" },
             out: { type: "string", default: path.join(ROOT, "resources", "snippets") },
             grammar: { type: "string", default: path.join(ROOT, "syntaxes", "cfml.tmLanguage") },
@@ -50,14 +50,18 @@ export function run(argv: string[]): RunResult {
     }
 
     const targets: readonly Target[] = values.only ? [values.only as Target] : TARGETS;
-    const docs = loadCfDocs(values.cfdocs);
+    const docs = loadLuceeDocs(values.docs);
     if (values.tags) {
         return { written: [], output: tagNamePattern(docs) };
     }
 
     const written: string[] = [];
-    const lines = [`Read ${docs.functions.length} functions and ${docs.tags.length} tags from ${values.cfdocs}`];
-    const show = (file: string) => path.relative(process.cwd(), file);
+    const show = (file: string) => path.relative(process.cwd(), file) || ".";
+    const source = readDocsSource(values.docs);
+    const lines = [
+        `Read ${docs.functions.length} functions and ${docs.tags.length} tags from ${show(values.docs)}` +
+            (source ? ` (${describeSource(source)})` : ""),
+    ];
 
     if (targets.includes("snippets")) {
         const snippets = buildSnippets(docs);

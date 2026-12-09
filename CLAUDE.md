@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**[CONTRIBUTING.md](CONTRIBUTING.md) is the full developer guide.** It covers setup, every script, the project layout, how the comment commands work, the tests, syncing snippets and grammar with cfdocs, packaging, the security audit and commit messages. Keep it up to date when you change any of those. This file lists only what matters most when making changes.
+**[CONTRIBUTING.md](CONTRIBUTING.md) is the full developer guide.** It covers setup, every script, the project layout, how the comment commands work, the tests, syncing snippets and grammar with the Lucee docs, packaging, the security audit and commit messages. Keep it up to date when you change any of those. This file lists only what matters most when making changes.
 
 ## Project status
 
@@ -17,8 +17,8 @@ This is the `coldfusion` VS Code extension (CFML language support, publisher `il
 - **Commit messages must follow Conventional Commits** (`type(scope): subject`, lowercase subject, no trailing period, header of 100 characters or fewer). The `.githooks/commit-msg` hook runs commitlint and rejects anything else. Never bypass it with `--no-verify`. See CONTRIBUTING.md, "Commit messages", for the types and scopes. Name branches `<type>/<short-description>` (for example `fix/grammar-script-tags`).
 - Keep `@types/vscode` in step with `engines.vscode`. Keep `@types/node` at the Node major that VS Code's extension host bundles (24), not the latest.
 - `scripts/*.mts` run directly with Node's type stripping, with no build step. Use only erasable TypeScript syntax (no enums, no namespaces, no parameter properties), use `import type` for types, and include the `.mts` extension in relative imports. `scripts/tsconfig.json` enforces this.
-- `resources/snippets/*.json` and the tag-name list in `syntaxes/cfml.tmLanguage` (the `(cfabort|…)[$\w]*` rule) are generated from the `vendor/cfdocs` git submodule (fetch it with `git submodule update --init vendor/cfdocs`) by `pnpm run sync:cfdocs`. Commit the submodule pointer together with the regenerated files. Don't hand-edit them: change `scripts/cfdocs.mts` and run the sync again. Hand-written multi-tag snippets live in `TAG_SNIPPETS` in `src/data/CfmlSnippetsDataSource.ts`.
-- The sync tool is `scripts/sync-cfdocs.mts`. Its tests must always pass `--out` and `--grammar` pointing at temporary files. Otherwise they overwrite the real snippets and grammar.
+- `resources/snippets/*.json` and the tag-name list in `syntaxes/cfml.tmLanguage` (the `(cfabort|…)[$\w]*` rule) are generated from the Lucee docs JSON export (https://docs.lucee.org/lucee-docs-json.zip). `pnpm run download:lucee-docs` downloads it into the git-ignored `vendor/lucee-docs/`, then `pnpm run sync:lucee-docs` regenerates the files. Name the docs date and SHA-1 from the sync output in the commit message. Don't hand-edit the generated files: change `scripts/lucee-docs.mts` and run the sync again. Hand-written multi-tag snippets live in `TAG_SNIPPETS` in `src/data/CfmlSnippetsDataSource.ts`.
+- The sync tool is `scripts/sync-lucee-docs.mts`. Its tests must always pass `--out` and `--grammar` pointing at temporary files. Otherwise they overwrite the real snippets and grammar. Unit tests must not touch the network: test the download with `--zip` and archives built in memory.
 
 ## Gotchas
 
