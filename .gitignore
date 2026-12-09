@@ -4,3 +4,4 @@ node_modules
 *.vsix
 .vs/
 coverage/
+vendor/lucee-docs/

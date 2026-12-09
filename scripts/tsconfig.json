@@ -1,6 +1,6 @@
 {
     // Type-checks the build scripts. They run directly with Node's built-in TypeScript
-    // support (`node scripts/build-snippets.mts`), so nothing is emitted.
+    // support (`node scripts/sync-lucee-docs.mts`), so nothing is emitted.
     "compilerOptions": {
         "module": "nodenext",
         "target": "es2024",

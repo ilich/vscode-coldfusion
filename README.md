@@ -9,7 +9,7 @@ Syntax highlighting, snippets and context-aware comments for CFML (ColdFusion Ma
 ## Features
 
 - **Syntax highlighting** for `.cfm`, `.cfml` and `.cfc` files: CFML tags, CFScript, and embedded HTML, CSS, JavaScript and SQL. It works with any color theme. `<script>` blocks are colored by VS Code's own JavaScript highlighting, and `<cfquery>` and SQL strings in CFScript (such as `queryExecute()`) by VS Code's SQL highlighting, so they look the same as in `.js` and `.sql` files. CFML tags and `#expressions#` inside them are still colored as CFML.
-- **Snippets for 1,106 CFML functions and 166 CFML tags,** generated from [cfdocs](https://cfdocs.org/). Each snippet shows the documentation: description, usage and parameters, including allowed values.
+- **Snippets for 840 CFML functions and 119 CFML tags,** generated from the [Lucee documentation](https://docs.lucee.org/). Each snippet shows the documentation: description, usage, parameters with their defaults, and a link to the full page on docs.lucee.org.
 - **Multi-tag snippets** for common structures, such as `cfif`/`cfelse`, `cfswitch`, `cftry`/`cfcatch` and the different kinds of `cfloop`.
 - **Context-aware comments.** One shortcut comments or uncomments the current line or the selection, in the right comment style for where the cursor is: `<!--- --->` in tag markup, `//` and `/* */` in CFScript and `<script>` blocks, and `--` and `/* */` in `<cfquery>`.
 
@@ -119,13 +119,13 @@ Found a problem, or missing a feature? Open an issue at [github.com/ilich/vscode
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/ilich/vscode-coldfusion/blob/main/CONTRIBUTING.md) for building, testing and packaging the extension, and for syncing the snippets and grammar with cfdocs.
+See [CONTRIBUTING.md](https://github.com/ilich/vscode-coldfusion/blob/main/CONTRIBUTING.md) for building, testing and packaging the extension, and for syncing the snippets and grammar with the Lucee docs.
 
 ## Acknowledgements
 
 - [`coldfusion.tmbundle`](https://github.com/textmate/coldfusion.tmbundle), on which the syntax highlighting is based.
-- [`cfdocs`](https://github.com/foundeo/cfdocs), the source of the snippets and their documentation.
-- [Lucee](https://www.lucee.org/) and its [documentation](https://docs.lucee.org/), including the [language server](https://docs.lucee.org/recipes/language-server.html) and the [debugging](https://docs.lucee.org/categories/debugging.html) tools.
+- [`cfdocs`](https://github.com/foundeo/cfdocs), the source of the snippets in version 1.1.0 and of the JSON format the Lucee docs export uses.
+- [Lucee](https://www.lucee.org/) and its [documentation](https://docs.lucee.org/), the source of the snippets and their documentation, including the [language server](https://docs.lucee.org/recipes/language-server.html) and the [debugging](https://docs.lucee.org/categories/debugging.html) tools.
 - [CFML Editor](https://github.com/cfmleditor/cfmleditor), [`vscode-cfml`](https://github.com/KamasamaK/vscode-cfml) and its [fork](https://github.com/vadim-sibiryanskiy-yumasoft/vscode-cfml), [`sublimetext-cfml`](https://github.com/jcberquist/sublimetext-cfml) and [`sublimetext-coldfusion`](https://github.com/SublimeText/ColdFusion), for inspiring features of this extension and its roadmap.
 - [TestBox](https://www.ortussolutions.com/products/testbox), [CommandBox](https://www.ortussolutions.com/products/commandbox) and [Ortus Solutions](https://www.ortussolutions.com), for the CFML testing, server and package tools.
 - [CFLint](https://github.com/cflint/CFLint), the CFML linter.

@@ -3,61 +3,95 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
+import { DEFAULT_DOCS_DIR, SOURCE_FILE } from "./download-lucee-docs.mts";
 import {
     buildSnippets,
-    type CfDoc,
     CLOSED_TAGS,
     createFunctionSnippet,
     createTagSnippet,
     diffTagPatterns,
     EXCLUDED_TAGS,
+    functionName,
     grammarTags,
-    loadCfDocs,
+    type LuceeDoc,
+    loadLuceeDocs,
     tagNamePattern,
     updateGrammarTags,
-} from "./cfdocs.mts";
-import { DEFAULT_CFDOCS, run } from "./sync-cfdocs.mts";
+} from "./lucee-docs.mts";
+import { run } from "./sync-lucee-docs.mts";
 
-const listLast: CfDoc = {
+// Shaped like the entries in https://docs.lucee.org/lucee-docs-json.zip.
+const listLast: LuceeDoc = {
     name: "listLast",
     type: "function",
     returns: "string",
     description: "Gets the last element of a list.",
     params: [
         { name: "list", type: "string", required: true, description: "A list" },
-        { name: "delimiters", type: "string", required: false, default: ",", description: "" },
-        { name: "includeEmptyFields", type: "boolean", required: false, default: false, values: ["true", "false"] },
+        { name: "delimiters", type: "string", required: false, default: ",", aliases: "delimiter", description: "" },
+        { name: "includeEmptyFields", type: "boolean", required: false, default: "false" },
     ],
 };
 
-const cfargument: CfDoc = {
+// Lucee writes `default: false` (a boolean) for every tag attribute that has no default.
+const cfargument: LuceeDoc = {
     name: "cfargument",
     type: "tag",
+    body: "none",
     description: "Defines an argument.",
     params: [
-        { name: "name", type: "string", required: true },
-        { name: "type", type: "string", required: false, values: ["any", "string"] },
-        { name: "required", type: "boolean", required: true, values: ["true", "false"] },
+        { name: "name", type: "string", required: true, default: false },
+        { name: "type", type: "string", required: false, default: false, description: "The type.\n" },
+        { name: "required", type: "boolean", required: true, default: false },
     ],
 };
+
+describe("functionName", () => {
+    test("lowers a leading capital or acronym to camelCase and leaves camelCase names alone", () => {
+        const cases: Record<string, string> = {
+            listLast: "listLast",
+            abs: "abs",
+            cfusion_decrypt: "cfusion_decrypt",
+            QueryExecute: "queryExecute",
+            SerializeJSON: "serializeJSON",
+            IsIPv6: "isIPv6",
+            ORMFlush: "ormFlush",
+            CSRFGenerateToken: "csrfGenerateToken",
+            HMAC: "hmac",
+            EC2DescribeInstances: "ec2DescribeInstances",
+            S3AddACL: "s3AddACL",
+            // The export lowers only the first letter of some acronyms.
+            hTMLEditFormat: "htmlEditFormat",
+            lSParseNumber: "lsParseNumber",
+            rEFind: "reFind",
+            dE: "de",
+            isIPv6: "isIPv6",
+            bitSHLN: "bitSHLN",
+            // Overrides, matched whatever the case.
+            JSONata: "jsonata",
+            LSLCase: "lsLCase",
+            aCos: "acos",
+            BCryptHash: "bcryptHash",
+            // Names of Object.prototype members must not pick up inherited properties of the override map.
+            toString: "toString",
+            ValueOf: "valueOf",
+        };
+        for (const [name, expected] of Object.entries(cases)) {
+            assert.equal(functionName(name), expected, name);
+        }
+    });
+
+    test("is applied to the prefix, body and usage line", () => {
+        const snippet = createFunctionSnippet({ name: "QueryExecute", type: "function", description: "" });
+        assert.equal(snippet.prefix, "queryExecute");
+        assert.equal(snippet.body, "queryExecute()");
+        assert.match(snippet.documentation, /\*queryExecute\(\)\*/);
+    });
+});
 
 describe("createFunctionSnippet", () => {
     test("required parameters become placeholders, optional ones are omitted from the body", () => {
         assert.equal(createFunctionSnippet(listLast).body, "listLast(${1:list})");
-    });
-
-    test("a required parameter with known values becomes a choice placeholder", () => {
-        const doc: CfDoc = {
-            name: "f",
-            type: "function",
-            returns: "void",
-            description: "",
-            params: [
-                { name: "a", type: "string", required: true },
-                { name: "mode", type: "string", required: true, values: ["x", "y"] },
-            ],
-        };
-        assert.equal(createFunctionSnippet(doc).body, "f(${1:a}, ${2|x,y|})");
     });
 
     test("documentation shows usage, return type and every parameter", () => {
@@ -67,8 +101,8 @@ describe("createFunctionSnippet", () => {
                 "**USAGE:**\n*string listLast(list [, delimiters] [, includeEmptyFields])*\n\n" +
                 "**PARAMETERS:**\n\n" +
                 "*list (string)* - A list\n\n" +
-                "*delimiters (string)*. **Default:** *,*.\n\n" +
-                "*includeEmptyFields (boolean)*. **Default:** *false*. **Values:** *true, false*.\n",
+                "*delimiters (string)*. **Default:** *,*. **Alias:** *delimiter*.\n\n" +
+                "*includeEmptyFields (boolean)*. **Default:** *false*.\n",
         );
     });
 
@@ -86,59 +120,94 @@ describe("createFunctionSnippet", () => {
         assert.match(snippet.documentation, /\*\*USAGE:\*\*\n\*now\(\)\*/);
     });
 
+    test("links to the entry's page on docs.lucee.org", () => {
+        const url = "https://docs.lucee.org/reference/functions/now.html";
+        const snippet = createFunctionSnippet({
+            name: "now",
+            type: "function",
+            description: "Now.\n",
+            engines: { lucee: { docs: url } },
+        });
+        assert.ok(snippet.documentation.startsWith(`Now.\n\n[Lucee documentation](${url})\n\n**USAGE:**`));
+    });
+
     test("a default after a description that ends a sentence doesn't double the period", () => {
-        const doc: CfDoc = {
+        const doc: LuceeDoc = {
             name: "f",
             type: "function",
             returns: "void",
             description: "",
-            params: [{ name: "flag", type: "boolean", required: false, default: true, description: "Enables it." }],
+            params: [
+                {
+                    name: "flag",
+                    type: "boolean",
+                    required: false,
+                    default: "true",
+                    aliases: "on, enabled",
+                    description: "Enables it.",
+                },
+            ],
         };
         assert.match(
             createFunctionSnippet(doc).documentation,
-            /\*flag \(boolean\)\* - Enables it\. \*\*Default:\*\* \*true\*\./,
+            /\*flag \(boolean\)\* - Enables it\. \*\*Default:\*\* \*true\*\. \*\*Alias:\*\* \*on, enabled\*\./,
         );
     });
 
-    test("numeric zero defaults are documented; empty defaults are not", () => {
-        const doc: CfDoc = {
+    test("zero and string 'false' defaults are documented; empty and boolean false defaults are not", () => {
+        const doc: LuceeDoc = {
             name: "f",
             type: "function",
             returns: "void",
             description: "",
             params: [
                 { name: "start", type: "numeric", required: false, default: 0 },
+                { name: "strict", type: "boolean", required: false, default: "false" },
                 { name: "label", type: "string", required: false, default: "" },
+                { name: "other", type: "string", required: false, default: false },
             ],
         };
         const { documentation } = createFunctionSnippet(doc);
         assert.match(documentation, /\*start \(numeric\)\*\. \*\*Default:\*\* \*0\*\./);
+        assert.match(documentation, /\*strict \(boolean\)\*\. \*\*Default:\*\* \*false\*\./);
         assert.doesNotMatch(documentation, /label \(string\)\*\. \*\*Default/);
+        assert.doesNotMatch(documentation, /other \(string\)\*\. \*\*Default/);
     });
 });
 
 describe("createTagSnippet", () => {
     test("required attributes become placeholders separated by a single space", () => {
-        assert.equal(createTagSnippet(cfargument).body, '<cfargument name="${1:name}" required="${2|true,false|}">');
+        assert.equal(createTagSnippet(cfargument).body, '<cfargument name="${1:name}" required="${2:required}">');
     });
 
-    test("documentation lists required and optional attributes", () => {
+    test("documentation lists required and optional attributes, without Lucee's `false` 'no default'", () => {
         assert.equal(
             createTagSnippet(cfargument).documentation,
             "Defines an argument.\n\n" +
                 '**USAGE:**\n*<cfargument name="" [type=""] required="">*\n\n' +
                 "**PARAMETERS:**\n\n" +
                 "*name (string)*\n\n" +
-                "*type (string)* **Values:** *any, string*.\n\n" +
-                "*required (boolean)* **Values:** *true, false*.\n",
+                "*type (string)* - The type.\n\n" +
+                "*required (boolean)*\n",
         );
     });
 
-    test("container tags also insert the closing tag", () => {
-        assert.ok(CLOSED_TAGS.includes("cfoutput"));
-        const snippet = createTagSnippet({ name: "cfoutput", type: "tag", description: "" });
-        assert.equal(snippet.body, "<cfoutput>\n</cfoutput>");
-        assert.match(snippet.documentation, /\*<cfoutput><\/cfoutput>\*/);
+    test("tags whose body is required also insert the closing tag", () => {
+        const snippet = createTagSnippet({ name: "cflock", type: "tag", body: "required", description: "" });
+        assert.equal(snippet.body, "<cflock>\n</cflock>");
+        assert.match(snippet.documentation, /\*<cflock><\/cflock>\*/);
+    });
+
+    test("tags with an optional body insert the closing tag only when listed in CLOSED_TAGS", () => {
+        assert.ok(CLOSED_TAGS.includes("cfquery"));
+        assert.equal(
+            createTagSnippet({ name: "cfquery", type: "tag", body: "optional", description: "" }).body,
+            "<cfquery>\n</cfquery>",
+        );
+        assert.equal(
+            createTagSnippet({ name: "cfdump", type: "tag", body: "optional", description: "" }).body,
+            "<cfdump>",
+        );
     });
 
     test("every generated tag body starts with '<' (the completion provider relies on it)", () => {
@@ -148,7 +217,7 @@ describe("createTagSnippet", () => {
 
 describe("buildSnippets", () => {
     test("builds one snippet per function and tag, skipping tags with hand-written snippets", () => {
-        const excluded = EXCLUDED_TAGS.map((name): CfDoc => ({ name, type: "tag", description: "" }));
+        const excluded = EXCLUDED_TAGS.map((name): LuceeDoc => ({ name, type: "tag", description: "" }));
         const snippets = buildSnippets({ functions: [listLast], tags: [cfargument, ...excluded] });
         assert.deepEqual(
             snippets.functions.map((s) => s.prefix),
@@ -249,35 +318,35 @@ describe("grammar tag names", () => {
     });
 });
 
-describe("loadCfDocs and the CLI", () => {
+describe("loadLuceeDocs and the CLI", () => {
     let tmp: string;
-    let repo: string;
+    let docsDir: string;
     let out: string;
     let grammarFile: string;
 
     function writeDoc(file: string, content: unknown) {
-        fs.writeFileSync(path.join(repo, "data", "en", file), JSON.stringify(content));
+        fs.writeFileSync(path.join(docsDir, file), JSON.stringify(content));
     }
 
-    /** Runs the CLI against the fake checkout. Always passes --out and --grammar so the real files are never touched. */
+    /** Runs the CLI against the fake docs. Always passes --out and --grammar so the real files are never touched. */
     function cli(...args: string[]) {
-        return run(["--cfdocs", repo, "--out", out, "--grammar", grammarFile, ...args]);
+        return run(["--docs", docsDir, "--out", out, "--grammar", grammarFile, ...args]);
     }
 
     const readJson = (file: string) => JSON.parse(fs.readFileSync(path.join(out, file), "utf8"));
 
     beforeEach(() => {
-        tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cfdocs-test-"));
-        repo = path.join(tmp, "cfdocs");
+        tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lucee-docs-test-"));
+        docsDir = path.join(tmp, "lucee-docs");
         out = path.join(tmp, "out");
         grammarFile = path.join(tmp, "cfml.tmLanguage");
-        fs.mkdirSync(path.join(repo, "data", "en"), { recursive: true });
+        fs.mkdirSync(docsDir, { recursive: true });
         writeDoc("listlast.json", listLast);
         writeDoc("cfargument.json", cfargument);
         writeDoc("cfstopwatch.json", { name: "cfstopwatch", type: "tag", description: "" });
         writeDoc("abs.json", { name: "abs", type: "function", returns: "numeric", description: "" });
-        writeDoc("guide.json", { name: "guide", type: "listing", description: "" });
-        fs.writeFileSync(path.join(repo, "data", "en", "README.txt"), "not json");
+        writeDoc("functions.json", { name: "All CFML Functions", type: "listing", description: "" });
+        fs.writeFileSync(path.join(docsDir, "README.txt"), "not json");
         fs.writeFileSync(grammarFile, grammarWith("cfargument|cfold"));
     });
 
@@ -286,7 +355,7 @@ describe("loadCfDocs and the CLI", () => {
     });
 
     test("reads tags and functions in file-name order and ignores other entries and files", () => {
-        const docs = loadCfDocs(repo);
+        const docs = loadLuceeDocs(docsDir);
         assert.deepEqual(
             docs.functions.map((d) => d.name),
             ["abs", "listLast"],
@@ -297,15 +366,28 @@ describe("loadCfDocs and the CLI", () => {
         );
     });
 
-    test("fails with a helpful message when the checkout is missing", () => {
+    test("fails with a helpful message when the docs are missing", () => {
         assert.throws(
-            () => loadCfDocs(path.join(repo, "missing")),
-            /cfdocs data not found .*git submodule update --init vendor\/cfdocs/,
+            () => loadLuceeDocs(path.join(docsDir, "missing")),
+            /Lucee docs not found .*pnpm run download:lucee-docs/,
         );
     });
 
-    test("reads the vendor/cfdocs submodule by default", () => {
-        assert.equal(DEFAULT_CFDOCS, path.join(import.meta.dirname, "..", "vendor", "cfdocs"));
+    test("reads vendor/lucee-docs by default", () => {
+        assert.equal(DEFAULT_DOCS_DIR, path.join(import.meta.dirname, "..", "vendor", "lucee-docs"));
+    });
+
+    test("names the downloaded archive when the download recorded it", () => {
+        const source = {
+            url: "https://docs.lucee.org/lucee-docs-json.zip",
+            sha1: "fab5c15ab1c3",
+            lastModified: "Tue, 08 Dec 2026",
+        };
+        fs.writeFileSync(path.join(docsDir, SOURCE_FILE), JSON.stringify(source));
+        assert.match(
+            cli("--only", "grammar").output,
+            /Read 2 functions and 2 tags from .*lucee-docs \(lucee-docs-json\.zip of Tue, 08 Dec 2026, SHA-1 fab5c15a\)/,
+        );
     });
 
     test("by default syncs both the snippets and the grammar", () => {
@@ -375,10 +457,10 @@ describe("loadCfDocs and the CLI", () => {
 
     test("ignores a '--' separator anywhere (pnpm passes it through from `pnpm run snippets -- ...`)", () => {
         assert.equal(cli("--", "--tags").output, "cfargument|cfstopwatch");
-        assert.equal(run(["--tags", "--", "--cfdocs", repo]).output, "cfargument|cfstopwatch");
+        assert.equal(run(["--tags", "--", "--docs", docsDir]).output, "cfargument|cfstopwatch");
     });
 
     test("rejects unknown options", () => {
-        assert.throws(() => run(["--cfdoc", repo]), /Unknown option '--cfdoc'/);
+        assert.throws(() => run(["--doc", docsDir]), /Unknown option '--doc'/);
     });
 });
