@@ -1,0 +1,92 @@
+{
+    "$comment": "DocBox block tags inside CFScript /** */ doc comments (https://docbox.ortusbooks.com/getting-started/annotating-your-code). Injected into the CFML grammar's comment.block.documentation.cfml scope.",
+    "scopeName": "comment.documentation.docbox.cfml.injection",
+    "injectionSelector": "L:comment.block.documentation.cfml",
+    "patterns": [{ "include": "#block-tag" }],
+    "repository": {
+        "block-tag": {
+            "patterns": [
+                { "include": "#doc-type" },
+                { "include": "#param" },
+                { "include": "#throws" },
+                { "include": "#known-tag" },
+                { "include": "#argument" }
+            ]
+        },
+        "description": {
+            "patterns": [{ "include": "text.html.basic" }]
+        },
+        "type-expression": {
+            "patterns": [
+                { "match": "[\\w$]+(?:\\.[\\w$]+)*", "name": "entity.name.type.cfml" },
+                { "match": "[<>]", "name": "punctuation.definition.generic.cfml" },
+                { "match": ",", "name": "punctuation.separator.cfml" }
+            ]
+        },
+        "sub-attributes": {
+            "patterns": [
+                {
+                    "match": "(\\.)([\\w$]+)",
+                    "captures": {
+                        "1": { "name": "punctuation.separator.cfml" },
+                        "2": { "name": "keyword.other.documentation.cfml" }
+                    }
+                }
+            ]
+        },
+        "doc-type": {
+            "comment": "@doc.type Array<User> and @argName.doc.type Struct<String,Any>",
+            "begin": "^\\s*\\*?\\s*(@)(?:([\\w$]+)(\\.))?(doc)(\\.)(type)\\b",
+            "beginCaptures": {
+                "1": { "name": "punctuation.definition.keyword.cfml" },
+                "2": { "name": "variable.parameter.cfml" },
+                "3": { "name": "punctuation.separator.cfml" },
+                "4": { "name": "keyword.other.documentation.cfml" },
+                "5": { "name": "punctuation.separator.cfml" },
+                "6": { "name": "keyword.other.documentation.cfml" }
+            },
+            "end": "(?=$|\\*/)",
+            "patterns": [{ "include": "#type-expression" }]
+        },
+        "param": {
+            "begin": "^\\s*\\*?\\s*(@)(param)\\b(?:\\s+([\\w$]+))?",
+            "beginCaptures": {
+                "1": { "name": "punctuation.definition.keyword.cfml" },
+                "2": { "name": "keyword.other.documentation.cfml" },
+                "3": { "name": "variable.parameter.cfml" }
+            },
+            "end": "(?=$|\\*/)",
+            "patterns": [{ "include": "#description" }]
+        },
+        "throws": {
+            "begin": "^\\s*\\*?\\s*(@)(throws)\\b(?:\\s+([\\w$]+(?:\\.[\\w$]+)*))?",
+            "beginCaptures": {
+                "1": { "name": "punctuation.definition.keyword.cfml" },
+                "2": { "name": "keyword.other.documentation.cfml" },
+                "3": { "name": "entity.name.type.cfml" }
+            },
+            "end": "(?=$|\\*/)",
+            "patterns": [{ "include": "#description" }]
+        },
+        "known-tag": {
+            "begin": "^\\s*\\*?\\s*(@)(author|version|since|returns?|deprecated|see)\\b",
+            "beginCaptures": {
+                "1": { "name": "punctuation.definition.keyword.cfml" },
+                "2": { "name": "keyword.other.documentation.cfml" }
+            },
+            "end": "(?=$|\\*/)",
+            "patterns": [{ "include": "#description" }]
+        },
+        "argument": {
+            "comment": "DocBox documents an argument as @argName description, with sub-attributes such as @argName.deprecated. Any other @name is treated the same way.",
+            "begin": "^\\s*\\*?\\s*(@)([\\w$]+)((?:\\.[\\w$]+)*)",
+            "beginCaptures": {
+                "1": { "name": "punctuation.definition.keyword.cfml" },
+                "2": { "name": "variable.parameter.cfml" },
+                "3": { "patterns": [{ "include": "#sub-attributes" }] }
+            },
+            "end": "(?=$|\\*/)",
+            "patterns": [{ "include": "#description" }]
+        }
+    }
+}

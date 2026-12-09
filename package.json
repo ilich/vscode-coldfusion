@@ -68,6 +68,13 @@
                 "language": "cfml",
                 "scopeName": "text.html.cfm",
                 "path": "./syntaxes/cfml.tmLanguage"
+            },
+            {
+                "scopeName": "comment.documentation.docbox.cfml.injection",
+                "path": "./syntaxes/docbox.tmLanguage.json",
+                "injectTo": [
+                    "text.html.cfm"
+                ]
             }
         ],
         "configuration": {
