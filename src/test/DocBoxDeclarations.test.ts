@@ -154,6 +154,22 @@ suite("DocBox declarations", () => {
         assert.strictEqual(tagAt('<CFFUNCTION NAME="up">\n|\n</CFFUNCTION>')?.name, "up");
     });
 
+    test("an apostrophe in a page's HTML or CFML comment doesn't hide <cfscript> functions", () => {
+        const page =
+            "<p>Don't forget</p>\n<!--- it's here --->\n<cfscript>\nfunction foo(a, b) {\n    return |a;\n}\n</cfscript>";
+        assert.deepStrictEqual(
+            scriptAt(page)?.arguments.map((a) => a.name),
+            ["a", "b"],
+        );
+        const before = "<p>Don't</p>\n<cfscript>\n|\nfunction bar(x) {}\n</cfscript>";
+        assert.strictEqual(after(before)?.name, "bar");
+    });
+
+    test("text after </cfscript> isn't read as script", () => {
+        const page = "<cfscript>\nfunction a() {}\n</cfscript>\n<p>|function fake(y) {}</p>";
+        assert.strictEqual(scriptAt(page), undefined);
+    });
+
     test("tag markup with nothing to document returns undefined", () => {
         assert.strictEqual(tagAt("<div>|</div>"), undefined);
     });

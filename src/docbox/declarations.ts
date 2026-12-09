@@ -84,6 +84,30 @@ export function maskScript(text: string): string {
     return out.join("");
 }
 
+const CFSCRIPT = /<cfscript\b[^>]*>([\s\S]*?)(?:<\/cfscript\s*>|$)/gi;
+
+/**
+ * Like maskScript, but in a page with `<cfscript>` blocks only their contents are kept: HTML and
+ * tag markup are blanked first, so an apostrophe in page text can't open a "string".
+ * A file with no `<cfscript>` tag is treated as a script component.
+ */
+function maskCode(text: string): string {
+    const markup = maskTagComments(text);
+    if (!/<cfscript\b/i.test(markup)) {
+        return maskScript(text);
+    }
+
+    const kept = markup.replace(/[^\r\n]/g, " ").split("");
+    for (const m of markup.matchAll(CFSCRIPT)) {
+        const bodyStart = m.index + m[0].indexOf(">") + 1;
+        for (let k = bodyStart; k < bodyStart + m[1].length; k++) {
+            kept[k] = text[k];
+        }
+    }
+
+    return maskScript(kept.join(""));
+}
+
 const OPEN = "([{";
 const CLOSE = ")]}";
 
@@ -241,7 +265,7 @@ function scriptDeclarations(masked: string): ScriptFunction[] {
 
 /** The script declaration that is the next code after `offset`, skipping only whitespace and comments. */
 export function declarationAfter(text: string, offset: number): Declaration | undefined {
-    const masked = maskScript(text);
+    const masked = maskCode(text);
     let p = offset;
     while (p < masked.length && /\s/.test(masked[p])) {
         p++;
@@ -256,7 +280,7 @@ function lineStart(text: string, offset: number): number {
 }
 
 function scriptDeclarationAt(text: string, offset: number): Declaration | undefined {
-    const masked = maskScript(text);
+    const masked = maskCode(text);
     const all = scriptDeclarations(masked);
     const containing = all
         .filter((d) => d.decl.kind === "function" && d.decl.start <= offset && offset <= d.end + 1)
