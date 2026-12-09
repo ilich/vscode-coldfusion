@@ -348,3 +348,45 @@ describe("DocBox comments", () => {
         assert.ok(!inComment(token(t, 16, "y")));
     });
 });
+
+describe("DocBox comments: edge cases", () => {
+    let t: Token[][];
+    const inComment = (tk: Token) => tk.scopes.some((s) => s.startsWith("comment"));
+    before(async () => {
+        t = await tokenize(
+            lines(
+                "<cfscript>",
+                "/*****************",
+                " * Banner",
+                " *****************/",
+                "/** @return the sum */",
+                "/** @param x true if a<b then */",
+                "a = 3;",
+                "/**",
+                " * true if a<b",
+                " */",
+                "b = 4;",
+                "</cfscript>",
+            ),
+        );
+    });
+
+    test("a banner comment of asterisks is a plain block comment", () => {
+        assert.ok(!t[1].some((tk) => hasScope(tk, "comment.block.documentation.cfml")));
+        assert.ok(hasScope(token(t, 2, "* Banner"), "comment.block.cfml"));
+    });
+
+    test("colors a tag in a one-line /** @tag */ comment", () => {
+        assert.ok(hasScope(token(t, 4, "return"), "keyword.other.documentation.cfml"));
+    });
+
+    test("an unclosed < in a tag description doesn't swallow the end of the comment", () => {
+        assert.ok(!inComment(token(t, 6, "a")));
+        assert.ok(!t[6].some((tk) => tk.scopes.slice(2).some((s) => s.includes("html"))));
+    });
+
+    test("an unclosed < in a description line doesn't swallow the end of the comment", () => {
+        assert.ok(!inComment(token(t, 10, "b")));
+        assert.ok(!t[10].some((tk) => tk.scopes.slice(2).some((s) => s.includes("html"))));
+    });
+});

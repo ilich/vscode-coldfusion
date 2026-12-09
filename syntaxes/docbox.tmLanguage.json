@@ -14,7 +14,18 @@
             ]
         },
         "description": {
-            "patterns": [{ "include": "text.html.basic" }]
+            "comment": "HTML tags on one line only: an unclosed < must not run past */",
+            "patterns": [
+                {
+                    "match": "(</?)([a-zA-Z][\\w:-]*)((?:\\s+[^<>]*?)?)(/?>)",
+                    "captures": {
+                        "1": { "name": "punctuation.definition.tag.begin.html" },
+                        "2": { "name": "entity.name.tag.html" },
+                        "4": { "name": "punctuation.definition.tag.end.html" }
+                    }
+                },
+                { "match": "&(?:[a-zA-Z][a-zA-Z0-9]*|#[0-9]+|#x[0-9a-fA-F]+);", "name": "constant.character.entity.html" }
+            ]
         },
         "type-expression": {
             "patterns": [
@@ -36,7 +47,7 @@
         },
         "doc-type": {
             "comment": "@doc.type Array<User> and @argName.doc.type Struct<String,Any>",
-            "begin": "^\\s*\\*?\\s*(@)(?:([\\w$]+)(\\.))?(doc)(\\.)(type)\\b",
+            "begin": "(?:^\\s*\\*?\\s*|(?<=/\\*\\*)\\s*)(@)(?:([\\w$]+)(\\.))?(doc)(\\.)(type)\\b",
             "beginCaptures": {
                 "1": { "name": "punctuation.definition.keyword.cfml" },
                 "2": { "name": "variable.parameter.cfml" },
@@ -49,7 +60,7 @@
             "patterns": [{ "include": "#type-expression" }]
         },
         "param": {
-            "begin": "^\\s*\\*?\\s*(@)(param)\\b(?:\\s+([\\w$]+))?",
+            "begin": "(?:^\\s*\\*?\\s*|(?<=/\\*\\*)\\s*)(@)(param)\\b(?:\\s+([\\w$]+))?",
             "beginCaptures": {
                 "1": { "name": "punctuation.definition.keyword.cfml" },
                 "2": { "name": "keyword.other.documentation.cfml" },
@@ -59,7 +70,7 @@
             "patterns": [{ "include": "#description" }]
         },
         "throws": {
-            "begin": "^\\s*\\*?\\s*(@)(throws)\\b(?:\\s+([\\w$]+(?:\\.[\\w$]+)*))?",
+            "begin": "(?:^\\s*\\*?\\s*|(?<=/\\*\\*)\\s*)(@)(throws)\\b(?:\\s+([\\w$]+(?:\\.[\\w$]+)*))?",
             "beginCaptures": {
                 "1": { "name": "punctuation.definition.keyword.cfml" },
                 "2": { "name": "keyword.other.documentation.cfml" },
@@ -69,7 +80,7 @@
             "patterns": [{ "include": "#description" }]
         },
         "known-tag": {
-            "begin": "^\\s*\\*?\\s*(@)(author|version|since|returns?|deprecated|see)\\b",
+            "begin": "(?:^\\s*\\*?\\s*|(?<=/\\*\\*)\\s*)(@)(author|version|since|returns?|deprecated|see)\\b",
             "beginCaptures": {
                 "1": { "name": "punctuation.definition.keyword.cfml" },
                 "2": { "name": "keyword.other.documentation.cfml" }
@@ -79,7 +90,7 @@
         },
         "argument": {
             "comment": "DocBox documents an argument as @argName description, with sub-attributes such as @argName.deprecated. Any other @name is treated the same way.",
-            "begin": "^\\s*\\*?\\s*(@)([\\w$]+)((?:\\.[\\w$]+)*)",
+            "begin": "(?:^\\s*\\*?\\s*|(?<=/\\*\\*)\\s*)(@)([\\w$]+)((?:\\.[\\w$]+)*)",
             "beginCaptures": {
                 "1": { "name": "punctuation.definition.keyword.cfml" },
                 "2": { "name": "variable.parameter.cfml" },
