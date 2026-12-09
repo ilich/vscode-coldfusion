@@ -13,6 +13,12 @@ function escapeRegExp(text: string): string {
     return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** True when `comment` documents argument `name`, as `@param name …` or `@name …` (case-insensitive). */
+export function isArgumentDocumented(comment: string, name: string): boolean {
+    const escaped = escapeRegExp(name);
+    return new RegExp(`@param\\s+${escaped}(?=\\s|$)|@${escaped}(?=\\s|$)`, "im").test(comment);
+}
+
 function needsReturn(decl: Declaration): boolean {
     return decl.kind === "function" && decl.returnType?.toLowerCase() !== "void";
 }
@@ -22,9 +28,7 @@ function tagLines(decl: Declaration, firstStop: number, comment = ""): string[] 
     let stop = firstStop;
     const lines: string[] = [];
     for (const arg of decl.arguments) {
-        const name = escapeRegExp(arg.name);
-        const documented = new RegExp(`@param\\s+${name}(?=\\s|$)|@${name}(?=\\s|$)`, "im").test(comment);
-        if (!documented) {
+        if (!isArgumentDocumented(comment, arg.name)) {
             lines.push(`@param ${escapeSnippet(arg.name)} \${${stop++}:${PLACEHOLDER}}`);
         }
     }
