@@ -39,6 +39,17 @@ export interface Declaration {
  * pattern searches and bracket matching can't be fooled by them. Offsets and line breaks are kept.
  */
 export function maskScript(text: string): string {
+    return scanScript(text).masked;
+}
+
+interface ScriptScan {
+    masked: string;
+    /** [start, end) of every comment. */
+    comments: [number, number][];
+}
+
+function scanScript(text: string): ScriptScan {
+    const comments: [number, number][] = [];
     const out = text.split("");
     const blank = (from: number, to: number) => {
         for (let k = from; k < to; k++) {
@@ -59,6 +70,7 @@ export function maskScript(text: string): string {
         } else if (ch === "/" && text[i + 1] === "*") {
             const end = text.indexOf("*/", i + 2);
             const stop = end === -1 ? text.length : end + 2;
+            comments.push([i, stop]);
             blank(i, stop);
             i = stop;
         } else if (ch === '"' || ch === "'") {
@@ -81,31 +93,42 @@ export function maskScript(text: string): string {
         }
     }
 
-    return out.join("");
+    return { masked: out.join(""), comments };
 }
 
 const CFSCRIPT = /<cfscript\b[^>]*>([\s\S]*?)(?:<\/cfscript\s*>|$)/gi;
 
+/** A script file (script component): its first code, after comments, isn't markup. */
+function isScriptFile(text: string): boolean {
+    return !text.replace(/^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/, "").startsWith("<");
+}
+
+/** [start, end] of the body of every `<cfscript>` block in `markup`. */
+function cfscriptBodies(markup: string): [number, number][] {
+    return [...markup.matchAll(CFSCRIPT)].map((m) => {
+        const start = m.index + m[0].indexOf(">") + 1;
+        return [start, start + m[1].length];
+    });
+}
+
 /**
- * Like maskScript, but in a page with `<cfscript>` blocks only their contents are kept: HTML and
- * tag markup are blanked first, so an apostrophe in page text can't open a "string".
- * A file with no `<cfscript>` tag is treated as a script component.
+ * Like scanScript, but in a tag-based file only the `<cfscript>` bodies are kept: HTML and tag
+ * markup are blanked first, so an apostrophe in page text can't open a "string".
  */
-function maskCode(text: string): string {
-    const markup = maskTagComments(text);
-    if (!/<cfscript\b/i.test(markup)) {
-        return maskScript(text);
+function scanCode(text: string): ScriptScan {
+    if (isScriptFile(text)) {
+        return scanScript(text);
     }
 
+    const markup = maskTagComments(text);
     const kept = markup.replace(/[^\r\n]/g, " ").split("");
-    for (const m of markup.matchAll(CFSCRIPT)) {
-        const bodyStart = m.index + m[0].indexOf(">") + 1;
-        for (let k = bodyStart; k < bodyStart + m[1].length; k++) {
+    for (const [start, end] of cfscriptBodies(markup)) {
+        for (let k = start; k < end; k++) {
             kept[k] = text[k];
         }
     }
 
-    return maskScript(kept.join(""));
+    return scanScript(kept.join(""));
 }
 
 const OPEN = "([{";
@@ -155,9 +178,11 @@ function parseScriptArgument(masked: string, start: number, end: number): DocArg
     const words = (equals === -1 ? part : part.slice(0, equals)).trim().split(/\s+/);
     const required = words[0].toLowerCase() === "required";
     const rest = required ? words.slice(1) : words;
+    // [type] name, then optional metadata attributes (`restargsource="path"`): the name is never past the second word.
+    const nameIndex = Math.min(rest.length - 1, 1);
     return {
-        name: rest[rest.length - 1],
-        type: rest.length >= 2 ? rest[rest.length - 2] : undefined,
+        name: rest[nameIndex],
+        type: nameIndex === 1 ? rest[0] : undefined,
         required,
         hasHint: false,
     };
@@ -165,8 +190,8 @@ function parseScriptArgument(masked: string, start: number, end: number): DocArg
 
 const MODIFIERS = "public|private|package|remote|static|final|abstract";
 const FUNCTION_SOURCE = `(?<![\\w$.])((?:(?:${MODIFIERS})\\s+)*)(?:([\\w$.\\[\\]]+)\\s+)?function\\s+([\\w$]+)\\s*\\(`;
-const COMPONENT_SOURCE = "(?<![\\w$.])(?:(?:abstract|final)\\s+)*(component|interface)\\b(?=\\s|\\{)";
-const PROPERTY_SOURCE = "(?<![\\w$.])property\\b(?=\\s)";
+const COMPONENT_SOURCE = "(?<![\\w$.])(?:(?:abstract|final)\\s+)*(component|interface)\\b(?=\\s|\\{)(?!\\s*[=;.(\\[])";
+const PROPERTY_SOURCE = "(?<![\\w$.])property\\b(?=\\s)(?!\\s*[=;.(\\[])";
 
 interface ScriptFunction {
     decl: Declaration;
@@ -218,26 +243,22 @@ function readScriptOther(masked: string, start: number, kind: DeclarationKind): 
 }
 
 /** The `/** … *\/` comment that ends right before `start`, with only whitespace between. */
-function docCommentBefore(text: string, start: number): Declaration["docComment"] {
+function docCommentBefore(text: string, comments: [number, number][], start: number): Declaration["docComment"] {
     let i = start;
     while (i > 0 && /\s/.test(text[i - 1])) {
         i--;
     }
 
-    if (!text.endsWith("*/", i) || i < 4) {
+    const comment = comments.find(([, end]) => end === i);
+    if (!comment || !text.startsWith("/**", comment[0]) || text.startsWith("/**/", comment[0])) {
         return undefined;
     }
 
-    const commentStart = text.lastIndexOf("/*", i - 3);
-    if (commentStart === -1 || !text.startsWith("/**", commentStart) || text.startsWith("/**/", commentStart)) {
-        return undefined;
-    }
-
-    return { start: commentStart, end: i, text: text.slice(commentStart, i) };
+    return { start: comment[0], end: i, text: text.slice(comment[0], i) };
 }
 
-function withDocComment(text: string, decl: Declaration): Declaration {
-    const docComment = docCommentBefore(text, decl.start);
+function withDocComment(text: string, comments: [number, number][], decl: Declaration): Declaration {
+    const docComment = docCommentBefore(text, comments, decl.start);
     return docComment ? { ...decl, docComment } : decl;
 }
 
@@ -265,14 +286,14 @@ function scriptDeclarations(masked: string): ScriptFunction[] {
 
 /** The script declaration that is the next code after `offset`, skipping only whitespace and comments. */
 export function declarationAfter(text: string, offset: number): Declaration | undefined {
-    const masked = maskCode(text);
+    const { masked, comments } = scanCode(text);
     let p = offset;
     while (p < masked.length && /\s/.test(masked[p])) {
         p++;
     }
 
     const found = scriptDeclarations(masked).find((d) => d.decl.start === p);
-    return found ? withDocComment(text, found.decl) : undefined;
+    return found ? withDocComment(text, comments, found.decl) : undefined;
 }
 
 function lineStart(text: string, offset: number): number {
@@ -280,13 +301,13 @@ function lineStart(text: string, offset: number): number {
 }
 
 function scriptDeclarationAt(text: string, offset: number): Declaration | undefined {
-    const masked = maskCode(text);
+    const { masked, comments } = scanCode(text);
     const all = scriptDeclarations(masked);
     const containing = all
         .filter((d) => d.decl.kind === "function" && d.decl.start <= offset && offset <= d.end + 1)
         .at(-1);
     const chosen = containing ?? all.find((d) => d.decl.start >= lineStart(text, offset));
-    return chosen ? withDocComment(text, chosen.decl) : undefined;
+    return chosen ? withDocComment(text, comments, chosen.decl) : undefined;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -299,8 +320,9 @@ function maskTagComments(text: string): string {
 }
 
 const TAG_SOURCE =
-    "<(cffunction|cfcomponent|cfinterface|cfproperty|cfargument)\\b((?:\\s+[\\w:.-]+(?:\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s\"'>]+))?)*)\\s*/?>";
-const ATTRIBUTE = /([\w:.-]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+))?/g;
+    "<(cffunction|cfcomponent|cfinterface|cfproperty|cfargument)\\b((?:\\s+[\\w:.-]+(?:\\s*=\\s*(?:\"(?:[^\"#]|#(?:[^#\"]|\"[^\"]*\")*#|#)*\"|'(?:[^'#]|#(?:[^#']|'[^']*')*#|#)*'|[^\\s\"'>]+))?)*)\\s*/?>";
+const ATTRIBUTE =
+    /([\w:.-]+)(?:\s*=\s*("(?:[^"#]|#(?:[^#"]|"[^"]*")*#|#)*"|'(?:[^'#]|#(?:[^#']|'[^']*')*#|#)*'|[^\s"'>]+))?/g;
 
 interface TagMatch {
     tag: string;
@@ -393,4 +415,16 @@ function tagDeclarationAt(text: string, offset: number): Declaration | undefined
  */
 export function declarationAt(text: string, offset: number, isScript: boolean): Declaration | undefined {
     return isScript ? scriptDeclarationAt(text, offset) : tagDeclarationAt(text, offset);
+}
+
+/**
+ * True when `offset` is in CFScript that DocBox documents: anywhere in a script file (a script
+ * component), or inside a `<cfscript>` block of a tag-based file. HTML `<script>` blocks are not.
+ */
+export function isDocBoxScript(text: string, offset: number): boolean {
+    if (isScriptFile(text)) {
+        return true;
+    }
+
+    return cfscriptBodies(maskTagComments(text)).some(([start, end]) => start <= offset && offset <= end);
 }

@@ -16,6 +16,15 @@ function snippet(item: vscode.CompletionItem | undefined): string | undefined {
 }
 
 suite("DocBox completion", () => {
+    test("JavaScript in an HTML <script> block gets no DocBox completion", async () => {
+        assert.deepStrictEqual(await completionsAt("<cfset x=1>\n<script>\n/**|\nfunction js(a) {}\n</script>"), []);
+    });
+
+    test("a script component with <cf in a string still gets the skeleton", async () => {
+        const items = await completionsAt('component {\n    x = "<cfoutput>";\n    /**|\n    function f() {}\n}');
+        assert.deepStrictEqual(labels(items), ["/** */"]);
+    });
+
     test("/** above a script function offers the skeleton, replacing the /**", async () => {
         const items = await completionsAt("/**|\nnumeric function add(a, b) {}");
         assert.deepStrictEqual(labels(items), ["/** */"]);

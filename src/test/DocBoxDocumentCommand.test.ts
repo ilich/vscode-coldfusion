@@ -78,6 +78,12 @@ suite("DocBox: Add DocBox Documentation", () => {
         assert.strictEqual(editor.document.getText(), source);
     });
 
+    test("a script component with <cf in a string is documented as script", async () => {
+        const { result, text } = await run('component {\n    x = "<cfoutput>";\n    void function f() {|}\n}');
+        assert.strictEqual(result, "inserted");
+        assert.ok(text.includes("    /**\n     * Description\n     */\n    void function f()"), text);
+    });
+
     test("markup with nothing to document is reported and left alone", async () => {
         const { result, text } = await run("<cfset x = 1>\n<div>|</div>");
         assert.strictEqual(result, "nothing-found");

@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { declarationAfter, declarationAt } from "../docbox/declarations";
+import { declarationAfter, declarationAt, isDocBoxScript } from "../docbox/declarations";
 
 /** Removes the `|` cursor marker and returns the text and the marker's offset. */
 function at(source: string): [string, number] {
@@ -168,6 +168,44 @@ suite("DocBox declarations", () => {
     test("text after </cfscript> isn't read as script", () => {
         const page = "<cfscript>\nfunction a() {}\n</cfscript>\n<p>|function fake(y) {}</p>";
         assert.strictEqual(scriptAt(page), undefined);
+    });
+
+    test("script argument metadata after the name isn't read as the name", () => {
+        const decl = after('|\nfunction f(required string event restargsource="path", string b = "x") {}');
+        assert.deepStrictEqual(
+            decl?.arguments.map((a) => [a.type, a.name]),
+            [
+                ["string", "event"],
+                ["string", "b"],
+            ],
+        );
+    });
+
+    test("a tag attribute with quotes inside #...# keeps its argument", () => {
+        const decl = tagAt('<cffunction name="f">\n<cfargument name="a" default="#foo("x")#">\n|</cffunction>');
+        assert.deepStrictEqual(
+            decl?.arguments.map((a) => a.name),
+            ["a"],
+        );
+    });
+
+    test("a doc comment containing /* is still the function's comment", () => {
+        const decl = scriptAt("/**\n * Reads src/*.cfc\n * @a x\n */\nfunction f(a) {|}");
+        assert.strictEqual(decl?.docComment?.start, 0);
+    });
+
+    test("variables named component or property aren't declarations", () => {
+        assert.strictEqual(scriptAt("|\ncomponent = getIt();\nproperty = 1;\nfunction g(b) {}")?.name, "g");
+    });
+
+    test("isDocBoxScript: script components, <cfscript> blocks, but not markup or <script>", () => {
+        const check = (source: string) => isDocBoxScript(...at(source));
+        assert.strictEqual(check('component {\n    x = "<cfoutput>";\n    |function f() {}\n}'), true);
+        assert.strictEqual(check("// uses <cfquery>\ncomponent {\n|\n}"), true);
+        assert.strictEqual(check("<p>Don't</p>\n<cfscript>\n|\n</cfscript>"), true);
+        assert.strictEqual(check("<cfset x = 1>\n<script>\n|function js() {}\n</script>"), false);
+        assert.strictEqual(check('<cffunction name="f">\n|\n</cffunction>'), false);
+        assert.strictEqual(check("<cfscript>\nx = 1;\n</cfscript>\n<p>|</p>"), false);
     });
 
     test("tag markup with nothing to document returns undefined", () => {

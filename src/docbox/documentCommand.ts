@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
-import { ScriptContext } from "../parser/ScriptContext";
-import { type Declaration, declarationAt } from "./declarations";
+import { type Declaration, declarationAt, isDocBoxScript } from "./declarations";
 import { docCommentSnippet, missingDocLines } from "./docComment";
 
 export type DocumentResult = "inserted" | "nothing-found" | "already-documented";
@@ -72,8 +71,9 @@ async function documentTag(editor: vscode.TextEditor, decl: Declaration): Promis
 export async function addDocBoxDocumentation(editor: vscode.TextEditor): Promise<DocumentResult> {
     const document = editor.document;
     const position = editor.selection.active;
-    const isScript = new ScriptContext(document).isScript(position);
-    const decl = declarationAt(document.getText(), document.offsetAt(position), isScript);
+    const text = document.getText();
+    const offset = document.offsetAt(position);
+    const decl = declarationAt(text, offset, isDocBoxScript(text, offset));
     if (!decl) {
         return "nothing-found";
     }

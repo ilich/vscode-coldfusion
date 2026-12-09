@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
-import { ScriptContext } from "../parser/ScriptContext";
-import { type Declaration, declarationAfter } from "./declarations";
+import { type Declaration, declarationAfter, isDocBoxScript } from "./declarations";
 import { docCommentSnippet, isArgumentDocumented } from "./docComment";
 
 /** Block tags offered after `@` in a doc comment. */
@@ -15,7 +14,7 @@ export class DocBoxCompletionProvider implements vscode.CompletionItemProvider {
         document: vscode.TextDocument,
         position: vscode.Position,
     ): vscode.CompletionItem[] | undefined {
-        if (!new ScriptContext(document).isScript(position)) {
+        if (!isDocBoxScript(document.getText(), document.offsetAt(position))) {
             return undefined;
         }
 
