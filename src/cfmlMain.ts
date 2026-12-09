@@ -1,6 +1,7 @@
 "use strict";
 import * as vscode from "vscode";
 import { DocBoxCompletionProvider } from "./docbox/DocBoxCompletionProvider";
+import { addDocBoxDocumentationCommand } from "./docbox/documentCommand";
 import { ToggleCommentCommand } from "./editor/commands/ToggleCommentCommand";
 import { CfmlSnippetsCompletionProvider } from "./editor/providers/CfmlSnippetsCompletionProvider";
 
@@ -36,6 +37,7 @@ function activateSnippets(context: vscode.ExtensionContext) {
 function activateDocBox(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         vscode.languages.registerCompletionItemProvider(LANGUAGE_ID, new DocBoxCompletionProvider(), "*", "@"),
+        vscode.commands.registerCommand("cfml.docbox.document", addDocBoxDocumentationCommand),
     );
 }
 

@@ -34,6 +34,8 @@ suite("DocBox completion", () => {
             snippet(items[0]),
             "/**\n   * ${1:Description}\n   *\n   * @param a ${2:Description}\n   * @return ${3:Description}\n   */",
         );
+        // The snippet already carries the indentation; VS Code must not add it again.
+        assert.strictEqual(items[0].keepWhitespace, true);
     });
 
     test("/** with no declaration after it offers a description-only comment", async () => {

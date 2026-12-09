@@ -38,6 +38,11 @@
                 "command": "cfml.toggleComment",
                 "category": "CFML",
                 "title": "Toggle Comment"
+            },
+            {
+                "command": "cfml.docbox.document",
+                "category": "CFML",
+                "title": "Add DocBox Documentation"
             }
         ],
         "keybindings": [

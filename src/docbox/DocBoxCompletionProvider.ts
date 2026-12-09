@@ -69,6 +69,8 @@ export class DocBoxCompletionProvider implements vscode.CompletionItemProvider {
         item.insertText = new vscode.SnippetString(docCommentSnippet(decl, indent));
         item.range = new vscode.Range(start, position);
         item.filterText = "/**";
+        // The snippet already carries the line's indentation.
+        item.keepWhitespace = true;
         return item;
     }
 
