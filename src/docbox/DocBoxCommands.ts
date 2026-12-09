@@ -1,14 +1,19 @@
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
 import { type BoxResult, isDocBoxMissing, runBox } from "./runBox";
 import { type DocBoxSettings, generateArgs, outputLocation, readSettings } from "./settings";
 
 const COMMANDBOX_INSTALL_URL = "https://commandbox.ortusbooks.com/setup/installation";
-const GENERATED_DIRS_KEY = "cfml.docbox.generatedDirs";
+/** A file that each DocBox format writes into its output folder. */
+const DOCBOX_MARKERS = ["overview-summary.html", "overview-summary.json", "docbox.uml"];
 
-const BOX_MISSING = "CommandBox (box) wasn't found. DocBox needs CommandBox.";
-const DOCBOX_MISSING = "DocBox isn't installed in CommandBox.";
+const BOX_MISSING =
+    "CommandBox isn't installed, or `box` isn't on your PATH. DocBox runs in CommandBox: install CommandBox, restart VS Code, then try again.";
+const DOCBOX_MISSING =
+    "DocBox isn't installed in CommandBox. Install it now? This runs `box install commandbox-docbox`.";
+const INSTALLED = "DocBox installed. Run CFML: Generate DocBox Documentation to build your documentation.";
 const GENERATE_FAILED = "DocBox generation failed. See the DocBox output for details.";
 const INSTALL_FAILED = "DocBox installation failed. See the DocBox output for details.";
 const NO_FOLDER = "Open a folder to use DocBox.";
@@ -44,21 +49,21 @@ export const windowUi: DocBoxUi = {
 
 export class DocBoxCommands {
     constructor(
-        private readonly context: Pick<vscode.ExtensionContext, "workspaceState">,
         private readonly output: vscode.OutputChannel,
         private readonly ui: DocBoxUi = windowUi,
-        private readonly settingsFor: (folder: vscode.WorkspaceFolder) => DocBoxSettings = readSettings,
+        private readonly settingsFor: (folder?: vscode.WorkspaceFolder) => DocBoxSettings = readSettings,
     ) {}
 
-    /** Runs `box install commandbox-docbox`. True when it succeeded. */
-    public async install(folder?: vscode.WorkspaceFolder): Promise<boolean> {
-        const target = await this.folder(folder);
-        if (!target) {
-            return false;
-        }
-
+    /**
+     * Runs `box install commandbox-docbox`. True when it succeeded. DocBox installs into CommandBox
+     * itself, so no workspace folder is needed: without one it runs in the home folder.
+     * `announce` shows the success message that points to generating the documentation.
+     */
+    public async install(folder?: vscode.WorkspaceFolder, announce = true): Promise<boolean> {
+        const target = folder ?? this.activeFolder();
         const settings = this.settingsFor(target);
-        const result = await this.run("Installing DocBox", settings, ["install", "commandbox-docbox"], target);
+        const cwd = target?.uri.fsPath ?? os.homedir();
+        const result = await this.run("Installing DocBox", settings, ["install", "commandbox-docbox"], cwd);
         if (result.cancelled) {
             return false;
         }
@@ -73,7 +78,14 @@ export class DocBoxCommands {
             return false;
         }
 
-        void this.ui.info("DocBox installed.");
+        if (announce) {
+            void this.ui.info(INSTALLED, "Generate Documentation").then((answer) => {
+                if (answer === "Generate Documentation") {
+                    void this.generate(target);
+                }
+            });
+        }
+
         return true;
     }
 
@@ -90,14 +102,32 @@ export class DocBoxCommands {
         const settings = this.settingsFor(target);
         const location = outputLocation(settings, target.uri.fsPath);
         const shown = this.shownPath(target, location.dir);
+        if (fs.existsSync(location.dir) && !fs.statSync(location.dir).isDirectory()) {
+            const answer = await this.ui.error(
+                `\`${shown}\` is a file, not a folder. Choose another folder for the documentation.`,
+                "Change Folder…",
+            );
+            if (answer === "Change Folder…") {
+                await this.ui.openSettings("cfml.docbox.outputDir");
+            }
+
+            return "failed";
+        }
+
         if (!(await this.confirmOutputDir(location.dir, shown))) {
             return "cancelled";
         }
 
         // DocBox fails with "output directory not found" unless the folder exists.
+        const created = !fs.existsSync(location.dir);
         fs.mkdirSync(location.dir, { recursive: true });
         const args = generateArgs(settings, target.uri.fsPath);
-        const result = await this.run("Generating DocBox documentation", settings, args, target);
+        const result = await this.run("Generating DocBox documentation", settings, args, target.uri.fsPath);
+        const succeeded = result.exitCode === 0 && !result.cancelled && !result.notFound;
+        if (created && !succeeded) {
+            this.removeIfEmpty(location.dir);
+        }
+
         if (result.cancelled) {
             return "cancelled";
         }
@@ -108,7 +138,6 @@ export class DocBoxCommands {
         }
 
         if (result.exitCode === 0) {
-            await this.rememberOutputDir(location.dir);
             await this.succeeded(settings, location, shown);
             return "generated";
         }
@@ -116,7 +145,7 @@ export class DocBoxCommands {
         if (isDocBoxMissing(result.output) && !retried) {
             if (
                 (await this.ui.error(DOCBOX_MISSING, "Install DocBox")) === "Install DocBox" &&
-                (await this.install(target))
+                (await this.install(target, false))
             ) {
                 return this.generate(target, true);
             }
@@ -147,13 +176,15 @@ export class DocBoxCommands {
         await this.ui.openExternal(vscode.Uri.file(index));
     }
 
+    /** The active editor's workspace folder. */
+    private activeFolder(): vscode.WorkspaceFolder | undefined {
+        const editor = vscode.window.activeTextEditor;
+        return editor ? vscode.workspace.getWorkspaceFolder(editor.document.uri) : undefined;
+    }
+
     /** The given folder, else the active editor's, else one the user picks. */
     private async folder(folder?: vscode.WorkspaceFolder): Promise<vscode.WorkspaceFolder | undefined> {
-        const editor = vscode.window.activeTextEditor;
-        const target =
-            folder ??
-            (editor ? vscode.workspace.getWorkspaceFolder(editor.document.uri) : undefined) ??
-            (await this.ui.pickFolder());
+        const target = folder ?? this.activeFolder() ?? (await this.ui.pickFolder());
         if (!target && !vscode.workspace.workspaceFolders?.length) {
             await this.ui.error(NO_FOLDER);
         }
@@ -167,11 +198,13 @@ export class DocBoxCommands {
         return relative === "" ? "." : relative.startsWith("..") || path.isAbsolute(relative) ? dir : relative;
     }
 
-    /** Asks before writing into a non-empty folder that DocBox didn't fill earlier. */
+    /**
+     * Asks before writing into a folder with files that DocBox didn't create. Hidden files such as
+     * `.DS_Store` don't count, and a folder holding earlier DocBox output (any format) doesn't ask.
+     */
     private async confirmOutputDir(dir: string, shown: string): Promise<boolean> {
-        const known = this.context.workspaceState.get<string[]>(GENERATED_DIRS_KEY, []);
-        const hasFiles = fs.existsSync(dir) && fs.readdirSync(dir).length > 0;
-        if (!hasFiles || known.includes(dir)) {
+        const entries = fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => !name.startsWith(".")) : [];
+        if (entries.length === 0 || entries.some((name) => DOCBOX_MARKERS.includes(name))) {
             return true;
         }
 
@@ -187,28 +220,19 @@ export class DocBoxCommands {
         return answer === "Generate";
     }
 
-    private async rememberOutputDir(dir: string): Promise<void> {
-        const known = this.context.workspaceState.get<string[]>(GENERATED_DIRS_KEY, []);
-        if (!known.includes(dir)) {
-            await this.context.workspaceState.update(GENERATED_DIRS_KEY, [...known, dir]);
+    /** Removes a folder this command created when the run left nothing in it. */
+    private removeIfEmpty(dir: string): void {
+        try {
+            fs.rmdirSync(dir);
+        } catch {
+            // Not empty, or already gone.
         }
     }
 
-    private run(
-        title: string,
-        settings: DocBoxSettings,
-        args: string[],
-        folder: vscode.WorkspaceFolder,
-    ): Thenable<BoxResult> {
+    private run(title: string, settings: DocBoxSettings, args: string[], cwd: string): Thenable<BoxResult> {
         this.output.appendLine(`> ${settings.boxPath} ${args.join(" ")}`);
         return this.ui.progress(title, async (token) => {
-            const result = await runBox(
-                settings.boxPath,
-                args,
-                folder.uri.fsPath,
-                (text) => this.output.append(text),
-                token,
-            );
+            const result = await runBox(settings.boxPath, args, cwd, (text) => this.output.append(text), token);
             if (result.cancelled) {
                 this.output.appendLine("Cancelled.");
             }

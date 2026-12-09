@@ -7,19 +7,8 @@ import { DocBoxCommands, type DocBoxUi } from "../docbox/DocBoxCommands";
 import { DEFAULT_SETTINGS, type DocBoxSettings } from "../docbox/settings";
 import { FakeBox } from "./fakeBox";
 
-class MemoryMemento implements vscode.Memento {
-    private values = new Map<string, unknown>();
-    public keys(): readonly string[] {
-        return [...this.values.keys()];
-    }
-    public get<T>(key: string, defaultValue?: T): T | undefined {
-        return this.values.has(key) ? (this.values.get(key) as T) : defaultValue;
-    }
-    public update(key: string, value: unknown): Thenable<void> {
-        this.values.set(key, value);
-        return Promise.resolve();
-    }
-}
+const BOX_MISSING =
+    "CommandBox isn't installed, or `box` isn't on your PATH. DocBox runs in CommandBox: install CommandBox, restart VS Code, then try again.";
 
 interface Shown {
     kind: "info" | "warn" | "error";
@@ -91,7 +80,7 @@ suite("DocBox commands", () => {
         folder = { uri: vscode.Uri.file(dir), name: "my app", index: 0 };
         ui = new FakeUi();
         settings = { ...DEFAULT_SETTINGS, boxPath: box.path };
-        commands = new DocBoxCommands({ workspaceState: new MemoryMemento() }, output, ui, () => settings);
+        commands = new DocBoxCommands(output, ui, () => settings);
     });
 
     teardown(() => {
@@ -135,7 +124,7 @@ suite("DocBox commands", () => {
         assert.deepStrictEqual(box.calls(), []);
     });
 
-    test("Generate goes ahead, and the next run into the same folder doesn't ask", async () => {
+    test("Generate goes ahead, and the next run into the same folder doesn't ask, because it has DocBox output", async () => {
         fs.mkdirSync(docsDir());
         fs.writeFileSync(path.join(docsDir(), "ROADMAP.md"), "# Roadmap");
         ui.answers = ["Generate"];
@@ -158,7 +147,7 @@ suite("DocBox commands", () => {
         assert.strictEqual(await commands.generate(folder), "generated");
         assert.deepStrictEqual(ui.shown[0], {
             kind: "error",
-            message: "DocBox isn't installed in CommandBox.",
+            message: "DocBox isn't installed in CommandBox. Install it now? This runs `box install commandbox-docbox`.",
             buttons: ["Install DocBox"],
         });
         assert.deepStrictEqual(
@@ -172,11 +161,7 @@ suite("DocBox commands", () => {
         ui.answers = ["Install CommandBox"];
         assert.strictEqual(await commands.generate(folder), "failed");
         assert.deepStrictEqual(ui.shown, [
-            {
-                kind: "error",
-                message: "CommandBox (box) wasn't found. DocBox needs CommandBox.",
-                buttons: ["Install CommandBox", "Set Path"],
-            },
+            { kind: "error", message: BOX_MISSING, buttons: ["Install CommandBox", "Set Path"] },
         ]);
         assert.deepStrictEqual(ui.opened, ["https://commandbox.ortusbooks.com/setup/installation"]);
     });
@@ -213,11 +198,80 @@ suite("DocBox commands", () => {
         assert.deepStrictEqual(ui.shown[0].buttons, ["Reveal in File Explorer"]);
     });
 
-    test("install reports success", async () => {
+    test("install reports success and points to generating the documentation", async () => {
         box.reply({ "install commandbox-docbox": { output: "ok\n" } });
         assert.strictEqual(await commands.install(folder), true);
         assert.deepStrictEqual(box.calls()[0].args, ["install", "commandbox-docbox"]);
-        assert.deepStrictEqual(ui.shown, [{ kind: "info", message: "DocBox installed.", buttons: [] }]);
+        assert.deepStrictEqual(ui.shown, [
+            {
+                kind: "info",
+                message: "DocBox installed. Run CFML: Generate DocBox Documentation to build your documentation.",
+                buttons: ["Generate Documentation"],
+            },
+        ]);
+    });
+
+    test("install doesn't need a workspace folder: DocBox installs into CommandBox itself", async () => {
+        box.reply({ "install commandbox-docbox": { output: "ok\n" } });
+        assert.strictEqual(await commands.install(), true);
+        assert.strictEqual(box.calls()[0].cwd, fs.realpathSync(os.homedir()));
+    });
+
+    test("install without CommandBox says to install CommandBox", async () => {
+        settings.boxPath = path.join(root, "no-such-box");
+        assert.strictEqual(await commands.install(folder), false);
+        assert.deepStrictEqual(ui.shown, [
+            { kind: "error", message: BOX_MISSING, buttons: ["Install CommandBox", "Set Path"] },
+        ]);
+    });
+
+    test("a folder with only hidden files, such as .DS_Store, doesn't ask", async () => {
+        fs.mkdirSync(docsDir());
+        fs.writeFileSync(path.join(docsDir(), ".DS_Store"), "");
+        assert.strictEqual(await commands.generate(folder), "generated");
+        assert.ok(!ui.shown.some((s) => s.kind === "warn"));
+    });
+
+    test("a folder that already has DocBox output doesn't ask, even in a fresh clone", async () => {
+        fs.mkdirSync(docsDir());
+        fs.writeFileSync(path.join(docsDir(), "overview-summary.html"), "<html></html>");
+        fs.writeFileSync(path.join(docsDir(), "ROADMAP.md"), "# Roadmap");
+        assert.strictEqual(await commands.generate(folder), "generated");
+        assert.ok(!ui.shown.some((s) => s.kind === "warn"));
+    });
+
+    test("an output path that is a file is explained, and box doesn't run", async () => {
+        fs.writeFileSync(docsDir(), "not a folder");
+        ui.answers = ["Change Folder…"];
+        assert.strictEqual(await commands.generate(folder), "failed");
+        assert.deepStrictEqual(ui.shown, [
+            {
+                kind: "error",
+                message: "`docs` is a file, not a folder. Choose another folder for the documentation.",
+                buttons: ["Change Folder…"],
+            },
+        ]);
+        assert.deepStrictEqual(ui.settings, ["cfml.docbox.outputDir"]);
+        assert.deepStrictEqual(box.calls(), []);
+    });
+
+    test("a docs folder created for a run that fails or is cancelled is removed again", async () => {
+        settings.boxPath = path.join(root, "no-such-box");
+        await commands.generate(folder);
+        assert.strictEqual(fs.existsSync(docsDir()), false);
+
+        settings.boxPath = box.path;
+        box.reply({ "docbox generate": { sleep: 30000 } });
+        ui.cancelAfterMs = 200;
+        assert.strictEqual(await commands.generate(folder), "cancelled");
+        assert.strictEqual(fs.existsSync(docsDir()), false);
+    });
+
+    test("an existing docs folder is kept when a run fails", async () => {
+        fs.mkdirSync(docsDir());
+        box.reply({ "docbox generate": { output: "Boom\n", exit: 2 } });
+        await commands.generate(folder);
+        assert.strictEqual(fs.existsSync(docsDir()), true);
     });
 
     test("open opens index.html, or explains that there is none", async () => {

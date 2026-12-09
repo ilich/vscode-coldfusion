@@ -37,8 +37,9 @@ export const DEFAULT_SETTINGS: DocBoxSettings = {
     projectTitle: "",
 };
 
-export function readSettings(folder: vscode.WorkspaceFolder): DocBoxSettings {
-    const config = vscode.workspace.getConfiguration("cfml.docbox", folder.uri);
+/** The `cfml.docbox.*` settings for `folder`, or the user and workspace settings without one. */
+export function readSettings(folder?: vscode.WorkspaceFolder): DocBoxSettings {
+    const config = vscode.workspace.getConfiguration("cfml.docbox", folder?.uri);
     const get = <K extends keyof DocBoxSettings>(key: K) => config.get<DocBoxSettings[K]>(key, DEFAULT_SETTINGS[key]);
     return {
         boxPath: get("boxPath"),

@@ -43,7 +43,7 @@ function activateDocBox(context: vscode.ExtensionContext) {
     );
 
     const output = vscode.window.createOutputChannel("DocBox");
-    const commands = new DocBoxCommands(context, output);
+    const commands = new DocBoxCommands(output);
     context.subscriptions.push(
         output,
         // Don't leave box (and its JVM) running after the window closes or reloads.

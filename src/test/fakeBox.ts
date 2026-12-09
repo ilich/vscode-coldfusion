@@ -18,7 +18,7 @@ export interface FakeBoxReply {
     /** Waits this long (ms) before exiting. */
     sleep?: number;
     exit?: number;
-    /** Writes an index.html into the folder given by strategy-outputDir. */
+    /** Writes index.html and overview-summary.html, like DocBox's HTML output, into strategy-outputDir. */
     writeIndex?: boolean;
     /** Like real DocBox: fails when the strategy-outputDir folder doesn't exist. */
     requireOutputDir?: boolean;
@@ -53,6 +53,7 @@ if (reply.writeIndex) {
     const dir = outputDir;
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "index.html"), "<html></html>");
+    fs.writeFileSync(path.join(dir, "overview-summary.html"), "<html></html>");
 }
 const chunks = (reply.chunks || []).slice();
 const next = () => {

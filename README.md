@@ -74,7 +74,9 @@ Multi-tag snippets:
 
 ### Generating documentation
 
-DocBox runs inside [CommandBox](https://commandbox.ortusbooks.com/), so install CommandBox first: see [Installing CommandBox](https://commandbox.ortusbooks.com/setup/installation). Then run **CFML: Install DocBox**, or run `box install commandbox-docbox` in a terminal. You only need to do this once per computer.
+DocBox runs inside [CommandBox](https://commandbox.ortusbooks.com/), so install CommandBox first: see [Installing CommandBox](https://commandbox.ortusbooks.com/setup/installation). After installing CommandBox, restart VS Code so it finds the `box` command. Then run **CFML: Install DocBox**, or run `box install commandbox-docbox` in a terminal. You only need to do this once per computer.
+
+You don't have to remember these steps: if CommandBox isn't installed, the DocBox commands say so and link to its installation page, and if DocBox isn't installed, **CFML: Generate DocBox Documentation** offers to install it. If CommandBox is installed somewhere that isn't on your `PATH`, choose **Set Path** and enter the full path to `box` in the `cfml.docbox.boxPath` setting.
 
 | Command | What it does |
 | --- | --- |
