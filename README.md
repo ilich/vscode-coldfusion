@@ -128,6 +128,30 @@ Open Settings with `Ctrl+,` on Windows/Linux or `Cmd+,` on macOS.
 | `cfml.docbox.serverPort` | `0` | The port of the built-in web server that shows HTML documentation. `0` picks a free port. |
 | `cfml.docbox.projectTitle` | (empty) | The title shown in the documentation. Empty means the workspace folder's name. |
 
+## Emmet
+
+VS Code's built-in [Emmet](https://code.visualstudio.com/docs/editing/emmet) works in CFML files. There are two ways to use it.
+
+**Expand on demand.** Without any setup, run **Emmet: Expand Abbreviation** from the Command Palette after typing an abbreviation such as `.row>.col-md-5` or `ul>li.item-$*3`. To make it quicker, give it a shortcut in your `keybindings.json` (**Preferences: Open Keyboard Shortcuts (JSON)**). Any free key works, for example:
+
+```json
+{
+    "key": "ctrl+alt+e",
+    "command": "editor.emmet.action.expandAbbreviation",
+    "when": "editorTextFocus && !editorReadonly && editorLangId == cfml"
+}
+```
+
+**Show Emmet suggestions as you type.** Add this to your `settings.json` (**Preferences: Open User Settings (JSON)**), so Emmet treats CFML files as HTML:
+
+```json
+"emmet.includeLanguages": {
+    "cfml": "html"
+}
+```
+
+Emmet doesn't know which parts of a CFML file are CFScript, so with this setting it also makes suggestions in CFScript: in script components, in `<cfscript>` blocks and in `#expressions#`. For example, typing `user.name` suggests `<user class="name"></user>`. Press `Escape` to dismiss a suggestion you don't want. If you write a lot of CFScript, expanding on demand is less distracting. Emmet's settings apply to every language, so you can't turn its suggestions off for CFML alone.
+
 ## Coloring CFML tags
 
 Your color theme colors CFML tags like any other tags, so `<cfoutput>` looks the same as `<div>`. To give CFML tags their own color in any theme, add this to your `settings.json` (**Preferences: Open User Settings (JSON)**):
