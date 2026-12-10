@@ -1,6 +1,6 @@
 "use strict";
 import * as vscode from "vscode";
-import { LANGUAGE_ID } from "../../cfmlMain";
+import { CFML_LANGUAGE_ID } from "../../languages";
 import { ScriptContext } from "../../parser/ScriptContext";
 import { ICommand } from "./ICommand";
 
@@ -53,7 +53,7 @@ function toggleLineComment(editor: vscode.TextEditor): Thenable<unknown> {
         comments = { blockComment: CFML_COMMENT };
     }
 
-    vscode.languages.setLanguageConfiguration(LANGUAGE_ID, { comments });
+    vscode.languages.setLanguageConfiguration(CFML_LANGUAGE_ID, { comments });
     return vscode.commands.executeCommand("editor.action.commentLine");
 }
 
@@ -70,6 +70,6 @@ function toggleBlockComment(editor: vscode.TextEditor): Thenable<unknown> {
     const inScript = context.isScript(position) || context.isCFQuery(position);
     const comments: vscode.CommentRule = { blockComment: inScript ? SCRIPT_COMMENT : CFML_COMMENT };
 
-    vscode.languages.setLanguageConfiguration(LANGUAGE_ID, { comments });
+    vscode.languages.setLanguageConfiguration(CFML_LANGUAGE_ID, { comments });
     return vscode.commands.executeCommand("editor.action.blockComment");
 }

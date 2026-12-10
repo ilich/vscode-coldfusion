@@ -1,6 +1,7 @@
 "use strict";
 import * as vscode from "vscode";
 import { CfmlSnippetsDataSource, ISnippet } from "../../data/CfmlSnippetsDataSource";
+import { CFSCRIPT_LANGUAGE_ID } from "../../languages";
 
 export class CfmlSnippetsCompletionProvider implements vscode.CompletionItemProvider {
     private dataSource = new CfmlSnippetsDataSource();
@@ -18,7 +19,8 @@ export class CfmlSnippetsCompletionProvider implements vscode.CompletionItemProv
             }
         }
 
-        if (cfml.tags !== null) {
+        // .cfs files are script only: tags would be a syntax error there.
+        if (cfml.tags !== null && document.languageId !== CFSCRIPT_LANGUAGE_ID) {
             for (const snippet of cfml.tags) {
                 completions.push(this.snippet2CompletionItem(snippet, true, document, position));
             }

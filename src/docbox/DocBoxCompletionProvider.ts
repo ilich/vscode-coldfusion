@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { type Declaration, declarationAfter, isDocBoxScript } from "./declarations";
 import { docCommentSnippet, isArgumentDocumented } from "./docComment";
+import { CFSCRIPT_LANGUAGE_ID } from "../languages";
 
 /** Block tags offered after `@` in a doc comment. */
 export const DOCBOX_TAGS = ["author", "deprecated", "doc.type", "param", "return", "see", "since", "throws", "version"];
@@ -14,7 +15,10 @@ export class DocBoxCompletionProvider implements vscode.CompletionItemProvider {
         document: vscode.TextDocument,
         position: vscode.Position,
     ): vscode.CompletionItem[] | undefined {
-        if (!isDocBoxScript(document.getText(), document.offsetAt(position))) {
+        const inScript =
+            document.languageId === CFSCRIPT_LANGUAGE_ID ||
+            isDocBoxScript(document.getText(), document.offsetAt(position));
+        if (!inScript) {
             return undefined;
         }
 

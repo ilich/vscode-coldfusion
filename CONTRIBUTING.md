@@ -66,6 +66,7 @@ oxfmt doesn't format `resources/`, `syntaxes/` or Markdown files. Those are gene
 ```
 src/
   cfmlMain.ts                 Extension entry point: registers commands and the completion provider
+  languages.ts                The language IDs: cfml (.cfm, .cfml, .cfc) and cfscript (.cfs)
   parser/ScriptContext.ts     Decides whether a position is in <cfscript>, <script>, <cfquery> or markup
   editor/commands/            The context-aware "CFML: Toggle Comment" command
   editor/providers/           Snippet completion provider
@@ -90,6 +91,7 @@ scripts/
 resources/snippets/           Generated function and tag snippets shipped with the extension
 resources/test/               Test fixtures
 syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle). Any color theme works with it.
+syntaxes/cfscript.tmLanguage.json  Grammar for .cfs script-only templates: reuses the CFScript rules of cfml.tmLanguage
 syntaxes/docbox.tmLanguage.json  Injection grammar for DocBox tags inside /** */ comments
 cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
 vendor/lucee-docs/            Downloaded Lucee docs (git-ignored): the source of the snippets and grammar tag names
@@ -100,6 +102,7 @@ The grammar doesn't carry its own JavaScript or SQL grammar. `<script>` blocks i
 
 - **`<script>`:** CFML tags are injected into every block, and `#expressions#` only into blocks inside `<cfoutput>` (scope `meta.embedded.block.js.cfml.cfoutput`), so `$("#id")` stays plain JavaScript elsewhere.
 - **SQL:** each region's own patterns color CFML tags and `#expressions#`. The injections replace the SQL string rules with ones that allow `#expressions#`. A CFScript string only gets the rule for the other quote character.
+- **`.cfs` files:** a grammar's `injections` only apply when it is the root grammar, so `syntaxes/cfscript.tmLanguage.json` repeats the two injections for SQL strings inside CFScript strings. Their rules live in the repository of `cfml.tmLanguage` (`source-cfml-script-sql-single-quoted-string` and `source-cfml-script-sql-double-quoted-string`), and both grammars include them. If you add an injection that CFScript needs, add it to both grammars.
 - **Selectors:** injections use left priority (`L:`), so they beat the embedded grammar, and the end pattern of the enclosing rule too. That's why every selector excludes CFML tags, strings, comments and `#…#` expressions, and why no injection matches `</cfquery>` or a closing quote. Otherwise blocks run away. The grammar tests check that each block ends.
 
 ### How the comment command works
@@ -129,18 +132,19 @@ There are two kinds of tests.
 
 **Unit tests (`scripts/*.test.mts`)** cover the Lucee docs download and sync, and the grammar. `lucee-docs.test.mts` tests the sync. It builds snippets from small, hand-written Lucee docs entries, and updates the tag names in a minimal grammar. It also runs the command-line tool against a temporary fake docs directory and grammar file, so the real files are never touched. One test checks that the real `syntaxes/cfml.tmLanguage` still has exactly one tag-name rule the sync can update. `download-lucee-docs.test.mts` tests the zip reader and the extraction with zip archives built in memory, and the `--zip` option with a local archive; it never downloads anything. They run in plain Node in about a second.
 
-`grammar.test.mts` tokenizes small CFML samples with the real grammar, using `vscode-textmate` and `vscode-oniguruma`, the engine VS Code uses. It then checks the scopes of individual tokens, with `token(lines, line, text)` and `hasScope(token, scope)` from `grammar-harness.mts`. The JavaScript and SQL grammars come from the built-in extensions of the VS Code copy that `@vscode/test-electron` keeps in `.vscode-test/`. The first run downloads it, and the tests fail with an error if `source.js` or `source.sql` is missing. To see a token's scopes while writing a test, run **Developer: Inspect Editor Tokens and Scopes** in VS Code. When you change the grammar, add a test that the text after the changed block is colored normally again. The harness also loads `syntaxes/docbox.tmLanguage.json` as an injection into `text.html.cfm`, the way `injectTo` in `package.json` does in VS Code, so the DocBox tests see the tags inside `/** */` comments.
+`grammar.test.mts` tokenizes small CFML samples with the real grammar, using `vscode-textmate` and `vscode-oniguruma`, the engine VS Code uses. It then checks the scopes of individual tokens, with `token(lines, line, text)` and `hasScope(token, scope)` from `grammar-harness.mts`. The JavaScript and SQL grammars come from the built-in extensions of the VS Code copy that `@vscode/test-electron` keeps in `.vscode-test/`. The first run downloads it, and the tests fail with an error if `source.js` or `source.sql` is missing. To see a token's scopes while writing a test, run **Developer: Inspect Editor Tokens and Scopes** in VS Code. When you change the grammar, add a test that the text after the changed block is colored normally again. The harness also loads `syntaxes/docbox.tmLanguage.json` as an injection into `text.html.cfm` and `source.cfscript`, the way `injectTo` in `package.json` does in VS Code, so the DocBox tests see the tags inside `/** */` comments. `tokenize` reads the sample as a `.cfm`/`.cfc` file, and `tokenizeCfs` as a `.cfs` file.
 
 **Extension tests (`src/test/*.test.ts`)** run inside a real VS Code instance, one file per unit:
 
 - `ScriptContext.test.ts`: the `ScriptContext Tests` suite opens `resources/test/ScriptContext/*.cfc` and checks hard-coded line and column positions, so update those positions if you edit the fixtures. The other suite uses in-memory documents.
 - `CfmlSnippetsDataSource.test.ts` and `CfmlSnippetsCompletionProvider.test.ts`: snippet loading and completion items, including the leading `<` handling from issue #32.
+- `Languages.test.ts`: the language VS Code picks for each file extension Lucee runs.
 - `CommentCommands.test.ts`: runs the real `cfml.toggleComment` command on in-memory documents, with and without a selection.
 
 - `DocBox*.test.ts`: declaration parsing, comment skeletons, completion, the Add DocBox Documentation command, settings, running `box`, the documentation web server and the install, generate and open commands. `DocBoxDocsServer.test.ts` starts real servers on `127.0.0.1` and checks that requests can't leave the documentation folder (`..`, encoded separators, symbolic links), that other methods and Host headers are refused, and how ports are chosen. The `box` tests use `src/test/fakeBox.ts`, a small Node script written to a temporary folder that records its arguments and answers from a JSON file, so they never need CommandBox. It relies on a shebang, so those suites are skipped on Windows.
 - `Lucee*.test.ts`: reading `server.json`, comparing Lucee versions and the Install, Update, Start and Stop Lucee Server commands. The command tests use `fakeBox.ts` too, pass a fake in place of the ForgeBox lookup, so they don't touch the network, and a fake terminal host that records the text sent to the terminal, with and without shell integration. `src/test/fakeUi.ts` records the messages both the DocBox and the Lucee commands show and answers their prompts.
 
-`src/test/helpers.ts` creates in-memory CFML documents. In the text you pass to `openCfml` or `showCfml`, `|` marks the cursor, and two `|` marks the start and end of a selection.
+`src/test/helpers.ts` creates in-memory CFML documents, or `.cfs` ones with the `cfscript` language as the second argument. In the text you pass to `openCfml` or `showCfml`, `|` marks the cursor, and two `|` marks the start and end of a selection.
 
 Two details keep the comment-command tests reliable. Keep both if you change the test setup:
 

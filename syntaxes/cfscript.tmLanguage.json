@@ -1,0 +1,23 @@
+{
+    "$comment": "Lucee's script-only templates (.cfs, Lucee 6+): the whole file is CFScript. Reuses the CFScript rules of the CFML grammar (syntaxes/cfml.tmLanguage). That grammar's own injections only apply when it is the root grammar, so the ones CFScript needs are repeated here: SQL strings with #expressions# inside CFScript strings.",
+    "name": "CFScript",
+    "scopeName": "source.cfscript",
+    "fileTypes": ["cfs"],
+    "injections": {
+        "L:meta.string.quoted.double.cfml source.sql - meta.tag.cfml - string - comment - (source.sql source.cfml.script)": {
+            "patterns": [{ "include": "text.html.cfm#source-cfml-script-sql-single-quoted-string" }]
+        },
+        "L:meta.string.quoted.single.cfml source.sql - meta.tag.cfml - string - comment - (source.sql source.cfml.script)": {
+            "patterns": [{ "include": "text.html.cfm#source-cfml-script-sql-double-quoted-string" }]
+        }
+    },
+    "patterns": [
+        {
+            "comment": "Wraps the whole file in source.cfml.script, as the CFML grammar does for a script component, so both are colored the same.",
+            "begin": "^",
+            "end": "(?=not)possible",
+            "contentName": "source.cfml.script",
+            "patterns": [{ "include": "text.html.cfm#source-cfml-script" }]
+        }
+    ]
+}

@@ -2,7 +2,7 @@
 // and SQL grammars built into VS Code, then checks the scopes of individual tokens.
 import * as assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
-import { hasScope, type Token, token, tokenize } from "./grammar-harness.mts";
+import { hasScope, type Token, token, tokenize, tokenizeCfs } from "./grammar-harness.mts";
 
 function lines(...source: string[]): string {
     return source.join("\n");
@@ -388,5 +388,60 @@ describe("DocBox comments: edge cases", () => {
     test("an unclosed < in a description line doesn't swallow the end of the comment", () => {
         assert.ok(!inComment(token(t, 10, "b")));
         assert.ok(!t[10].some((tk) => tk.scopes.slice(2).some((s) => s.includes("html"))));
+    });
+});
+
+describe(".cfs script-only templates", () => {
+    let t: Token[][];
+    before(async () => {
+        t = await tokenizeCfs(
+            lines(
+                'writeOutput("Hello from a .cfs file!");',
+                "var total = arrayReduce(items, function(a, b) { return a + b; }, 0);",
+                'if (x eq 1) { writeOutput("#x#"); }',
+                `q = queryExecute("SELECT * FROM t WHERE n = '#x#'");`,
+                "/**",
+                " * @param name Who to greet",
+                " */",
+                "function greet(name) { return 'Hi'; }",
+                '<div class="box">',
+            ),
+        );
+    });
+
+    test("is CFScript from the first line, without component or <cfscript>", () => {
+        const writeOutput = token(t, 0, "writeOutput");
+        assert.ok(hasScope(writeOutput, "support.function.cfml"));
+        assert.ok(!t[0].some((tk) => tk.scopes.some((s) => s.startsWith("text.html"))));
+    });
+
+    test("colors CFScript keywords, built-in functions and operators", () => {
+        assert.ok(hasScope(token(t, 1, "var"), "storage.type.cfml"));
+        assert.ok(hasScope(token(t, 1, "arrayReduce"), "support.function.cfml"));
+        assert.ok(hasScope(token(t, 2, "eq"), "keyword.operator.decision.cfml"));
+        assert.ok(hasScope(token(t, 2, "#"), "constant.character.hash.cfml"));
+    });
+
+    test("colors SQL and #expressions# inside SQL strings in queryExecute", () => {
+        assert.ok(hasScope(token(t, 3, "SELECT"), "keyword.other.DML.sql"));
+        const x = token(t, 3, "x");
+        assert.ok(hasScope(x, "variable.other.readwrite.cfml"));
+        assert.ok(hasScope(x, "string.quoted.single.sql"));
+        assert.ok(hasScope(token(t, 3, ";"), "punctuation.terminator.statement.cfml"));
+    });
+
+    test("colors DocBox tags in doc comments", () => {
+        assert.ok(hasScope(token(t, 5, "param"), "keyword.other.documentation.cfml"));
+        assert.ok(hasScope(token(t, 5, "name"), "variable.parameter.cfml"));
+        assert.ok(hasScope(token(t, 7, "function"), "storage.type.function.cfml"));
+    });
+
+    test("is scoped like a script component, so themes color both the same", () => {
+        assert.ok(t.flat().every((tk) => hasScope(tk, "source.cfml.script")));
+    });
+
+    test("reads a tag as Lucee's tags-in-script syntax, not HTML markup", () => {
+        assert.ok(hasScope(token(t, 8, "div"), "entity.name.tag.script.cfml"));
+        assert.ok(!t[8].some((tk) => tk.scopes.some((s) => s.startsWith("text.html"))));
     });
 });

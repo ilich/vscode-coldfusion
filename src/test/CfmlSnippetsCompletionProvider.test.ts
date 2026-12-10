@@ -3,8 +3,8 @@ import * as vscode from "vscode";
 import { CfmlSnippetsCompletionProvider } from "../editor/providers/CfmlSnippetsCompletionProvider";
 import { openCfml } from "./helpers";
 
-async function completionsAt(content: string) {
-    const { document, position } = await openCfml(content);
+async function completionsAt(content: string, language?: string) {
+    const { document, position } = await openCfml(content, language);
     return new CfmlSnippetsCompletionProvider().provideCompletionItems(document, position);
 }
 
@@ -27,6 +27,13 @@ suite("CfmlSnippetsCompletionProvider", () => {
         assert.ok(labels.includes("abs"));
         assert.ok(labels.includes("cfoutput"));
         assert.ok(labels.includes("cfif/cfelse"));
+    });
+
+    test("a .cfs script-only template gets function snippets but no tag snippets", async () => {
+        const labels = (await completionsAt("x = ab|", "cfscript")).map((i) => i.label);
+        assert.ok(labels.includes("abs"));
+        assert.ok(!labels.includes("cfoutput"));
+        assert.ok(!labels.includes("cfif/cfelse"));
     });
 
     test("function snippets are inserted as-is", async () => {

@@ -11,8 +11,7 @@ import { LuceeTerminals } from "./lucee/LuceeTerminals";
 import { readSettings } from "./docbox/settings";
 import { windowUi } from "./docbox/DocBoxCommands";
 import { fetchLuceeVersions } from "./lucee/serverJson";
-
-export const LANGUAGE_ID = "cfml";
+import { CFML_LANGUAGES } from "./languages";
 
 function isEnabled(paramName: string, defaultValue: boolean = true): boolean {
     let enabled: boolean;
@@ -37,13 +36,13 @@ function activateSnippets(context: vscode.ExtensionContext) {
     }
 
     const snippetsProvider = new CfmlSnippetsCompletionProvider();
-    const provider = vscode.languages.registerCompletionItemProvider(LANGUAGE_ID, snippetsProvider);
+    const provider = vscode.languages.registerCompletionItemProvider(CFML_LANGUAGES, snippetsProvider);
     context.subscriptions.push(provider);
 }
 
 function activateDocBox(context: vscode.ExtensionContext) {
     context.subscriptions.push(
-        vscode.languages.registerCompletionItemProvider(LANGUAGE_ID, new DocBoxCompletionProvider(), "*", "@"),
+        vscode.languages.registerCompletionItemProvider(CFML_LANGUAGES, new DocBoxCompletionProvider(), "*", "@"),
         vscode.commands.registerCommand("cfml.docbox.document", addDocBoxDocumentationCommand),
     );
 

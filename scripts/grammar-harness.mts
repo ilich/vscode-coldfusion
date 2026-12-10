@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { downloadAndUnzipVSCode } from "@vscode/test-electron";
 import oniguruma from "vscode-oniguruma";
 import textmate from "vscode-textmate";
-import type { IGrammar } from "vscode-textmate";
+import type { IGrammar, Registry } from "vscode-textmate";
 
 export interface Token {
     text: string;
@@ -16,6 +16,8 @@ export interface Token {
 
 const ROOT = path.join(import.meta.dirname, "..");
 const CFML_SCOPE = "text.html.cfm";
+/** The grammar of `.cfs` script-only templates. It includes the CFML grammar's CFScript rules. */
+const CFSCRIPT_SCOPE = "source.cfscript";
 /** The DocBox injection grammar, which VS Code injects into the CFML grammar (`injectTo` in package.json). */
 const DOCBOX_SCOPE = "comment.documentation.docbox.cfml.injection";
 const REQUIRED_SCOPES = ["source.js", "source.sql"];
@@ -43,7 +45,7 @@ function builtInGrammars(extensionsDir: string): Map<string, string> {
     return grammars;
 }
 
-async function loadCfmlGrammar(): Promise<IGrammar> {
+async function loadRegistry(): Promise<Registry> {
     const executable = await downloadAndUnzipVSCode({ cachePath: path.join(ROOT, ".vscode-test") });
     const appDir =
         process.platform === "darwin"
@@ -57,6 +59,7 @@ async function loadCfmlGrammar(): Promise<IGrammar> {
         }
     }
     grammars.set(CFML_SCOPE, path.join(ROOT, "syntaxes", "cfml.tmLanguage"));
+    grammars.set(CFSCRIPT_SCOPE, path.join(ROOT, "syntaxes", "cfscript.tmLanguage.json"));
     grammars.set(DOCBOX_SCOPE, path.join(ROOT, "syntaxes", "docbox.tmLanguage.json"));
 
     const wasm = fs.readFileSync(path.join(ROOT, "node_modules", "vscode-oniguruma", "release", "onig.wasm"));
@@ -70,21 +73,44 @@ async function loadCfmlGrammar(): Promise<IGrammar> {
             const file = grammars.get(scopeName);
             return file ? textmate.parseRawGrammar(fs.readFileSync(file, "utf8"), file) : null;
         },
-        getInjections: (scopeName) => (scopeName === CFML_SCOPE ? [DOCBOX_SCOPE] : undefined),
+        // As injectTo in package.json does in VS Code.
+        getInjections: (scopeName) =>
+            scopeName === CFML_SCOPE || scopeName === CFSCRIPT_SCOPE ? [DOCBOX_SCOPE] : undefined,
     });
-    const grammar = await registry.loadGrammar(CFML_SCOPE);
+    return registry;
+}
+
+let registry: Promise<Registry> | undefined;
+const loaded = new Map<string, Promise<IGrammar>>();
+
+function grammarFor(scopeName: string): Promise<IGrammar> {
+    let grammar = loaded.get(scopeName);
     if (!grammar) {
-        throw new Error(`Could not load ${CFML_SCOPE}`);
+        registry ??= loadRegistry();
+        grammar = registry.then(async (r) => {
+            const g = await r.loadGrammar(scopeName);
+            if (!g) {
+                throw new Error(`Could not load ${scopeName}`);
+            }
+            return g;
+        });
+        loaded.set(scopeName, grammar);
     }
     return grammar;
 }
 
-let cfmlGrammar: Promise<IGrammar> | undefined;
+/** Tokenizes `source` line by line as a `.cfm`/`.cfc` file. Whitespace-only tokens are dropped and `text` is trimmed. */
+export function tokenize(source: string): Promise<Token[][]> {
+    return tokenizeWith(CFML_SCOPE, source);
+}
 
-/** Tokenizes `source` line by line. Whitespace-only tokens are dropped and `text` is trimmed. */
-export async function tokenize(source: string): Promise<Token[][]> {
-    cfmlGrammar ??= loadCfmlGrammar();
-    const grammar = await cfmlGrammar;
+/** Tokenizes `source` as a `.cfs` script-only template, like tokenize. */
+export function tokenizeCfs(source: string): Promise<Token[][]> {
+    return tokenizeWith(CFSCRIPT_SCOPE, source);
+}
+
+async function tokenizeWith(scopeName: string, source: string): Promise<Token[][]> {
+    const grammar = await grammarFor(scopeName);
     let state = textmate.INITIAL;
     return source.split("\n").map((line) => {
         const result = grammar.tokenizeLine(line, state);

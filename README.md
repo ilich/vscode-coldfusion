@@ -8,7 +8,7 @@ Syntax highlighting, snippets and context-aware comments for CFML (ColdFusion Ma
 
 ## Features
 
-- **Syntax highlighting** for `.cfm`, `.cfml` and `.cfc` files: CFML tags, CFScript, and embedded HTML, CSS, JavaScript and SQL. It works with any color theme. `<script>` blocks are colored by VS Code's own JavaScript highlighting, and `<cfquery>` and SQL strings in CFScript (such as `queryExecute()`) by VS Code's SQL highlighting, so they look the same as in `.js` and `.sql` files. CFML tags and `#expressions#` inside them are still colored as CFML.
+- **Syntax highlighting** for `.cfm`, `.cfml` and `.cfc` files, and for `.cfs` script-only templates (Lucee 6 and later): CFML tags, CFScript, and embedded HTML, CSS, JavaScript and SQL. It works with any color theme. `<script>` blocks are colored by VS Code's own JavaScript highlighting, and `<cfquery>` and SQL strings in CFScript (such as `queryExecute()`) by VS Code's SQL highlighting, so they look the same as in `.js` and `.sql` files. CFML tags and `#expressions#` inside them are still colored as CFML.
 - **Snippets for 840 CFML functions and 119 CFML tags,** generated from the [Lucee documentation](https://docs.lucee.org/). Each snippet shows the documentation: description, usage, parameters with their defaults, and a link to the full page on docs.lucee.org.
 - **Multi-tag snippets** for common structures, such as `cfif`/`cfelse`, `cfswitch`, `cftry`/`cfcatch` and the different kinds of `cfloop`.
 - **DocBox documentation.** DocBox comments (`/** … */` with `@param`, `@return` and the other tags) are highlighted. Typing `/**` above a function, component or property, or running **CFML: Add DocBox Documentation**, fills in the comment from the declaration. You can generate HTML, JSON or XMI documentation for your project with [DocBox](https://docbox.ortusbooks.com/), without leaving VS Code.
@@ -128,6 +128,30 @@ Open Settings with `Ctrl+,` on Windows/Linux or `Cmd+,` on macOS.
 | `cfml.docbox.serverPort` | `0` | The port of the built-in web server that shows HTML documentation. `0` picks a free port. |
 | `cfml.docbox.projectTitle` | (empty) | The title shown in the documentation. Empty means the workspace folder's name. |
 
+## Emmet
+
+VS Code's built-in [Emmet](https://code.visualstudio.com/docs/editing/emmet) works in CFML files. There are two ways to use it.
+
+**Expand on demand.** Without any setup, run **Emmet: Expand Abbreviation** from the Command Palette after typing an abbreviation such as `.row>.col-md-5` or `ul>li.item-$*3`. To make it quicker, give it a shortcut in your `keybindings.json` (**Preferences: Open Keyboard Shortcuts (JSON)**). Any free key works, for example:
+
+```json
+{
+    "key": "ctrl+alt+e",
+    "command": "editor.emmet.action.expandAbbreviation",
+    "when": "editorTextFocus && !editorReadonly && editorLangId == cfml"
+}
+```
+
+**Show Emmet suggestions as you type.** Add this to your `settings.json` (**Preferences: Open User Settings (JSON)**), so Emmet treats CFML files as HTML:
+
+```json
+"emmet.includeLanguages": {
+    "cfml": "html"
+}
+```
+
+Emmet doesn't know which parts of a CFML file are CFScript, so with this setting it also makes suggestions in CFScript: in script components, in `<cfscript>` blocks and in `#expressions#`. For example, typing `user.name` suggests `<user class="name"></user>`. Press `Escape` to dismiss a suggestion you don't want. If you write a lot of CFScript, expanding on demand is less distracting. Emmet's settings apply to every language, so you can't turn its suggestions off for CFML alone.
+
 ## Coloring CFML tags
 
 Your color theme colors CFML tags like any other tags, so `<cfoutput>` looks the same as `<div>`. To give CFML tags their own color in any theme, add this to your `settings.json` (**Preferences: Open User Settings (JSON)**):
@@ -166,6 +190,7 @@ Versions before 1.1.0 shipped `CFML Light` and `CFML Dark` color themes. They we
 
 - **Comment context is a heuristic.** To choose a comment style, the extension compares the last opening and closing `<cfscript>`, `<script>` and `<cfquery>` tags before the cursor. Unusual layouts, such as these tag names inside strings or comments, can make it pick the wrong style.
 - **A file with no `<cf` tags counts as CFScript,** as in a script-based component.
+- **`.cfs` files are a language of their own.** They open as **CFScript**, not CFML, so settings you put under `"[cfml]"` in `settings.json` don't apply to them. Add the same settings under `"[cfscript]"`.
 - **No IntelliSense.** The extension provides highlighting, snippets and comments only. There's no code completion based on your own code, no go-to-definition and no error checking.
 
 ## Project status

@@ -3,8 +3,8 @@ import * as vscode from "vscode";
 import { DOCBOX_TAGS, DocBoxCompletionProvider } from "../docbox/DocBoxCompletionProvider";
 import { openCfml } from "./helpers";
 
-async function completionsAt(content: string): Promise<vscode.CompletionItem[]> {
-    const { document, position } = await openCfml(content);
+async function completionsAt(content: string, language?: string): Promise<vscode.CompletionItem[]> {
+    const { document, position } = await openCfml(content, language);
     return new DocBoxCompletionProvider().provideCompletionItems(document, position) ?? [];
 }
 
@@ -23,6 +23,19 @@ suite("DocBox completion", () => {
     test("a script component with <cf in a string still gets the skeleton", async () => {
         const items = await completionsAt('component {\n    x = "<cfoutput>";\n    /**|\n    function f() {}\n}');
         assert.deepStrictEqual(labels(items), ["/** */"]);
+    });
+
+    test("a .cfs script-only template gets the skeleton and argument names", async () => {
+        const items = await completionsAt(
+            'writeOutput(greet("Ann"));\n/**|\nstring function greet(name) {}',
+            "cfscript",
+        );
+        assert.strictEqual(
+            snippet(items[0]),
+            "/**\n * ${1:Description}\n *\n * @param name ${2:Description}\n * @return ${3:Description}\n */",
+        );
+        const params = await completionsAt("/**\n * @param |\n */\nfunction greet(name) {}", "cfscript");
+        assert.deepStrictEqual(labels(params), ["name"]);
     });
 
     test("/** above a script function offers the skeleton, replacing the /**", async () => {
