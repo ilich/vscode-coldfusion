@@ -3,8 +3,8 @@ import * as vscode from "vscode";
 import { addDocBoxDocumentation } from "../docbox/documentCommand";
 import { showCfml } from "./helpers";
 
-async function run(content: string) {
-    const editor = await showCfml(content);
+async function run(content: string, language?: string) {
+    const editor = await showCfml(content, language);
     const result = await addDocBoxDocumentation(editor);
     return { editor, result, text: editor.document.getText() };
 }
@@ -43,6 +43,15 @@ suite("DocBox: Add DocBox Documentation", () => {
     test("adds missing lines to a one-line comment without changing its text", async () => {
         const { text } = await run("/** Adds */\nvoid function add(a) {|}");
         assert.strictEqual(text, "/** Adds\n * @param a Description\n */\nvoid function add(a) {}");
+    });
+
+    test("documents a function in a .cfs script-only template", async () => {
+        const { result, text } = await run("x = 1;\nvoid function log(msg) {|}", "cfscript");
+        assert.strictEqual(result, "inserted");
+        assert.strictEqual(
+            text,
+            "x = 1;\n/**\n * Description\n *\n * @param msg Description\n */\nvoid function log(msg) {}",
+        );
     });
 
     test("a fully documented function is left alone", async () => {

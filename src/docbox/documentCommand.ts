@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { type Declaration, declarationAt, isDocBoxScript } from "./declarations";
 import { docCommentSnippet, missingDocLines } from "./docComment";
+import { CFSCRIPT_LANGUAGE_ID } from "../languages";
 
 export type DocumentResult = "inserted" | "nothing-found" | "already-documented";
 
@@ -73,7 +74,8 @@ export async function addDocBoxDocumentation(editor: vscode.TextEditor): Promise
     const position = editor.selection.active;
     const text = document.getText();
     const offset = document.offsetAt(position);
-    const decl = declarationAt(text, offset, isDocBoxScript(text, offset));
+    const inScript = document.languageId === CFSCRIPT_LANGUAGE_ID || isDocBoxScript(text, offset);
+    const decl = declarationAt(text, offset, inScript);
     if (!decl) {
         return "nothing-found";
     }

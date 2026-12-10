@@ -29,7 +29,8 @@
     "activationEvents": [
         "workspaceContains:**/*.cfm",
         "workspaceContains:**/*.cfml",
-        "workspaceContains:**/*.cfc"
+        "workspaceContains:**/*.cfc",
+        "workspaceContains:**/*.cfs"
     ],
     "main": "./out/cfmlMain",
     "contributes": {
@@ -87,12 +88,12 @@
                 {
                     "command": "cfml.lucee.start",
                     "group": "navigation@0",
-                    "when": "editorLangId == cfml"
+                    "when": "editorLangId == cfml || editorLangId == cfscript"
                 },
                 {
                     "command": "cfml.lucee.stop",
                     "group": "navigation@1",
-                    "when": "editorLangId == cfml"
+                    "when": "editorLangId == cfml || editorLangId == cfscript"
                 }
             ]
         },
@@ -117,6 +118,17 @@
                     ".cfc"
                 ],
                 "configuration": "./cfml.configuration.json"
+            },
+            {
+                "id": "cfscript",
+                "aliases": [
+                    "CFScript",
+                    "cfscript"
+                ],
+                "extensions": [
+                    ".cfs"
+                ],
+                "configuration": "./cfml.configuration.json"
             }
         ],
         "grammars": [
@@ -126,10 +138,16 @@
                 "path": "./syntaxes/cfml.tmLanguage"
             },
             {
+                "language": "cfscript",
+                "scopeName": "source.cfscript",
+                "path": "./syntaxes/cfscript.tmLanguage.json"
+            },
+            {
                 "scopeName": "comment.documentation.docbox.cfml.injection",
                 "path": "./syntaxes/docbox.tmLanguage.json",
                 "injectTo": [
-                    "text.html.cfm"
+                    "text.html.cfm",
+                    "source.cfscript"
                 ]
             }
         ],

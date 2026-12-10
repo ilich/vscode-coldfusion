@@ -123,41 +123,8 @@
 			<key>patterns</key>
 			<array>
 				<dict>
-					<key>begin</key>
-					<string>'</string>
-					<key>beginCaptures</key>
-					<dict>
-						<key>0</key>
-						<dict>
-							<key>name</key>
-							<string>punctuation.definition.string.begin.sql</string>
-						</dict>
-					</dict>
-					<key>end</key>
-					<string>'(?!')</string>
-					<key>endCaptures</key>
-					<dict>
-						<key>0</key>
-						<dict>
-							<key>name</key>
-							<string>punctuation.definition.string.end.sql</string>
-						</dict>
-					</dict>
-					<key>name</key>
-					<string>string.quoted.single.sql</string>
-					<key>patterns</key>
-					<array>
-						<dict>
-							<key>match</key>
-							<string>''</string>
-							<key>name</key>
-							<string>constant.character.escape.sql</string>
-						</dict>
-						<dict>
-							<key>include</key>
-							<string>#source-cfml-script-hash-delimiters</string>
-						</dict>
-					</array>
+					<key>include</key>
+					<string>#source-cfml-script-sql-single-quoted-string</string>
 				</dict>
 			</array>
 		</dict>
@@ -166,41 +133,8 @@
 			<key>patterns</key>
 			<array>
 				<dict>
-					<key>begin</key>
-					<string>"</string>
-					<key>beginCaptures</key>
-					<dict>
-						<key>0</key>
-						<dict>
-							<key>name</key>
-							<string>punctuation.definition.string.begin.sql</string>
-						</dict>
-					</dict>
-					<key>end</key>
-					<string>"(?!")</string>
-					<key>endCaptures</key>
-					<dict>
-						<key>0</key>
-						<dict>
-							<key>name</key>
-							<string>punctuation.definition.string.end.sql</string>
-						</dict>
-					</dict>
-					<key>name</key>
-					<string>string.quoted.double.sql</string>
-					<key>patterns</key>
-					<array>
-						<dict>
-							<key>match</key>
-							<string>""</string>
-							<key>name</key>
-							<string>constant.character.escape.sql</string>
-						</dict>
-						<dict>
-							<key>include</key>
-							<string>#source-cfml-script-hash-delimiters</string>
-						</dict>
-					</array>
+					<key>include</key>
+					<string>#source-cfml-script-sql-double-quoted-string</string>
 				</dict>
 			</array>
 		</dict>
@@ -267,6 +201,84 @@
 	</array>
 	<key>repository</key>
 	<dict>
+		<!-- SQL strings inside a CFScript string, with #expressions#: the other quote than the CFScript string's. Used by the injections above
+		     and by the .cfs grammar (syntaxes/cfscript.tmLanguage.json). -->
+		<key>source-cfml-script-sql-single-quoted-string</key>
+		<dict>
+			<key>begin</key>
+			<string>'</string>
+			<key>beginCaptures</key>
+			<dict>
+				<key>0</key>
+				<dict>
+					<key>name</key>
+					<string>punctuation.definition.string.begin.sql</string>
+				</dict>
+			</dict>
+			<key>end</key>
+			<string>'(?!')</string>
+			<key>endCaptures</key>
+			<dict>
+				<key>0</key>
+				<dict>
+					<key>name</key>
+					<string>punctuation.definition.string.end.sql</string>
+				</dict>
+			</dict>
+			<key>name</key>
+			<string>string.quoted.single.sql</string>
+			<key>patterns</key>
+			<array>
+				<dict>
+					<key>match</key>
+					<string>''</string>
+					<key>name</key>
+					<string>constant.character.escape.sql</string>
+				</dict>
+				<dict>
+					<key>include</key>
+					<string>#source-cfml-script-hash-delimiters</string>
+				</dict>
+			</array>
+		</dict>
+		<key>source-cfml-script-sql-double-quoted-string</key>
+		<dict>
+			<key>begin</key>
+			<string>"</string>
+			<key>beginCaptures</key>
+			<dict>
+				<key>0</key>
+				<dict>
+					<key>name</key>
+					<string>punctuation.definition.string.begin.sql</string>
+				</dict>
+			</dict>
+			<key>end</key>
+			<string>"(?!")</string>
+			<key>endCaptures</key>
+			<dict>
+				<key>0</key>
+				<dict>
+					<key>name</key>
+					<string>punctuation.definition.string.end.sql</string>
+				</dict>
+			</dict>
+			<key>name</key>
+			<string>string.quoted.double.sql</string>
+			<key>patterns</key>
+			<array>
+				<dict>
+					<key>match</key>
+					<string>""</string>
+					<key>name</key>
+					<string>constant.character.escape.sql</string>
+				</dict>
+				<dict>
+					<key>include</key>
+					<string>#source-cfml-script-hash-delimiters</string>
+				</dict>
+			</array>
+		</dict>
 		<key>cfargument</key>
 		<dict>
 			<key>patterns</key>

@@ -3,19 +3,22 @@ import * as vscode from "vscode";
 export const CURSOR = "|";
 
 /**
- * Opens an untitled CFML document. If `content` contains the `|` cursor marker,
- * the marker is removed and its location is returned as `position`.
+ * Opens an untitled CFML document (or another `language`, such as `cfscript` for a .cfs file). If `content`
+ * contains the `|` cursor marker, the marker is removed and its location is returned as `position`.
  */
-export async function openCfml(content: string): Promise<{ document: vscode.TextDocument; position: vscode.Position }> {
+export async function openCfml(
+    content: string,
+    language = "cfml",
+): Promise<{ document: vscode.TextDocument; position: vscode.Position }> {
     const offset = content.indexOf(CURSOR);
     const text = offset === -1 ? content : content.slice(0, offset) + content.slice(offset + 1);
-    const document = await vscode.workspace.openTextDocument({ language: "cfml", content: text });
+    const document = await vscode.workspace.openTextDocument({ language, content: text });
     const position = document.positionAt(offset === -1 ? text.length : offset);
     return { document, position };
 }
 
-/** Opens a CFML document in an editor with the selection set to the `|` marker (or between two markers). */
-export async function showCfml(content: string): Promise<vscode.TextEditor> {
+/** Opens a CFML document (or another `language`) in an editor with the selection set to the `|` marker (or between two markers). */
+export async function showCfml(content: string, language = "cfml"): Promise<vscode.TextEditor> {
     const first = content.indexOf(CURSOR);
     const second = content.indexOf(CURSOR, first + 1);
     let text = content;
@@ -25,7 +28,7 @@ export async function showCfml(content: string): Promise<vscode.TextEditor> {
         text = content.slice(0, first) + content.slice(first + 1);
     }
 
-    const document = await vscode.workspace.openTextDocument({ language: "cfml", content: text });
+    const document = await vscode.workspace.openTextDocument({ language, content: text });
     const editor = await vscode.window.showTextDocument(document);
     await waitForActiveEditor(document);
     const start = document.positionAt(Math.max(first, 0));
