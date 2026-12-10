@@ -46,11 +46,13 @@ Everything a CFML developer needs, in one free extension:
 
 ## Where we are today
 
-Version 1.1.0 provides:
+Version 1.2.0 provides:
 
-- Syntax highlighting for `.cfm`, `.cfml` and `.cfc` files, with embedded HTML, CSS, JavaScript and SQL.
+- Syntax highlighting for `.cfm`, `.cfml` and `.cfc` files and `.cfs` script-only templates, with embedded HTML, CSS, JavaScript and SQL.
 - Snippets for 840 functions and 119 tags generated from the Lucee docs, plus hand-written multi-tag snippets.
 - A context-aware comment command (`Ctrl+/` / `Cmd+/`).
+- DocBox support: highlighted doc comments, generated docblocks and `@` completion, and DocBox documentation generated through CommandBox.
+- CommandBox server commands: set the Lucee version in `server.json`, and start and stop the server in a terminal.
 
 There is no code intelligence yet: no completion from your own code, no navigation and no error checking.
 
@@ -92,7 +94,8 @@ The full set of capabilities, grouped by area, with the phase that delivers each
 | Editing | Syntax highlighting for tags, CFScript and embedded languages | ✅ |
 | Editing | Function and tag snippets | ✅ |
 | Editing | Context-aware comments | ✅ |
-| Editing | `.cfs` script files, Lucee-only syntax, semantic highlighting | 1, 2 |
+| Editing | `.cfs` script files | ✅ |
+| Editing | Lucee-only syntax, semantic highlighting | 1, 2 |
 | Editing | Auto-closing and linked editing of tag pairs, matching-tag navigation | 2 |
 | Code intelligence | Completion for built-in and user-defined functions, tags, attributes, scopes, components and variables | 2 |
 | Code intelligence | Hover documentation, signature help, inlay hints | 2 |
@@ -101,8 +104,10 @@ The full set of capabilities, grouped by area, with the phase that delivers each
 | Code quality | Syntax and semantic diagnostics as you type | 3 |
 | Code quality | Lint rules with quick fixes, CFLint compatibility | 3 |
 | Code quality | Formatter for tags, CFScript and embedded code | 3 |
-| Code generation | Docblocks, component and test templates, accessors, constructors | 3 |
+| Code generation | Docblocks and DocBox documentation | ✅ |
+| Code generation | Docblock options, component and test templates, accessors, constructors | 3 |
 | Code generation | Generate missing functions and components from usage | 3 |
+| Servers | Set the Lucee version of a CommandBox server, start and stop it | ✅ |
 | Servers | Server explorer: CommandBox, Docker and local Lucee servers | 4 |
 | Servers | Open the current file in a browser, run scripts, REPL | 4 |
 | Servers | `.CFConfig.json` editing, Lucee extensions, log viewer | 4 |
@@ -129,7 +134,7 @@ Prepare the codebase, the language data and the grammar for everything that foll
 - [ ] **Web extension build** so the grammar, snippets and (later) the language server run on vscode.dev and github.dev.
 - [ ] **Lucee language data:** generate definitions from the Lucee docs as well as cfdocs. Record for each function, member function, tag, attribute and `Application.cfc` setting the Lucee version that introduced or deprecated it.
 - [ ] **Target engine settings:** `cfml.engine.version` (for example `6.2`, `7.0`, `7.1`) so completion, hover and diagnostics match the Lucee version you deploy to.
-- [ ] **`.cfs` files:** register script-only templates (supported by Lucee) as a CFScript language mode.
+- [x] **`.cfs` files:** register script-only templates (supported by Lucee) as a CFScript language mode.
 - [ ] **Grammar coverage for modern Lucee syntax:** `static` members and `static` blocks, sub-components, `import` and Java classes in CFML, closures and arrow functions, tags in script (`http url="…" { … }`), the Elvis and safe-navigation operators, `final` and `abstract`.
 - [ ] **Grammar regression tests** built on the existing `vscode-textmate` setup, with a fixture per syntax feature.
 - [ ] **Documentation links:** "Open Lucee docs for the word at the cursor" command.
@@ -193,6 +198,7 @@ Bring the Lucee server into the editor.
 
 ### Server explorer
 
+- [x] **CommandBox server commands:** set the Lucee version in `server.json` from the stable releases on ForgeBox (**Install Lucee Server**, **Update Lucee Server**), and start and stop the server in a terminal that shows its console output (**Start Lucee Server**, **Stop Lucee Server**).
 - [ ] **Servers view** listing every server the workspace knows about:
   - **CommandBox** servers found from `server.json` files: start, stop, restart, open in browser, show status and console output.
   - **Docker** servers from `docker-compose.yml` files using the `lucee/lucee` images: start, stop, attach.
