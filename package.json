@@ -58,8 +58,44 @@
                 "command": "cfml.docbox.open",
                 "category": "CFML",
                 "title": "Open DocBox Documentation"
+            },
+            {
+                "command": "cfml.lucee.install",
+                "category": "CFML",
+                "title": "Install Lucee Server"
+            },
+            {
+                "command": "cfml.lucee.update",
+                "category": "CFML",
+                "title": "Update Lucee Server"
+            },
+            {
+                "command": "cfml.lucee.start",
+                "category": "CFML",
+                "title": "Start Lucee Server",
+                "icon": "$(play)"
+            },
+            {
+                "command": "cfml.lucee.stop",
+                "category": "CFML",
+                "title": "Stop Lucee Server",
+                "icon": "$(debug-stop)"
             }
         ],
+        "menus": {
+            "editor/title/run": [
+                {
+                    "command": "cfml.lucee.start",
+                    "group": "navigation@0",
+                    "when": "editorLangId == cfml"
+                },
+                {
+                    "command": "cfml.lucee.stop",
+                    "group": "navigation@1",
+                    "when": "editorLangId == cfml"
+                }
+            ]
+        },
         "keybindings": [
             {
                 "command": "cfml.toggleComment",
@@ -109,7 +145,7 @@
                     "type": "string",
                     "default": "box",
                     "scope": "machine-overridable",
-                    "markdownDescription": "The CommandBox executable that runs DocBox. Set a full path if `box` isn't on your `PATH`."
+                    "markdownDescription": "The CommandBox executable that runs DocBox and sets up Lucee servers. Set a full path if `box` isn't on your `PATH`."
                 },
                 "cfml.docbox.source": {
                     "type": "string",
@@ -150,6 +186,14 @@
                     ],
                     "scope": "resource",
                     "markdownDescription": "The documentation format."
+                },
+                "cfml.docbox.serverPort": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "maximum": 65535,
+                    "scope": "resource",
+                    "markdownDescription": "The port of the local web server that **CFML: Open DocBox Documentation** uses to show HTML documentation (DocBox's pages don't work when opened as files). `0` picks a free port each time VS Code starts. The server only accepts connections from this computer."
                 },
                 "cfml.docbox.projectTitle": {
                     "type": "string",

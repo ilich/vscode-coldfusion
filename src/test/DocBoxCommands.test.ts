@@ -3,59 +3,14 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
-import { DocBoxCommands, type DocBoxUi } from "../docbox/DocBoxCommands";
+import { DocBoxCommands } from "../docbox/DocBoxCommands";
+import { DocsServer } from "../docbox/DocsServer";
 import { DEFAULT_SETTINGS, type DocBoxSettings } from "../docbox/settings";
 import { FakeBox } from "./fakeBox";
+import { FakeUi } from "./fakeUi";
 
 const BOX_MISSING =
     "CommandBox isn't installed, or `box` isn't on your PATH. DocBox runs in CommandBox: install CommandBox, restart VS Code, then try again.";
-
-interface Shown {
-    kind: "info" | "warn" | "error";
-    message: string;
-    buttons: string[];
-}
-
-/** Records what the commands show and answers prompts from a queue of button labels. */
-class FakeUi implements DocBoxUi {
-    public shown: Shown[] = [];
-    public opened: string[] = [];
-    public settings: string[] = [];
-    public answers: (string | undefined)[] = [];
-    public cancelAfterMs: number | undefined;
-
-    private answer(kind: Shown["kind"], message: string, buttons: string[]) {
-        this.shown.push({ kind, message, buttons });
-        return Promise.resolve(this.answers.shift());
-    }
-    public info(message: string, ...buttons: string[]) {
-        return this.answer("info", message, buttons);
-    }
-    public warn(message: string, ...buttons: string[]) {
-        return this.answer("warn", message, buttons);
-    }
-    public error(message: string, ...buttons: string[]) {
-        return this.answer("error", message, buttons);
-    }
-    public pickFolder() {
-        return Promise.resolve(undefined);
-    }
-    public openExternal(uri: vscode.Uri) {
-        this.opened.push(uri.scheme === "file" ? uri.fsPath : uri.toString());
-        return Promise.resolve(true);
-    }
-    public openSettings(settingId: string) {
-        this.settings.push(settingId);
-        return Promise.resolve();
-    }
-    public progress<T>(_title: string, task: (token: vscode.CancellationToken) => Thenable<T>): Thenable<T> {
-        const source = new vscode.CancellationTokenSource();
-        if (this.cancelAfterMs !== undefined) {
-            setTimeout(() => source.cancel(), this.cancelAfterMs);
-        }
-        return task(source.token);
-    }
-}
 
 suite("DocBox commands", () => {
     let box: FakeBox;
@@ -64,6 +19,7 @@ suite("DocBox commands", () => {
     let ui: FakeUi;
     let settings: DocBoxSettings;
     let commands: DocBoxCommands;
+    let docsServer: DocsServer;
     const output = vscode.window.createOutputChannel("DocBox test");
 
     suiteSetup(function () {
@@ -80,15 +36,26 @@ suite("DocBox commands", () => {
         folder = { uri: vscode.Uri.file(dir), name: "my app", index: 0 };
         ui = new FakeUi();
         settings = { ...DEFAULT_SETTINGS, boxPath: box.path };
-        commands = new DocBoxCommands(output, ui, () => settings);
+        docsServer = new DocsServer();
+        commands = new DocBoxCommands(output, ui, () => settings, docsServer);
     });
 
     teardown(() => {
+        docsServer.dispose();
         box.dispose();
         fs.rmSync(root, { recursive: true, force: true });
     });
 
     const docsDir = () => path.join(folder.uri.fsPath, "docs");
+
+    /** The command opened index.html from the documentation server, which serves the file. */
+    const assertServesIndex = async () => {
+        assert.strictEqual(ui.opened.length, 1);
+        assert.match(ui.opened[0], /^http:\/\/127\.0\.0\.1:\d+\/index\.html$/);
+        const response = await fetch(ui.opened[0]);
+        assert.strictEqual(response.status, 200);
+        assert.strictEqual(await response.text(), "<html></html>");
+    };
 
     test("generates into a missing docs/ and offers to open it", async () => {
         ui.answers = ["Open Documentation"];
@@ -99,7 +66,7 @@ suite("DocBox commands", () => {
         assert.deepStrictEqual(ui.shown, [
             { kind: "info", message: "DocBox documentation generated in docs.", buttons: ["Open Documentation"] },
         ]);
-        assert.deepStrictEqual(ui.opened, [path.join(docsDir(), "index.html")]);
+        await assertServesIndex();
     });
 
     test("passes values with spaces and quotes exactly", async () => {
@@ -274,8 +241,28 @@ suite("DocBox commands", () => {
         assert.strictEqual(fs.existsSync(docsDir()), true);
     });
 
+    test("the documentation server starts only when the user opens the documentation", async () => {
+        // Generating without choosing Open Documentation doesn't start it.
+        assert.strictEqual(await commands.generate(folder), "generated");
+        assert.deepStrictEqual(ui.shown[0].buttons, ["Open Documentation"]);
+        assert.strictEqual(docsServer.serving, 0);
+        assert.deepStrictEqual(ui.opened, []);
+
+        // Nor does generating JSON or XMI, which aren't opened in a browser.
+        settings.format = "JSON";
+        await commands.generate(folder);
+        assert.strictEqual(docsServer.serving, 0);
+        settings.format = "HTML";
+
+        // Choosing Open Documentation starts it.
+        ui.answers = ["Open Documentation"];
+        await commands.generate(folder);
+        assert.strictEqual(docsServer.serving, 1);
+    });
+
     test("open opens index.html, or explains that there is none", async () => {
         await commands.open(folder);
+        assert.strictEqual(docsServer.serving, 0, "no server without documentation to show");
         assert.deepStrictEqual(ui.shown, [
             {
                 kind: "error",
@@ -287,6 +274,32 @@ suite("DocBox commands", () => {
         fs.mkdirSync(docsDir());
         fs.writeFileSync(path.join(docsDir(), "index.html"), "<html></html>");
         await commands.open(folder);
-        assert.deepStrictEqual(ui.opened, [path.join(docsDir(), "index.html")]);
+        await assertServesIndex();
+    });
+
+    test("open serves the documentation on the configured port, and offers to change a port in use", async () => {
+        fs.mkdirSync(docsDir());
+        fs.writeFileSync(path.join(docsDir(), "index.html"), "<html></html>");
+        const blocker = new DocsServer();
+        try {
+            const taken = Number(new URL(await blocker.url(root, 0)).port);
+            settings.serverPort = taken;
+            ui.answers = ["Change Port…"];
+            await commands.open(folder);
+            assert.deepStrictEqual(ui.opened, []);
+            assert.deepStrictEqual(ui.shown[0], {
+                kind: "error",
+                message: `Port ${taken} is already in use, so the DocBox documentation can't be served. Choose another port, or 0 for any free port.`,
+                buttons: ["Change Port…"],
+            });
+            assert.deepStrictEqual(ui.settings, ["cfml.docbox.serverPort"]);
+
+            blocker.dispose();
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            await commands.open(folder);
+            assert.deepStrictEqual(ui.opened, [`http://127.0.0.1:${taken}/index.html`]);
+        } finally {
+            blocker.dispose();
+        }
     });
 });

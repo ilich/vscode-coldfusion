@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
+import { DocsServer, DocsServerError } from "./DocsServer";
 import { type BoxResult, isDocBoxMissing, runBox } from "./runBox";
 import { type DocBoxSettings, generateArgs, outputLocation, readSettings } from "./settings";
 
@@ -24,6 +25,8 @@ export interface DocBoxUi {
     warn(message: string, ...buttons: string[]): Thenable<string | undefined>;
     error(message: string, ...buttons: string[]): Thenable<string | undefined>;
     pickFolder(): Thenable<vscode.WorkspaceFolder | undefined>;
+    /** A quick pick; its first item is selected when it opens. */
+    pick<T extends vscode.QuickPickItem>(items: T[], placeHolder: string): Thenable<T | undefined>;
     openExternal(uri: vscode.Uri): Thenable<boolean>;
     openSettings(settingId: string): Thenable<unknown>;
     /** Runs `task` with a cancellable progress notification. */
@@ -38,6 +41,7 @@ export const windowUi: DocBoxUi = {
         const folders = vscode.workspace.workspaceFolders ?? [];
         return folders.length <= 1 ? Promise.resolve(folders[0]) : vscode.window.showWorkspaceFolderPick();
     },
+    pick: (items, placeHolder) => vscode.window.showQuickPick(items, { placeHolder }),
     openExternal: (uri) => vscode.env.openExternal(uri),
     openSettings: (settingId) => vscode.commands.executeCommand("workbench.action.openSettings", settingId),
     progress: (title, task) =>
@@ -52,7 +56,14 @@ export class DocBoxCommands {
         private readonly output: vscode.OutputChannel,
         private readonly ui: DocBoxUi = windowUi,
         private readonly settingsFor: (folder?: vscode.WorkspaceFolder) => DocBoxSettings = readSettings,
+        // In a remote window, VS Code forwards the port under another host name.
+        private readonly docsServer: DocsServer = new DocsServer(() => vscode.env.remoteName !== undefined),
     ) {}
+
+    /** Stops the documentation servers. */
+    public dispose(): void {
+        this.docsServer.dispose();
+    }
 
     /**
      * Runs `box install commandbox-docbox`. True when it succeeded. DocBox installs into CommandBox
@@ -164,7 +175,8 @@ export class DocBoxCommands {
             return;
         }
 
-        const { dir } = outputLocation(this.settingsFor(target), target.uri.fsPath);
+        const settings = this.settingsFor(target);
+        const { dir } = outputLocation(settings, target.uri.fsPath);
         const index = path.join(dir, "index.html");
         if (!fs.existsSync(index)) {
             await this.ui.error(
@@ -173,7 +185,36 @@ export class DocBoxCommands {
             return;
         }
 
-        await this.ui.openExternal(vscode.Uri.file(index));
+        await this.openInBrowser(settings, dir);
+    }
+
+    /**
+     * Serves `dir` over HTTP and opens its index.html: DocBox loads class pages with fetch(), which
+     * browsers block for file:// pages.
+     */
+    private async openInBrowser(settings: DocBoxSettings, dir: string): Promise<void> {
+        let base: string;
+        try {
+            base = await this.docsServer.url(dir, settings.serverPort);
+        } catch (error) {
+            const port = error instanceof DocsServerError ? error.port : settings.serverPort;
+            const code = error instanceof DocsServerError ? error.code : undefined;
+            const message =
+                code === "EADDRINUSE"
+                    ? `Port ${port} is already in use, so the DocBox documentation can't be served. Choose another port, or 0 for any free port.`
+                    : code === "EACCES"
+                      ? `Port ${port} needs administrator rights, so the DocBox documentation can't be served. Choose a port above 1024, or 0 for any free port.`
+                      : `Couldn't start the DocBox documentation server: ${(error as Error).message}`;
+            this.output.appendLine(message);
+            if ((await this.ui.error(message, "Change Port…")) === "Change Port…") {
+                await this.ui.openSettings("cfml.docbox.serverPort");
+            }
+
+            return;
+        }
+
+        const uri = await vscode.env.asExternalUri(vscode.Uri.parse(`${base}index.html`));
+        await this.ui.openExternal(uri);
     }
 
     /** The active editor's workspace folder. */
@@ -245,7 +286,7 @@ export class DocBoxCommands {
         const message = `DocBox documentation generated in ${shown}.`;
         if (settings.format === "HTML") {
             if ((await this.ui.info(message, "Open Documentation")) === "Open Documentation") {
-                await this.ui.openExternal(vscode.Uri.file(path.join(location.dir, "index.html")));
+                await this.openInBrowser(settings, location.dir);
             }
         } else if ((await this.ui.info(message, "Reveal in File Explorer")) === "Reveal in File Explorer") {
             await vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(location.file ?? location.dir));

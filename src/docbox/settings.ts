@@ -24,6 +24,8 @@ export interface DocBoxSettings {
     outputDir: string;
     format: DocBoxFormat;
     projectTitle: string;
+    /** The port the documentation is served on. 0 picks a free port. */
+    serverPort: number;
 }
 
 /** Must match the defaults of the `cfml.docbox.*` settings in package.json. */
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: DocBoxSettings = {
     outputDir: "docs",
     format: "HTML",
     projectTitle: "",
+    serverPort: 0,
 };
 
 /** The `cfml.docbox.*` settings for `folder`, or the user and workspace settings without one. */
@@ -49,6 +52,7 @@ export function readSettings(folder?: vscode.WorkspaceFolder): DocBoxSettings {
         outputDir: get("outputDir"),
         format: get("format"),
         projectTitle: get("projectTitle"),
+        serverPort: get("serverPort"),
     };
 }
 

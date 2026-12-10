@@ -71,7 +71,12 @@ src/
   editor/providers/           Snippet completion provider
   data/                       Loads resources/snippets/*.json and adds hand-written multi-tag snippets
   docbox/                     DocBox support: declaration parsing, comment skeletons, completion,
-                              the Add DocBox Documentation command, settings and running `box`
+                              the Add DocBox Documentation command, settings, running `box` and the
+                              static web server that serves HTML documentation (DocsServer.ts)
+  lucee/                      Lucee server commands: Install and Update read server.json, list the stable
+                              Lucee versions from ForgeBox and run `box server set` (Update also
+                              reinstalls commandbox-cfconfig first); Start and Stop run
+                              `box server start --console` in a per-folder terminal (LuceeTerminals.ts)
   test/                       Extension tests (run inside VS Code)
 scripts/
   download-lucee-docs.mts     Downloads and extracts the Lucee docs: pnpm run download:lucee-docs
@@ -132,7 +137,8 @@ There are two kinds of tests.
 - `CfmlSnippetsDataSource.test.ts` and `CfmlSnippetsCompletionProvider.test.ts`: snippet loading and completion items, including the leading `<` handling from issue #32.
 - `CommentCommands.test.ts`: runs the real `cfml.toggleComment` command on in-memory documents, with and without a selection.
 
-- `DocBox*.test.ts`: declaration parsing, comment skeletons, completion, the Add DocBox Documentation command, settings, running `box` and the install, generate and open commands. The `box` tests use `src/test/fakeBox.ts`, a small Node script written to a temporary folder that records its arguments and answers from a JSON file, so they never need CommandBox. It relies on a shebang, so those suites are skipped on Windows.
+- `DocBox*.test.ts`: declaration parsing, comment skeletons, completion, the Add DocBox Documentation command, settings, running `box`, the documentation web server and the install, generate and open commands. `DocBoxDocsServer.test.ts` starts real servers on `127.0.0.1` and checks that requests can't leave the documentation folder (`..`, encoded separators, symbolic links), that other methods and Host headers are refused, and how ports are chosen. The `box` tests use `src/test/fakeBox.ts`, a small Node script written to a temporary folder that records its arguments and answers from a JSON file, so they never need CommandBox. It relies on a shebang, so those suites are skipped on Windows.
+- `Lucee*.test.ts`: reading `server.json`, comparing Lucee versions and the Install, Update, Start and Stop Lucee Server commands. The command tests use `fakeBox.ts` too, pass a fake in place of the ForgeBox lookup, so they don't touch the network, and a fake terminal host that records the text sent to the terminal, with and without shell integration. `src/test/fakeUi.ts` records the messages both the DocBox and the Lucee commands show and answers their prompts.
 
 `src/test/helpers.ts` creates in-memory CFML documents. In the text you pass to `openCfml` or `showCfml`, `|` marks the cursor, and two `|` marks the start and end of a selection.
 
