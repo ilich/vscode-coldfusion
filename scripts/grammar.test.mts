@@ -269,3 +269,124 @@ describe("numeric struct keys in dot notation (#43)", () => {
         assert.ok(!hasScope(p, "string.quoted.double.cfml"));
     });
 });
+
+describe("DocBox comments", () => {
+    let t: Token[][];
+    const inComment = (tk: Token) => tk.scopes.some((s) => s.startsWith("comment"));
+    before(async () => {
+        t = await tokenize(
+            lines(
+                "<cfscript>",
+                "/**",
+                " * Loads a <b>user</b>.",
+                " *",
+                " * @param id The user's id",
+                " * @email Address to notify",
+                " * @email.deprecated true",
+                " * @return The user",
+                " * @throws UserNotFound",
+                " * @doc.type Struct<String,Array<User>>",
+                " * @author Jane",
+                " */",
+                "function load(id, email) {}",
+                "/** One-line description. */",
+                "x = 1;",
+                "/**/",
+                "y = 2;",
+                "</cfscript>",
+            ),
+        );
+    });
+
+    test("keeps HTML highlighting in descriptions", () => {
+        assert.ok(hasScope(token(t, 2, "b"), "entity.name.tag"));
+    });
+
+    test("colors @param, its punctuation and the argument name", () => {
+        assert.ok(hasScope(token(t, 4, "@"), "punctuation.definition.keyword.cfml"));
+        assert.ok(hasScope(token(t, 4, "param"), "keyword.other.documentation.cfml"));
+        assert.ok(hasScope(token(t, 4, "id"), "variable.parameter.cfml"));
+    });
+
+    test("an unknown @name is an argument name, and segments after a dot are keywords", () => {
+        assert.ok(hasScope(token(t, 5, "email"), "variable.parameter.cfml"));
+        assert.ok(hasScope(token(t, 6, "email"), "variable.parameter.cfml"));
+        assert.ok(hasScope(token(t, 6, "deprecated"), "keyword.other.documentation.cfml"));
+    });
+
+    test("colors known block tags", () => {
+        assert.ok(hasScope(token(t, 7, "return"), "keyword.other.documentation.cfml"));
+        assert.ok(hasScope(token(t, 10, "author"), "keyword.other.documentation.cfml"));
+    });
+
+    test("colors the exception type after @throws", () => {
+        assert.ok(hasScope(token(t, 8, "UserNotFound"), "entity.name.type.cfml"));
+    });
+
+    test("colors @doc.type and every type in a generic", () => {
+        assert.ok(hasScope(token(t, 9, "doc"), "keyword.other.documentation.cfml"));
+        assert.ok(hasScope(token(t, 9, "type"), "keyword.other.documentation.cfml"));
+        for (const name of ["Struct", "String", "Array", "User"]) {
+            assert.ok(hasScope(token(t, 9, name), "entity.name.type.cfml"), name);
+        }
+    });
+
+    test("the comment ends at */ and the function after it is code", () => {
+        assert.ok(!inComment(token(t, 12, "function")));
+    });
+
+    test("a one-line /** */ is a doc comment, and the code after it is not", () => {
+        assert.ok(hasScope(token(t, 13, "/**"), "comment.block.documentation.cfml"));
+        assert.ok(hasScope(token(t, 13, "One-line description."), "comment.block.documentation.cfml"));
+        assert.ok(!inComment(token(t, 14, "x")));
+    });
+
+    test("an empty /**/ is a plain block comment", () => {
+        const empty = t[15].find((tk) => tk.text.startsWith("/*"));
+        assert.ok(empty && hasScope(empty, "comment.block.cfml"), JSON.stringify(t[15]));
+        assert.ok(!t[15].some((tk) => hasScope(tk, "comment.block.documentation.cfml")));
+        assert.ok(!inComment(token(t, 16, "y")));
+    });
+});
+
+describe("DocBox comments: edge cases", () => {
+    let t: Token[][];
+    const inComment = (tk: Token) => tk.scopes.some((s) => s.startsWith("comment"));
+    before(async () => {
+        t = await tokenize(
+            lines(
+                "<cfscript>",
+                "/*****************",
+                " * Banner",
+                " *****************/",
+                "/** @return the sum */",
+                "/** @param x true if a<b then */",
+                "a = 3;",
+                "/**",
+                " * true if a<b",
+                " */",
+                "b = 4;",
+                "</cfscript>",
+            ),
+        );
+    });
+
+    test("a banner comment of asterisks is a plain block comment", () => {
+        assert.ok(!t[1].some((tk) => hasScope(tk, "comment.block.documentation.cfml")));
+        assert.ok(hasScope(token(t, 2, "* Banner"), "comment.block.cfml"));
+    });
+
+    test("colors a tag in a one-line /** @tag */ comment", () => {
+        assert.ok(hasScope(token(t, 4, "return"), "keyword.other.documentation.cfml"));
+    });
+
+    test("an unclosed < in a tag description doesn't swallow the end of the comment", () => {
+        assert.ok(!inComment(token(t, 6, "a")));
+        assert.ok(!t[6].some((tk) => tk.scopes.slice(2).some((s) => s.includes("html"))));
+    });
+
+    test("an unclosed < in a description line doesn't swallow the end of the comment", () => {
+        assert.ok(!inComment(token(t, 10, "b")));
+        assert.ok(!t[10].some((tk) => tk.scopes.slice(2).some((s) => s.includes("html"))));
+    });
+});

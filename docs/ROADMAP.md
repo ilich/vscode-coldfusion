@@ -180,7 +180,8 @@ Replace text matching with a real understanding of CFML code.
 
 ### Code generation
 
-- [ ] **Docblocks:** type `/**` above a component, function or property to generate a docblock with `@param` and `@return` filled from the signature. Configurable templates, extra tags, alignment and tab stops.
+- [x] **Docblocks:** type `/**` above a component, function or property to generate a docblock with `@param` and `@return` filled from the signature, and DocBox documentation generation through CommandBox.
+- [ ] **Docblock options:** configurable templates, extra tags and alignment.
 - [ ] **New file templates:** component, interface, `Application.cfc`, TestBox spec, REST resource, ORM entity, custom tag.
 - [ ] **Generate members:** constructor (`init`), accessors, properties from constructor arguments, `toString`-style serialisers, interface method stubs.
 - [ ] **Generate from usage:** a quick fix to create a missing function in the target component, or a missing component file at the referenced dot path.

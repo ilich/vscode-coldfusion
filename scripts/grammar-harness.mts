@@ -16,6 +16,8 @@ export interface Token {
 
 const ROOT = path.join(import.meta.dirname, "..");
 const CFML_SCOPE = "text.html.cfm";
+/** The DocBox injection grammar, which VS Code injects into the CFML grammar (`injectTo` in package.json). */
+const DOCBOX_SCOPE = "comment.documentation.docbox.cfml.injection";
 const REQUIRED_SCOPES = ["source.js", "source.sql"];
 
 interface GrammarContribution {
@@ -55,6 +57,7 @@ async function loadCfmlGrammar(): Promise<IGrammar> {
         }
     }
     grammars.set(CFML_SCOPE, path.join(ROOT, "syntaxes", "cfml.tmLanguage"));
+    grammars.set(DOCBOX_SCOPE, path.join(ROOT, "syntaxes", "docbox.tmLanguage.json"));
 
     const wasm = fs.readFileSync(path.join(ROOT, "node_modules", "vscode-oniguruma", "release", "onig.wasm"));
     await oniguruma.loadWASM(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength));
@@ -67,6 +70,7 @@ async function loadCfmlGrammar(): Promise<IGrammar> {
             const file = grammars.get(scopeName);
             return file ? textmate.parseRawGrammar(fs.readFileSync(file, "utf8"), file) : null;
         },
+        getInjections: (scopeName) => (scopeName === CFML_SCOPE ? [DOCBOX_SCOPE] : undefined),
     });
     const grammar = await registry.loadGrammar(CFML_SCOPE);
     if (!grammar) {

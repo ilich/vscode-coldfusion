@@ -2,7 +2,7 @@
     "name": "coldfusion",
     "displayName": "coldfusion",
     "description": "CFML Language Support for Visual Studio Code",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "publisher": "ilich8086",
     "homepage": "https://github.com/ilich/vscode-coldfusion",
     "icon": "icon.png",
@@ -38,8 +38,64 @@
                 "command": "cfml.toggleComment",
                 "category": "CFML",
                 "title": "Toggle Comment"
+            },
+            {
+                "command": "cfml.docbox.document",
+                "category": "CFML",
+                "title": "Add DocBox Documentation"
+            },
+            {
+                "command": "cfml.docbox.install",
+                "category": "CFML",
+                "title": "Install DocBox"
+            },
+            {
+                "command": "cfml.docbox.generate",
+                "category": "CFML",
+                "title": "Generate DocBox Documentation"
+            },
+            {
+                "command": "cfml.docbox.open",
+                "category": "CFML",
+                "title": "Open DocBox Documentation"
+            },
+            {
+                "command": "cfml.lucee.install",
+                "category": "CFML",
+                "title": "Install Lucee Server"
+            },
+            {
+                "command": "cfml.lucee.update",
+                "category": "CFML",
+                "title": "Update Lucee Server"
+            },
+            {
+                "command": "cfml.lucee.start",
+                "category": "CFML",
+                "title": "Start Lucee Server",
+                "icon": "$(play)"
+            },
+            {
+                "command": "cfml.lucee.stop",
+                "category": "CFML",
+                "title": "Stop Lucee Server",
+                "icon": "$(debug-stop)"
             }
         ],
+        "menus": {
+            "editor/title/run": [
+                {
+                    "command": "cfml.lucee.start",
+                    "group": "navigation@0",
+                    "when": "editorLangId == cfml"
+                },
+                {
+                    "command": "cfml.lucee.stop",
+                    "group": "navigation@1",
+                    "when": "editorLangId == cfml"
+                }
+            ]
+        },
         "keybindings": [
             {
                 "command": "cfml.toggleComment",
@@ -68,6 +124,13 @@
                 "language": "cfml",
                 "scopeName": "text.html.cfm",
                 "path": "./syntaxes/cfml.tmLanguage"
+            },
+            {
+                "scopeName": "comment.documentation.docbox.cfml.injection",
+                "path": "./syntaxes/docbox.tmLanguage.json",
+                "injectTo": [
+                    "text.html.cfm"
+                ]
             }
         ],
         "configuration": {
@@ -77,6 +140,66 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Enable CFML snippets"
+                },
+                "cfml.docbox.boxPath": {
+                    "type": "string",
+                    "default": "box",
+                    "scope": "machine-overridable",
+                    "markdownDescription": "The CommandBox executable that runs DocBox and sets up Lucee servers. Set a full path if `box` isn't on your `PATH`."
+                },
+                "cfml.docbox.source": {
+                    "type": "string",
+                    "default": ".",
+                    "scope": "resource",
+                    "markdownDescription": "The folder to document, relative to the workspace folder."
+                },
+                "cfml.docbox.mapping": {
+                    "type": "string",
+                    "default": "",
+                    "scope": "resource",
+                    "markdownDescription": "The base mapping (package name) for the source folder, for example `myapp`. Empty means the source folder's name."
+                },
+                "cfml.docbox.excludes": {
+                    "type": "string",
+                    "default": "(^|[/\\\\.])(tests?|testbox|coldbox|modules|node_modules)([/\\\\.]|$)",
+                    "scope": "resource",
+                    "markdownDescription": "A regular expression for files and folders DocBox skips. Empty documents everything. The default skips test folders and installed dependencies."
+                },
+                "cfml.docbox.outputDir": {
+                    "type": "string",
+                    "default": "docs",
+                    "scope": "resource",
+                    "markdownDescription": "Where the documentation is written, relative to the workspace folder. For XMI, `docbox.uml` is written inside it."
+                },
+                "cfml.docbox.format": {
+                    "type": "string",
+                    "default": "HTML",
+                    "enum": [
+                        "HTML",
+                        "JSON",
+                        "XMI"
+                    ],
+                    "enumDescriptions": [
+                        "HTML API documentation, browsable in a web browser.",
+                        "JSON API documentation, for other tools.",
+                        "An XMI file (docbox.uml) for UML tools."
+                    ],
+                    "scope": "resource",
+                    "markdownDescription": "The documentation format."
+                },
+                "cfml.docbox.serverPort": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "maximum": 65535,
+                    "scope": "resource",
+                    "markdownDescription": "The port of the local web server that **CFML: Open DocBox Documentation** uses to show HTML documentation (DocBox's pages don't work when opened as files). `0` picks a free port each time VS Code starts. The server only accepts connections from this computer."
+                },
+                "cfml.docbox.projectTitle": {
+                    "type": "string",
+                    "default": "",
+                    "scope": "resource",
+                    "markdownDescription": "The title shown in the documentation. Empty means the workspace folder's name."
                 }
             }
         }

@@ -11,6 +11,8 @@ Syntax highlighting, snippets and context-aware comments for CFML (ColdFusion Ma
 - **Syntax highlighting** for `.cfm`, `.cfml` and `.cfc` files: CFML tags, CFScript, and embedded HTML, CSS, JavaScript and SQL. It works with any color theme. `<script>` blocks are colored by VS Code's own JavaScript highlighting, and `<cfquery>` and SQL strings in CFScript (such as `queryExecute()`) by VS Code's SQL highlighting, so they look the same as in `.js` and `.sql` files. CFML tags and `#expressions#` inside them are still colored as CFML.
 - **Snippets for 840 CFML functions and 119 CFML tags,** generated from the [Lucee documentation](https://docs.lucee.org/). Each snippet shows the documentation: description, usage, parameters with their defaults, and a link to the full page on docs.lucee.org.
 - **Multi-tag snippets** for common structures, such as `cfif`/`cfelse`, `cfswitch`, `cftry`/`cfcatch` and the different kinds of `cfloop`.
+- **DocBox documentation.** DocBox comments (`/** … */` with `@param`, `@return` and the other tags) are highlighted. Typing `/**` above a function, component or property, or running **CFML: Add DocBox Documentation**, fills in the comment from the declaration. You can generate HTML, JSON or XMI documentation for your project with [DocBox](https://docbox.ortusbooks.com/), without leaving VS Code.
+- **Lucee server setup.** **CFML: Install Lucee Server** and **CFML: Update Lucee Server** set the Lucee version of the workspace folder's [CommandBox](https://commandbox.ortusbooks.com/) server, with the latest stable [Lucee](https://www.forgebox.io/view/lucee) version selected. **CFML: Start Lucee Server** and **CFML: Stop Lucee Server** run the server in a terminal, with its log in view.
 - **Context-aware comments.** One shortcut comments or uncomments the current line or the selection, in the right comment style for where the cursor is: `<!--- --->` in tag markup, `//` and `/* */` in CFScript and `<script>` blocks, and `--` and `/* */` in `<cfquery>`.
 
 ## Requirements
@@ -61,6 +63,55 @@ Multi-tag snippets:
 | `cfloop: looping over a query`, `cfloop: struct`, `cfloop: list`, `cfloop: file` | A loop over a query, struct, list or file |
 | `cfloop: array using item`, `cfloop: array using index` | A loop over an array |
 
+## DocBox documentation
+
+[DocBox](https://docbox.ortusbooks.com/) builds API documentation from the comments in your components. The extension highlights those comments, helps you write them, and runs DocBox for you.
+
+### Writing DocBox comments
+
+- **Type `/**`** on the line above a function, component, interface or property and pick the suggestion. It inserts a comment with a description, an `@param` line for each argument and `@return` for functions that return a value. Press `Tab` to move between the descriptions.
+- **Type `@`** inside a DocBox comment to see the tags (`@param`, `@return`, `@throws`, `@author` and others) and the function's argument names. After `@param`, only arguments that aren't documented yet are suggested.
+- **CFML: Add DocBox Documentation** documents the declaration at the cursor. In CFScript it adds a comment above it, or only the missing `@param` and `@return` lines to an existing one. In tag-based components it adds `hint=""` to `<cffunction>`, `<cfargument>`, `<cfcomponent>` and `<cfproperty>` tags that don't have one.
+
+### Generating documentation
+
+DocBox runs inside [CommandBox](https://commandbox.ortusbooks.com/), so install CommandBox first: see [Installing CommandBox](https://commandbox.ortusbooks.com/setup/installation). After installing CommandBox, restart VS Code so it finds the `box` command. Then run **CFML: Install DocBox**, or run `box install commandbox-docbox` in a terminal. You only need to do this once per computer.
+
+You don't have to remember these steps: if CommandBox isn't installed, the DocBox commands say so and link to its installation page, and if DocBox isn't installed, **CFML: Generate DocBox Documentation** offers to install it. If CommandBox is installed somewhere that isn't on your `PATH`, choose **Set Path** and enter the full path to `box` in the `cfml.docbox.boxPath` setting.
+
+| Command | What it does |
+| --- | --- |
+| **CFML: Generate DocBox Documentation** | Generates documentation for the workspace folder. By default, HTML in `docs/`. If DocBox isn't installed, it offers to install it. |
+| **CFML: Open DocBox Documentation** | Opens the generated HTML documentation in your browser, served by a small web server built into the extension (see below). |
+| **CFML: Install DocBox** | Installs DocBox in CommandBox (`box install commandbox-docbox`). |
+| **CFML: Add DocBox Documentation** | Adds a DocBox comment or missing hints to the declaration at the cursor (see above). |
+
+DocBox's HTML pages load each class with JavaScript, which browsers don't allow for pages opened as files. So the extension serves the documentation from a small web server of its own, at `http://127.0.0.1:<port>/`. It doesn't run in the background: it starts only when you open the documentation, with **CFML: Open DocBox Documentation** or the **Open Documentation** button after generating, and stops when you close VS Code. It serves only the documentation folder and accepts connections only from your computer. Regenerated documentation shows up when you reload the page. By default it uses any free port. To keep the same address, for example for a bookmark, set `cfml.docbox.serverPort`. If you'd rather use your own web server, serve the output folder with it, for example `npx serve docs`.
+
+DocBox's output appears in the **DocBox** output panel. If the output folder already has files that DocBox didn't create, such as your own Markdown files in `docs/`, the extension asks before generating into it.
+
+## Lucee server
+
+Two commands set the Lucee version of the workspace folder's [CommandBox](https://commandbox.ortusbooks.com/) server. Both show the stable [Lucee](https://www.forgebox.io/view/lucee) versions from ForgeBox, newest first, with the latest selected: press `Enter` to take it, or pick another one. Snapshots, alphas, betas and release candidates aren't listed. The version is saved in the folder's `server.json` (`app.cfengine`, for example `lucee@8.0.0+310`), so everyone who works on the project gets the same Lucee. Neither command starts the server: CommandBox downloads the version the next time the server starts.
+
+| Command | What it does |
+| --- | --- |
+| **CFML: Install Lucee Server** | Sets up Lucee for a folder that doesn't use it yet. If `server.json` sets another engine, such as Adobe ColdFusion, it asks before switching to Lucee. It never changes the version of a folder that already uses Lucee. |
+| **CFML: Update Lucee Server** | Changes the Lucee version of a folder that already uses Lucee. The current version is marked in the list, and you can also pick an older one. It first updates CommandBox's CFConfig module (`box install commandbox-cfconfig --system --force`): CFConfig loads the server's settings each time it starts, and an outdated CFConfig can't start newer Lucee versions. If CFConfig can't be updated, the Lucee version isn't changed. If the server is running, stop and start it to use the new version. |
+
+The Lucee version only changes when you run one of these commands: nothing in the extension updates it on its own. CommandBox installs each Lucee version in a folder of its own, so the old one is left as it was.
+
+The commands need CommandBox (see [Installing CommandBox](https://commandbox.ortusbooks.com/setup/installation)) and an internet connection to get the list of versions from ForgeBox. They use the same `box` as DocBox: the `cfml.docbox.boxPath` setting. Their output appears in the **Lucee** output panel.
+
+### Starting and stopping the server
+
+| Command | What it does |
+| --- | --- |
+| **CFML: Start Lucee Server** | Runs `box server start --console` for the workspace folder in a terminal named **Lucee: *folder***, where the server's log appears. The terminal is reused each time you start the server. If the server is already running there, the command shows the terminal instead of starting a second one. |
+| **CFML: Stop Lucee Server** | Stops the server: it presses `Ctrl+C` in the server's terminal. For a server started outside VS Code, or in the background, it runs `box server stop`. |
+
+In CFML files, both commands are also on the Run button in the editor title bar. You can also stop the server by pressing `Ctrl+C` in its terminal or by closing the terminal. The server uses the settings in the folder's `server.json`, such as the Lucee version and the port.
+
 ## Settings
 
 Open Settings with `Ctrl+,` on Windows/Linux or `Cmd+,` on macOS.
@@ -68,6 +119,14 @@ Open Settings with `Ctrl+,` on Windows/Linux or `Cmd+,` on macOS.
 | Setting | Default | Description |
 | --- | --- | --- |
 | `cfml.snippets.enabled` | `true` | Show the CFML function and tag snippets. After changing it, reload the window (**Developer: Reload Window**) for the change to take effect. |
+| `cfml.docbox.boxPath` | `box` | The CommandBox executable, for DocBox and the Lucee server commands. Set a full path if `box` isn't on your `PATH`. |
+| `cfml.docbox.source` | `.` | The folder to document, relative to the workspace folder. |
+| `cfml.docbox.mapping` | (empty) | The base mapping (package name) of the source folder, for example `myapp`. Empty means the source folder's name. |
+| `cfml.docbox.excludes` | test and dependency folders | A regular expression for files and folders DocBox skips. The default skips `test`, `tests`, `testbox`, `coldbox`, `modules` and `node_modules`. Empty documents everything. |
+| `cfml.docbox.outputDir` | `docs` | Where the documentation is written, relative to the workspace folder. |
+| `cfml.docbox.format` | `HTML` | `HTML`, `JSON`, or `XMI` (a `docbox.uml` file for UML tools). |
+| `cfml.docbox.serverPort` | `0` | The port of the built-in web server that shows HTML documentation. `0` picks a free port. |
+| `cfml.docbox.projectTitle` | (empty) | The title shown in the documentation. Empty means the workspace folder's name. |
 
 ## Coloring CFML tags
 

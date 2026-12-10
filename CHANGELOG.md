@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+- DocBox support. DocBox comments are highlighted, including `@param`, `@return`, `@throws` and the other tags.
+- Typing `/**` above a function, component or property suggests a DocBox comment filled in from the declaration. Typing `@` in a DocBox comment suggests tags and argument names.
+- **CFML: Add DocBox Documentation** adds a DocBox comment, or the missing `@param` and `@return` lines, to the declaration at the cursor. In tag-based components it adds missing `hint` attributes.
+- **CFML: Generate DocBox Documentation**, **CFML: Open DocBox Documentation** and **CFML: Install DocBox** run DocBox through CommandBox. The documentation is HTML in `docs/` by default; the `cfml.docbox.*` settings change the format, folders, mapping, excludes and title. If CommandBox or DocBox isn't installed, the commands say what to install and how. HTML documentation is shown through a small web server built into the extension, because DocBox's pages don't work when opened as files. It listens only on `127.0.0.1`; set its port with `cfml.docbox.serverPort`.
+- **CFML: Install Lucee Server** sets up Lucee for the workspace folder's CommandBox server in `server.json`, and **CFML: Update Lucee Server** changes its version. Both list the stable Lucee versions from ForgeBox with the latest selected. Update also updates CommandBox's CFConfig module first, because older CFConfig versions can't start Lucee 8. Neither starts the server, and the Lucee version never changes without one of these commands.
+- **CFML: Start Lucee Server** runs the workspace folder's CommandBox server in a terminal (`box server start --console`), where its log appears. **CFML: Stop Lucee Server** stops it. Both are on the Run button in the editor title bar of CFML files.
 ### Changed
 - CFML function and tag snippets are generated from the [Lucee documentation](https://docs.lucee.org/) instead of cfdocs: 840 functions and 119 tags. Each snippet's documentation links to its page on docs.lucee.org and lists parameter aliases. 56 functions that cfdocs didn't have, such as `argon2Hash` and `redisCommand`, are included.
 - Snippets for tags that need a body, such as `cflock`, `cftransaction` and `cfcatch`, insert the closing tag.
