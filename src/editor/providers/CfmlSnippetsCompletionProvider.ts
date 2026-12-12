@@ -3,6 +3,9 @@ import * as vscode from "vscode";
 import { CfmlSnippetsDataSource, ISnippet } from "../../data/CfmlSnippetsDataSource";
 import { CFSCRIPT_LANGUAGE_ID } from "../../languages";
 
+/** Identifiers for word-based suggestions: CFML variable and function names. Number-only words are not matched. */
+const WORD_PATTERN = /[A-Za-z_$][\w$]*/g;
+
 export class CfmlSnippetsCompletionProvider implements vscode.CompletionItemProvider {
     private dataSource = new CfmlSnippetsDataSource();
 
@@ -26,7 +29,48 @@ export class CfmlSnippetsCompletionProvider implements vscode.CompletionItemProv
             }
         }
 
+        // https://github.com/ilich/vscode-coldfusion/issues/46
+        // VS Code offers word-based suggestions only when no provider returns anything, and this provider always
+        // does. So add the words ourselves, following the user's `editor.wordBasedSuggestions` setting.
+        const labels = new Set(completions.map((item) => (item.label as string).toLowerCase()));
+        for (const word of this.documentWords(document, position)) {
+            if (!labels.has(word.toLowerCase())) {
+                completions.push(new vscode.CompletionItem(word, vscode.CompletionItemKind.Text));
+            }
+        }
+
         return completions;
+    }
+
+    private documentWords(document: vscode.TextDocument, position: vscode.Position): Set<string> {
+        const words = new Set<string>();
+        const mode = vscode.workspace
+            .getConfiguration("editor", { uri: document.uri, languageId: document.languageId })
+            .get<string | boolean>("wordBasedSuggestions", "matchingDocuments");
+        if (mode === "off" || mode === false) {
+            return words;
+        }
+
+        let documents: readonly vscode.TextDocument[] = [document];
+        if (mode === "allDocuments") {
+            documents = vscode.workspace.textDocuments;
+        } else if (mode === "matchingDocuments") {
+            documents = vscode.workspace.textDocuments.filter((d) => d.languageId === document.languageId);
+        }
+
+        for (const doc of documents) {
+            for (const match of doc.getText().matchAll(WORD_PATTERN)) {
+                words.add(match[0]);
+            }
+        }
+
+        // Like VS Code's own word suggestions, skip the word being typed.
+        const currentRange = document.getWordRangeAtPosition(position, new RegExp(WORD_PATTERN.source));
+        if (currentRange) {
+            words.delete(document.getText(currentRange));
+        }
+
+        return words;
     }
 
     private snippet2CompletionItem(

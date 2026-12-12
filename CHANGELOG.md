@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Removed
 - Snippets for the 322 functions and 51 tags that the Lucee docs don't cover, most of them Adobe ColdFusion only, such as `spreadsheetNew` and `cfgrid`. Their bare names, such as `cfgrid`, are no longer highlighted as tags inside CFScript.
 - Choice lists for parameter values, such as `${1|true,false|}`. The Lucee docs don't list allowed values.
+### Fixed
+- Word-based suggestions are no longer hidden while CFML snippets are enabled ([#46](https://github.com/ilich/vscode-coldfusion/issues/46)). They follow the `editor.wordBasedSuggestions` setting.
 
 ## v1.1.0 - 2026-11-30
 ### Removed
