@@ -15,7 +15,7 @@ function insertText(item: vscode.CompletionItem | undefined): string | undefined
 
 suite("CfmlSnippetsCompletionProvider", () => {
     test("returns function and tag snippets as Snippet items with documentation", async () => {
-        const items = await completionsAt("|");
+        const items = (await completionsAt("|")).filter((i) => i.kind === vscode.CompletionItemKind.Snippet);
         assert.ok(items.length > 0);
         for (const item of items) {
             assert.strictEqual(item.kind, vscode.CompletionItemKind.Snippet);
@@ -58,5 +58,59 @@ suite("CfmlSnippetsCompletionProvider", () => {
     test("the '<' check works at the start of a line", async () => {
         const items = await completionsAt("<cfse|");
         assert.ok(insertText(items.find((i) => i.label === "cfset"))?.startsWith("cfset "));
+    });
+
+    suite("word-based suggestions (issue #46)", () => {
+        const setting = () => vscode.workspace.getConfiguration("editor");
+
+        teardown(async () => {
+            await setting().update("wordBasedSuggestions", undefined, vscode.ConfigurationTarget.Global);
+        });
+
+        async function words(content: string, language?: string): Promise<string[]> {
+            return (await completionsAt(content, language))
+                .filter((i) => i.kind === vscode.CompletionItemKind.Text)
+                .map((i) => i.label as string);
+        }
+
+        test("suggests the document's words alongside the snippets", async () => {
+            const items = await completionsAt('<cfset customerName = "x">\n<cfoutput>#cust|#</cfoutput>');
+            const text = items.filter((i) => i.kind === vscode.CompletionItemKind.Text).map((i) => i.label);
+            assert.ok(text.includes("customerName"));
+            assert.ok(items.some((i) => i.label === "abs"));
+        });
+
+        test("skips the word being typed and number-only words", async () => {
+            const labels = await words("x = 12345 + uniqueWordTyped|");
+            assert.ok(!labels.includes("uniqueWordTyped"));
+            assert.ok(!labels.includes("12345"));
+        });
+
+        test("does not duplicate words that are already snippets", async () => {
+            const labels = await words("<cfoutput>#abs(1)#</cfoutput>\n|");
+            assert.ok(!labels.some((l) => l.toLowerCase() === "abs" || l.toLowerCase() === "cfoutput"));
+        });
+
+        test("currentDocument only uses the document being edited", async () => {
+            await setting().update("wordBasedSuggestions", "currentDocument", vscode.ConfigurationTarget.Global);
+            await openCfml("otherDocumentOnlyWord = 1");
+            const labels = await words("thisDocumentWord = 1\n|");
+            assert.ok(labels.includes("thisDocumentWord"));
+            assert.ok(!labels.includes("otherDocumentOnlyWord"));
+        });
+
+        test("matchingDocuments uses open documents of the same language", async () => {
+            await setting().update("wordBasedSuggestions", "matchingDocuments", vscode.ConfigurationTarget.Global);
+            await openCfml("sameLanguageWord = 1");
+            await openCfml("otherLanguageWord = 1", "plaintext");
+            const labels = await words("|");
+            assert.ok(labels.includes("sameLanguageWord"));
+            assert.ok(!labels.includes("otherLanguageWord"));
+        });
+
+        test("'off' turns word suggestions off", async () => {
+            await setting().update("wordBasedSuggestions", "off", vscode.ConfigurationTarget.Global);
+            assert.deepStrictEqual(await words("someWord = 1\n|"), []);
+        });
     });
 });

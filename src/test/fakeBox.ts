@@ -47,7 +47,8 @@ for (let i = 0; i < (reply.lines || 0); i++) process.stdout.write("line " + i + 
 const outputDir = (args.find((a) => a.startsWith("strategy-outputDir=")) || "=").split("=").slice(1).join("=");
 if (reply.requireOutputDir && !fs.existsSync(outputDir)) {
     process.stdout.write("Invalid configuration; output directory not found\\n");
-    process.exit(1);
+    process.exitCode = 1;
+    return;
 }
 if (reply.writeIndex) {
     const dir = outputDir;
@@ -61,7 +62,8 @@ const next = () => {
         process.stdout.write(Buffer.from(chunks.shift(), "hex"));
         setTimeout(next, 30);
     } else {
-        setTimeout(() => process.exit(reply.exit || 0), reply.sleep || 0);
+        // Not process.exit(): on Linux it drops stdout that a slow reader hasn't taken yet.
+        setTimeout(() => (process.exitCode = reply.exit || 0), reply.sleep || 0);
     }
 };
 next();
