@@ -76,6 +76,9 @@ class Scanner {
             } else if (text[this.i] === "#" && this.outputDepth > 0) {
                 if (text[this.i + 1] === "#") {
                     this.i += 2;
+                } else if (!this.markupExpressionCloses(this.i + 1)) {
+                    // An unpaired `#` (CSS `color:#fff`, or one being typed) is text, not the start of code.
+                    this.i++;
                 } else {
                     this.i++;
                     this.scanExpression("#");
@@ -158,6 +161,37 @@ class Scanner {
                 prevDot = false;
             }
         }
+    }
+
+    /**
+     * Whether a `#…#` in markup text that starts at `from` is closed by a `#` before any newline,
+     * `<` or the end of the text (quoted strings inside are skipped). Well-formed output such as
+     * `#dateFormat(now())#` closes on its own line without a tag in between; an unpaired `#` in HTML,
+     * CSS or SQL text, or one still being typed, doesn't, so the text after it stays markup.
+     */
+    private markupExpressionCloses(from: number): boolean {
+        const text = this.text;
+        let j = from;
+        while (j < text.length) {
+            const ch = text[j];
+            if (ch === "#") {
+                return true;
+            }
+            if (ch === "\n" || ch === "\r" || ch === "<") {
+                return false;
+            }
+            if (ch === '"' || ch === "'") {
+                j++;
+                while (j < text.length && !(text[j] === ch && text[j + 1] !== ch)) {
+                    if (text[j] === "\n" || text[j] === "\r") {
+                        return false;
+                    }
+                    j += text[j] === ch ? 2 : 1;
+                }
+            }
+            j++;
+        }
+        return false;
     }
 
     private finish(symbol: DocSymbol | undefined): void {
