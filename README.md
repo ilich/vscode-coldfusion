@@ -11,6 +11,7 @@ Syntax highlighting, snippets and context-aware comments for CFML (ColdFusion Ma
 - **Syntax highlighting** for `.cfm`, `.cfml` and `.cfc` files, and for `.cfs` script-only templates (Lucee 6 and later): CFML tags, CFScript, and embedded HTML, CSS, JavaScript and SQL. It works with any color theme. `<script>` blocks are colored by VS Code's own JavaScript highlighting, and `<cfquery>` and SQL strings in CFScript (such as `queryExecute()`) by VS Code's SQL highlighting, so they look the same as in `.js` and `.sql` files. CFML tags and `#expressions#` inside them are still colored as CFML.
 - **Snippets for 840 CFML functions and 119 CFML tags,** generated from the [Lucee documentation](https://docs.lucee.org/). Each snippet shows the documentation: description, usage, parameters with their defaults, and a link to the full page on docs.lucee.org.
 - **Multi-tag snippets** for common structures, such as `cfif`/`cfelse`, `cfswitch`, `cftry`/`cfcatch` and the different kinds of `cfloop`.
+- **Documentation on hover.** Hover a Lucee function, member function, tag or tag attribute to see its syntax, description, parameters and a link to its page on docs.lucee.org. It warns when your project's Lucee is older than the version that added it. It works offline.
 - **DocBox documentation.** DocBox comments (`/** … */` with `@param`, `@return` and the other tags) are highlighted. Typing `/**` above a function, component or property, or running **CFML: Add DocBox Documentation**, fills in the comment from the declaration. You can generate HTML, JSON or XMI documentation for your project with [DocBox](https://docbox.ortusbooks.com/), without leaving VS Code.
 - **Lucee server setup.** **CFML: Install Lucee Server** and **CFML: Update Lucee Server** set the Lucee version of the workspace folder's [CommandBox](https://commandbox.ortusbooks.com/) server, with the latest stable [Lucee](https://www.forgebox.io/view/lucee) version selected. **CFML: Start Lucee Server** and **CFML: Stop Lucee Server** run the server in a terminal, with its log in view.
 - **Context-aware comments.** One shortcut comments or uncomments the current line or the selection, in the right comment style for where the cursor is: `<!--- --->` in tag markup, `//` and `/* */` in CFScript and `<script>` blocks, and `--` and `/* */` in `<cfquery>`.
@@ -62,6 +63,16 @@ Multi-tag snippets:
 | `cfloop: looping over a date or time range` | A loop with a `CreateTimeSpan` step |
 | `cfloop: looping over a query`, `cfloop: struct`, `cfloop: list`, `cfloop: file` | A loop over a query, struct, list or file |
 | `cfloop: array using item`, `cfloop: array using index` | A loop over an array |
+
+## Documentation on hover
+
+Hover a built-in Lucee function, such as `arrayAppend`, a tag, such as `cfquery`, or a tag attribute, such as `datasource`, to see its documentation: the syntax, a description, the parameters with their types and defaults, the return type, and a link to its page on docs.lucee.org. It works in tags, CFScript, `<cfoutput>` expressions and `#expressions#`.
+
+- **Member functions.** Hover a member function call, such as `items.append(...)`. Lucee has several member functions with the same name for different types (arrays, lists, structs and so on), and the hover can't tell which type `items` is, so it lists every built-in function with that member name.
+- **Lucee version.** The hover warns when the function, tag, attribute or parameter needs a newer Lucee than your project uses, for example `Needs Lucee 6.1. This project uses Lucee 6.0.1.2 (server.json).` Individual parameters that were added later are marked "needs Lucee ...". The project's version is read from `app.cfengine` in the workspace folder's `server.json`, for example `lucee@6.0.1.2`. Without a `server.json`, with plain `lucee` or a version the extension can't read, or with another engine, the latest Lucee is assumed and nothing is flagged.
+- **Open the full page.** **CFML: Open Lucee Documentation** in the editor's context menu (right-click) opens the page on docs.lucee.org for the function, tag or attribute at the cursor. If several member functions match, or there is nothing at the cursor, it shows a list to pick from. It has no key binding.
+
+The documentation is bundled with the extension, so hover works offline and with `cfml.snippets.enabled` turned off. Other CFML engines' functions, such as Adobe ColdFusion's, aren't covered.
 
 ## DocBox documentation
 
