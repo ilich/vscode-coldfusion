@@ -29,7 +29,10 @@ export function findDocs(docs: LuceeDocs, text: string, offset: number, scriptOn
         }
         case "member": {
             const entries = docs.members(symbol.name);
-            return entries.length > 0 ? { symbol, entries } : undefined;
+            if (entries.length === 0 || definedFunctions(text).has(symbol.name.toLowerCase())) {
+                return undefined;
+            }
+            return { symbol, entries };
         }
         case "tag": {
             const entry = docs.tag(symbol.name);
@@ -46,9 +49,15 @@ export function findDocs(docs: LuceeDocs, text: string, offset: number, scriptOn
     }
 }
 
-/** document.languageId === "cfscript" or the text has no "<cf" (case-insensitive), as ScriptContext decides. */
+/**
+ * Script-only: a .cfs file (language cfscript), or a .cfc with no "<cf" (case-insensitive). Every other CFML
+ * document, such as a .cfm page, is markup, so plain HTML and JavaScript are not read as CFScript.
+ */
 export function isScriptOnly(document: vscode.TextDocument): boolean {
-    return document.languageId === "cfscript" || !/<cf/i.test(document.getText());
+    if (document.languageId === "cfscript") {
+        return true;
+    }
+    return document.fileName.toLowerCase().endsWith(".cfc") && !/<cf/i.test(document.getText());
 }
 
 export class LuceeDocsHoverProvider implements vscode.HoverProvider {

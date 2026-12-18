@@ -6,8 +6,14 @@ function needsNewer(target: string | undefined, since: string | undefined): sinc
     return target !== undefined && since !== undefined && isOlder(target, since);
 }
 
+/** The three-part form of since, unless that would not be newer than the target (then the full version). */
+function neededVersion(since: string, target: string | undefined): string {
+    const short = displayVersion(since);
+    return target !== undefined && !isOlder(target, short) ? since : short;
+}
+
 function warning(since: string, target: string): string {
-    return `Needs Lucee ${displayVersion(since)}. This project uses Lucee ${target} (server.json).`;
+    return `Needs Lucee ${neededVersion(since, target)}. This project uses Lucee ${target} (server.json).`;
 }
 
 function paramLine(param: DocParam, target: string | undefined): string {
@@ -24,7 +30,7 @@ function paramLine(param: DocParam, target: string | undefined): string {
         line += ` - ${param.description}`;
     }
     if (needsNewer(target, param.since)) {
-        line += ` _(needs Lucee ${displayVersion(param.since)})_`;
+        line += ` _(needs Lucee ${neededVersion(param.since, target)})_`;
     }
     return line;
 }

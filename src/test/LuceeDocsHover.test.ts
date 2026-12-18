@@ -1,4 +1,7 @@
 import * as assert from "assert";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import * as vscode from "vscode";
 import type { DocEntry, DocsFile } from "../docs/docsFile";
 import { LuceeDocs } from "../docs/LuceeDocs";
@@ -53,6 +56,24 @@ async function hoverText(
     }
 
     return hover.contents.map((c) => (typeof c === "string" ? c : c.value)).join("\n");
+}
+
+async function hoverTextInFile(docs: LuceeDocs, fileName: string, content: string): Promise<string | undefined> {
+    const offset = content.indexOf("|");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfml-hover-"));
+    const file = path.join(dir, fileName);
+    fs.writeFileSync(file, content.replace("|", ""));
+    try {
+        const document = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+        const provider = new LuceeDocsHoverProvider(
+            async () => docs,
+            () => undefined,
+        );
+        const hover = await provider.provideHover(document, document.positionAt(offset));
+        return hover?.contents.map((c) => (typeof c === "string" ? c : c.value)).join("\n");
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
 }
 
 suite("Lucee docs hover", () => {
@@ -131,5 +152,52 @@ suite("Lucee docs hover", () => {
         const value = (hover.contents[0] as vscode.MarkdownString).value;
         assert.ok(value.includes("len(x)"));
         assert.ok(!value.includes("Needs Lucee"));
+    });
+
+    test("a .cfm page without CFML tags is markup: no hover in HTML or JavaScript", async () => {
+        const docs = docsOf({
+            functions: [entry("trim", { member: { name: "trim", type: "string" } }), entry("left")],
+        });
+        assert.strictEqual(await hoverText(docs, "<script>name.tr|im()</script>"), undefined);
+        assert.strictEqual(await hoverText(docs, "<p>Turn le|ft (or right)</p>"), undefined);
+        assert.strictEqual(await hoverTextInFile(docs, "page.cfm", "<p>Turn le|ft (or right)</p>"), undefined);
+    });
+
+    test("a script .cfc without tags still hovers; a .cfs (cfscript) too", async () => {
+        const docs = docsOf({ functions: [entry("len")] });
+        const cfc = await hoverTextInFile(docs, "Thing.cfc", "component { function f() { return le|n(x); } }");
+        assert.ok(cfc?.includes("len(x)"), cfc);
+
+        const { document, position } = await openCfml("x = le|n(y);", "cfscript");
+        const provider = new LuceeDocsHoverProvider(
+            async () => docs,
+            () => undefined,
+        );
+        assert.ok(await provider.provideHover(document, position));
+    });
+
+    test("member hover is dropped when the document defines a function of that name", async () => {
+        const text = await hoverText(baseDocs, "<cfscript>function append() {} items.app|end(x);</cfscript>");
+        assert.strictEqual(text, undefined);
+    });
+
+    test("the full version is shown when its three-part form would not be newer than the target", async () => {
+        const docs = docsOf({
+            functions: [
+                entry("len", {
+                    since: "6.2.1.15",
+                    params: [{ name: "p", type: "string", required: false, since: "6.2.1.15" }],
+                }),
+            ],
+        });
+        const text = await hoverText(docs, "<cfscript>le|n(y);</cfscript>", "6.2.1.10");
+        assert.ok(text?.startsWith("Needs Lucee 6.2.1.15. This project uses Lucee 6.2.1.10 (server.json)."), text);
+        assert.ok(text?.includes("_(needs Lucee 6.2.1.15)_"), text);
+    });
+
+    test("an attribute alias resolves to its parameter", async () => {
+        const text = await hoverText(baseDocs, `<cfquery d|s="x">`);
+        assert.ok(text?.includes("`datasource`"), text);
+        assert.ok(text?.includes("alias `ds`"), text);
     });
 });
