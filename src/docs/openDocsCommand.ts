@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import type { DocBoxUi } from "../docbox/DocBoxCommands";
 import type { DocEntry } from "./docsFile";
 import type { LuceeDocs } from "./LuceeDocs";
+import { CFML_LANGUAGES } from "../languages";
 import { findDocs, isScriptOnly } from "./LuceeDocsHoverProvider";
 
 export type DocsUi = Pick<DocBoxUi, "pick" | "openExternal">;
@@ -22,12 +23,13 @@ export async function openLuceeDocs(
         return;
     }
 
-    const match = editor
+    const cfmlEditor = editor && CFML_LANGUAGES.includes(editor.document.languageId) ? editor : undefined;
+    const match = cfmlEditor
         ? findDocs(
               docs,
-              editor.document.getText(),
-              editor.document.offsetAt(editor.selection.active),
-              isScriptOnly(editor.document),
+              cfmlEditor.document.getText(),
+              cfmlEditor.document.offsetAt(cfmlEditor.selection.active),
+              isScriptOnly(cfmlEditor.document),
           )
         : undefined;
 

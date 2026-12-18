@@ -65,6 +65,13 @@ suite("Open Lucee documentation command", () => {
         assert.strictEqual(ui.opened.length, 1);
     });
 
+    test("an editor in another language is treated as no editor", async () => {
+        const ui = new FakeUi();
+        await openLuceeDocs(await showCfml("<cfset arrayL|en(x)>", "plaintext"), docs, ui);
+        assert.strictEqual(ui.offered[0].length, docs.all().length);
+        assert.deepStrictEqual(ui.opened.length, 1);
+    });
+
     test("no editor: picks from all docs", async () => {
         const ui = new FakeUi();
         await openLuceeDocs(undefined, docs, ui);

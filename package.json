@@ -89,6 +89,12 @@
             }
         ],
         "menus": {
+            "commandPalette": [
+                {
+                    "command": "cfml.docs.open",
+                    "when": "editorLangId == cfml || editorLangId == cfscript"
+                }
+            ],
             "editor/context": [
                 {
                     "command": "cfml.docs.open",
