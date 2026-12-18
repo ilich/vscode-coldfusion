@@ -157,10 +157,11 @@ Two details keep the comment-command tests reliable. Keep both if you change the
 
 ## Syncing with the Lucee docs
 
-Two things are generated from the Lucee docs' tag and function reference, which Lucee publishes in the cfdocs JSON format as [lucee-docs-json.zip](https://docs.lucee.org/lucee-docs-json.zip) (one `<name>.json` file per tag or function):
+Three things are generated from the Lucee docs' tag and function reference, which Lucee publishes in the cfdocs JSON format as [lucee-docs-json.zip](https://docs.lucee.org/lucee-docs-json.zip) (one `<name>.json` file per tag or function):
 
 - **Snippets:** `resources/snippets/functions.json` and `resources/snippets/tags.json`.
 - **Grammar tag names:** the list of CFML tag names in `syntaxes/cfml.tmLanguage`. It's a single rule, `(cfabort|cfajaximport|…)[$\w]*` with scope `entity.name.tag.cfml`, which colors tag names used in script context. The rest of the grammar is maintained by hand.
+- **Docs file:** `resources/docs/lucee.json`, the structured reference (syntax, description, parameters, return type, member function, minimum Lucee version and link) that hover and the docs command read. Its shape is `DocsFile` in `src/docs/docsFile.ts`. Entries without a docs.lucee.org link are skipped.
 
 The docs aren't committed. To sync after the Lucee docs change:
 
@@ -186,6 +187,7 @@ The docs aren't committed. To sync after the Lucee docs change:
     Wrote resources/snippets/functions.json (840 snippets)
     Wrote resources/snippets/tags.json (119 snippets)
     syntaxes/cfml.tmLanguage tag names are up to date
+    Wrote resources/docs/lucee.json (840 functions, 123 tags)
     ```
 
     The snippet files are pretty-printed, with entries in file-name order, so `git diff` shows exactly what changed upstream. The grammar is rewritten only when its tag list changed, and only that one line changes. If the grammar no longer contains exactly one such rule, the sync stops with an error rather than guessing.
@@ -194,7 +196,7 @@ The docs aren't committed. To sync after the Lucee docs change:
 4. Commit the generated files, naming the date and SHA-1 of the docs from the sync output:
 
     ```sh
-    git add resources/snippets syntaxes/cfml.tmLanguage
+    git add resources/snippets resources/docs syntaxes/cfml.tmLanguage
     git commit -m "chore(snippets): sync with lucee docs of 2026-12-08 (fab5c15a)"
     ```
 
@@ -203,9 +205,10 @@ Options, for `pnpm run sync:lucee-docs` and the `snippets` / `grammar` shortcuts
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--docs <dir>` | `vendor/lucee-docs` | The directory of extracted Lucee docs to read. |
-| `--only snippets\|grammar` | both | Sync only one target. `pnpm run snippets` and `pnpm run grammar` are shortcuts for this. |
+| `--only snippets\|grammar\|docs` | all three | Sync only one target. `pnpm run snippets` and `pnpm run grammar` are shortcuts for this. |
 | `--out <dir>` | `resources/snippets` | Where to write the snippet files. |
 | `--grammar <file>` | `syntaxes/cfml.tmLanguage` | The grammar to update. |
+| `--docs-out <file>` | `resources/docs/lucee.json` | Where to write the docs file. |
 | `--tags` | | Print the tag-name list and write nothing. |
 
 How Lucee docs entries become snippets (`scripts/lucee-docs.mts`):

@@ -2,15 +2,17 @@
 // into vendor/lucee-docs/:
 //   - resources/snippets/functions.json and tags.json (function and tag snippets)
 //   - the tag-name list in syntaxes/cfml.tmLanguage (tag-name highlighting)
+//   - resources/docs/lucee.json (the structured reference for hover and the docs command)
 //
-// Usage: node scripts/sync-lucee-docs.mts [--docs <dir>] [--only snippets|grammar]
-//                                         [--out <dir>] [--grammar <file>] [--tags]
+// Usage: node scripts/sync-lucee-docs.mts [--docs <dir>] [--only snippets|grammar|docs]
+//                                         [--out <dir>] [--grammar <file>] [--docs-out <file>] [--tags]
 // See CONTRIBUTING.md ("Syncing with the Lucee docs").
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { DEFAULT_DOCS_DIR, describeSource, readDocsSource } from "./download-lucee-docs.mts";
 import {
+    buildDocsFile,
     buildSnippets,
     diffTagPatterns,
     grammarTags,
@@ -20,7 +22,7 @@ import {
 } from "./lucee-docs.mts";
 
 const ROOT = path.join(import.meta.dirname, "..");
-const TARGETS = ["snippets", "grammar"] as const;
+const TARGETS = ["snippets", "grammar", "docs"] as const;
 type Target = (typeof TARGETS)[number];
 
 export interface RunResult {
@@ -40,6 +42,7 @@ export function run(argv: string[]): RunResult {
             only: { type: "string" },
             out: { type: "string", default: path.join(ROOT, "resources", "snippets") },
             grammar: { type: "string", default: path.join(ROOT, "syntaxes", "cfml.tmLanguage") },
+            "docs-out": { type: "string", default: path.join(ROOT, "resources", "docs", "lucee.json") },
             tags: { type: "boolean", default: false },
         },
         strict: true,
@@ -91,6 +94,15 @@ export function run(argv: string[]): RunResult {
                       `${removed.length} removed${removed.length ? ` (${removed.join(", ")})` : ""}`;
             lines.push(`Updated tag names in ${show(values.grammar)}: ${change}`);
         }
+    }
+
+    if (targets.includes("docs")) {
+        const file = values["docs-out"];
+        const docsFile = buildDocsFile(docs, source && describeSource(source));
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(docsFile, null, 4) + "\n", "utf8");
+        written.push(file);
+        lines.push(`Wrote ${show(file)} (${docsFile.functions.length} functions, ${docsFile.tags.length} tags)`);
     }
 
     return { written, output: lines.join("\n") };
