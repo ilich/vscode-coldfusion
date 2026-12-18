@@ -61,6 +61,11 @@
                 "title": "Open DocBox Documentation"
             },
             {
+                "command": "cfml.docs.open",
+                "category": "CFML",
+                "title": "Open Lucee Documentation"
+            },
+            {
                 "command": "cfml.lucee.install",
                 "category": "CFML",
                 "title": "Install Lucee Server"
@@ -84,6 +89,13 @@
             }
         ],
         "menus": {
+            "editor/context": [
+                {
+                    "command": "cfml.docs.open",
+                    "group": "navigation",
+                    "when": "editorLangId == cfml || editorLangId == cfscript"
+                }
+            ],
             "editor/title/run": [
                 {
                     "command": "cfml.lucee.start",

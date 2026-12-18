@@ -13,6 +13,7 @@ import { windowUi } from "./docbox/DocBoxCommands";
 import { fetchLuceeVersions } from "./lucee/serverJson";
 import { CFML_LANGUAGES } from "./languages";
 import { LuceeDocs } from "./docs/LuceeDocs";
+import { openLuceeDocs } from "./docs/openDocsCommand";
 import { LuceeDocsHoverProvider, TargetVersions } from "./docs/LuceeDocsHoverProvider";
 
 function isEnabled(paramName: string, defaultValue: boolean = true): boolean {
@@ -88,6 +89,9 @@ function activateDocs(context: vscode.ExtensionContext) {
     const watcher = vscode.workspace.createFileSystemWatcher("**/server.json");
     context.subscriptions.push(
         watcher,
+        vscode.commands.registerCommand("cfml.docs.open", async () =>
+            openLuceeDocs(vscode.window.activeTextEditor, await docs(), windowUi),
+        ),
         watcher.onDidChange(() => targets.clear()),
         watcher.onDidCreate(() => targets.clear()),
         watcher.onDidDelete(() => targets.clear()),
