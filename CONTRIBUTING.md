@@ -55,7 +55,7 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 | `pnpm run check` | Compile + scripts type-check + lint + format check. **Run it before committing.** |
 | `pnpm run package` | Builds `coldfusion-<version>.vsix`. |
 | `pnpm run download:lucee-docs` | Downloads the Lucee docs into `vendor/lucee-docs/` (see [Syncing with the Lucee docs](#syncing-with-the-lucee-docs)). |
-| `pnpm run sync:lucee-docs` | Syncs both the snippets and the grammar's tag names with the downloaded Lucee docs. |
+| `pnpm run sync:lucee-docs` | Syncs the snippets, the grammar's tag names and the docs file (`resources/docs/lucee.json`) with the downloaded Lucee docs. |
 | `pnpm run snippets` | Syncs only the snippet files. |
 | `pnpm run grammar` | Syncs only the tag names in the grammar. |
 
@@ -65,7 +65,7 @@ oxfmt doesn't format `resources/`, `syntaxes/` or Markdown files. Those are gene
 
 ```
 src/
-  cfmlMain.ts                 Extension entry point: registers commands and the completion provider
+  cfmlMain.ts                 Extension entry point: registers commands, the completion provider, the hover provider and the docs command
   languages.ts                The language IDs: cfml (.cfm, .cfml, .cfc) and cfscript (.cfs)
   parser/ScriptContext.ts     Decides whether a position is in <cfscript>, <script>, <cfquery> or markup
   editor/commands/            The context-aware "CFML: Toggle Comment" command
@@ -78,17 +78,27 @@ src/
                               Lucee versions from ForgeBox and run `box server set` (Update also
                               reinstalls commandbox-cfconfig first); Start and Stop run
                               `box server start --console` in a per-folder terminal (LuceeTerminals.ts)
+  docs/                       Lucee documentation on hover and the Open Lucee Documentation command
+    cfmlSymbols.ts            Scanner that finds the function, tag or attribute at an offset, and the functions a document defines
+    docsFile.ts               Types of resources/docs/lucee.json (DocsFile, DocEntry, DocParam)
+    LuceeDocs.ts              Loads the docs file and indexes functions, tags and member functions by name
+    luceeVersion.ts           Reads the Lucee version from server.json and compares Lucee versions
+    hoverMarkdown.ts          Builds the hover text, with the "Needs Lucee ..." warnings
+    LuceeDocsHoverProvider.ts The hover provider: finds the docs for a position and caches the target version per folder
+    openDocsCommand.ts        The Open Lucee Documentation command
   test/                       Extension tests (run inside VS Code)
 scripts/
   download-lucee-docs.mts     Downloads and extracts the Lucee docs: pnpm run download:lucee-docs
   zip.mts                     Minimal zip reader used by the download
-  lucee-docs.mts              Turns Lucee docs data into snippets and grammar tag names (pure functions)
+  lucee-docs.mts              Turns Lucee docs data into snippets, grammar tag names and the docs file (pure functions)
   sync-lucee-docs.mts         Command-line entry point: pnpm run sync:lucee-docs / snippets / grammar
   download-lucee-docs.test.mts  Unit tests for the download and the zip reader
   lucee-docs.test.mts         Unit tests for lucee-docs.mts and sync-lucee-docs.mts
+  sync-lucee-docs.test.mts    Unit tests for the docs file target of the sync
   grammar-harness.mts         Tokenizes CFML with the real grammar, for the grammar tests
   grammar.test.mts            Grammar tests: checks the scopes of tokens in small CFML samples
 resources/snippets/           Generated function and tag snippets shipped with the extension
+resources/docs/lucee.json     Generated Lucee reference that hover and the docs command read
 resources/test/               Test fixtures
 syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle). Any color theme works with it.
 syntaxes/cfscript.tmLanguage.json  Grammar for .cfs script-only templates: reuses the CFScript rules of cfml.tmLanguage
@@ -115,6 +125,16 @@ The grammar doesn't carry its own JavaScript or SQL grammar. `<script>` blocks i
 
 The built-in commands act on the editor that has **keyboard focus**, while `ScriptContext` reads `window.activeTextEditor`. These are the same editor when you use the keyboard shortcut. They can differ if focus is elsewhere, for example in the Chat input.
 
+### How hover finds the symbol
+
+`resolveSymbol` in `src/docs/cfmlSymbols.ts` scans the document text from the start until it reaches the word at the position, and returns the function, member function, tag or attribute under it. It's a small state machine, not a parser:
+
+1. The scanner is in one of four states: tag markup, a CF tag (between `<cf…` and `>`), CFScript (`<cfscript>` and the whole text of script-only documents; a plain `<script>` block is markup, so JavaScript is not read as CFScript), or a CFML comment (`<!--- --->`). CFML comments nest, and everything inside one is skipped.
+2. A function hover fires in CFScript, in the expressions of `cfset`, `cfif`, `cfelseif` and `cfreturn`, and in `#…#` inside `cfoutput` and `cfquery` bodies, attribute values and strings. In markup, a `#` counts only if its closing `#` is on the same line before the next `<`. That way `color: #fff;` in CSS or an unpaired `#` in text doesn't start an expression.
+3. Tags also work in script form: `query name="q" { }`, `throw "msg";` and `http url="x";` resolve to `cfquery`, `cfthrow` and `cfhttp`, and their attributes resolve like tag attributes. Script keywords (`if`, `return`, `var` and so on) never resolve as tags.
+4. `findDocs` in `LuceeDocsHoverProvider.ts` then looks the symbol up in the docs and drops it when the name is unknown to the docs, or when the document defines a function with that name (`definedFunctions`), because the document's own function wins over a built-in. Member functions match by name only, since the type of the variable is unknown, so the hover lists every built-in with that member name.
+5. A document is script-only when its language is `cfscript` (a `.cfs` file), or when it is a `.cfc` with no `<cf`. Every other CFML document, such as a `.cfm` page, is markup, so HTML and JavaScript are not read as CFScript.
+
 ## Running and debugging
 
 Open the folder in VS Code and press **F5** (**Launch Extension**). It starts `pnpm run watch` and opens an Extension Development Host window with the extension loaded.
@@ -138,6 +158,11 @@ There are two kinds of tests.
 
 - `ScriptContext.test.ts`: the `ScriptContext Tests` suite opens `resources/test/ScriptContext/*.cfc` and checks hard-coded line and column positions, so update those positions if you edit the fixtures. The other suite uses in-memory documents.
 - `CfmlSnippetsDataSource.test.ts` and `CfmlSnippetsCompletionProvider.test.ts`: snippet loading and completion items, including the leading `<` handling from issue #32.
+- `CfmlSymbols.test.ts`: the scanner, with a `|` cursor in samples of markup, tags, CFScript, script-form tags, comments, `#…#` expressions and unfinished text.
+- `LuceeDocs.test.ts`: loading `resources/docs/lucee.json` and the lookups by function, tag and member name.
+- `LuceeVersion.test.ts`: parsing and comparing Lucee versions and reading the version from `server.json`.
+- `LuceeDocsHover.test.ts`: the hover text, the version warnings, the dropped names, and which documents count as script.
+- `OpenDocsCommand.test.ts`: the Open Lucee Documentation command, with a fake UI for the quick pick and the browser.
 - `Languages.test.ts`: the language VS Code picks for each file extension Lucee runs.
 - `CommentCommands.test.ts`: runs the real `cfml.toggleComment` command on in-memory documents, with and without a selection.
 
