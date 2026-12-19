@@ -33,12 +33,31 @@ function activateCommentsSupport(context: vscode.ExtensionContext) {
     context.subscriptions.push(vscode.commands.registerCommand("cfml.toggleComment", toggleComment.execute));
 }
 
-function activateSnippets(context: vscode.ExtensionContext) {
+/** The Lucee docs, loaded once on first use, and the target Lucee version per workspace folder (server.json). */
+interface LuceeData {
+    docs: () => Promise<LuceeDocs | undefined>;
+    targets: TargetVersions;
+}
+
+function activateLuceeData(context: vscode.ExtensionContext): LuceeData {
+    let loaded: Promise<LuceeDocs | undefined> | undefined;
+    const targets = new TargetVersions();
+    const watcher = vscode.workspace.createFileSystemWatcher("**/server.json");
+    context.subscriptions.push(
+        watcher,
+        watcher.onDidChange(() => targets.clear()),
+        watcher.onDidCreate(() => targets.clear()),
+        watcher.onDidDelete(() => targets.clear()),
+    );
+    return { docs: () => (loaded ??= LuceeDocs.load()), targets };
+}
+
+function activateSnippets(context: vscode.ExtensionContext, { docs, targets }: LuceeData) {
     if (!isEnabled("snippets.enabled")) {
         return;
     }
 
-    const snippetsProvider = new CfmlSnippetsCompletionProvider();
+    const snippetsProvider = new CfmlSnippetsCompletionProvider(docs, (document) => targets.get(document));
     const provider = vscode.languages.registerCompletionItemProvider(CFML_LANGUAGES, snippetsProvider);
     context.subscriptions.push(provider);
 }
@@ -82,19 +101,11 @@ function activateLucee(context: vscode.ExtensionContext) {
     );
 }
 
-function activateDocs(context: vscode.ExtensionContext) {
-    let loaded: Promise<LuceeDocs | undefined> | undefined;
-    const docs = () => (loaded ??= LuceeDocs.load());
-    const targets = new TargetVersions();
-    const watcher = vscode.workspace.createFileSystemWatcher("**/server.json");
+function activateDocs(context: vscode.ExtensionContext, { docs, targets }: LuceeData) {
     context.subscriptions.push(
-        watcher,
         vscode.commands.registerCommand("cfml.docs.open", async () =>
             openLuceeDocs(vscode.window.activeTextEditor, await docs(), windowUi),
         ),
-        watcher.onDidChange(() => targets.clear()),
-        watcher.onDidCreate(() => targets.clear()),
-        watcher.onDidDelete(() => targets.clear()),
         vscode.languages.registerHoverProvider(
             CFML_LANGUAGES,
             new LuceeDocsHoverProvider(
@@ -107,11 +118,12 @@ function activateDocs(context: vscode.ExtensionContext) {
 }
 
 export function activate(context: vscode.ExtensionContext) {
+    const lucee = activateLuceeData(context);
     activateCommentsSupport(context);
-    activateSnippets(context);
+    activateSnippets(context, lucee);
     activateDocBox(context);
     activateLucee(context);
-    activateDocs(context);
+    activateDocs(context, lucee);
 }
 
 export function deactivate() {

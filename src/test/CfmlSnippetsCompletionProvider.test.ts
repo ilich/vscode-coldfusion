@@ -1,5 +1,7 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
+import type { DocEntry } from "../docs/docsFile";
+import { LuceeDocs } from "../docs/LuceeDocs";
 import { CfmlSnippetsCompletionProvider } from "../editor/providers/CfmlSnippetsCompletionProvider";
 import { openCfml } from "./helpers";
 
@@ -111,6 +113,86 @@ suite("CfmlSnippetsCompletionProvider", () => {
         test("'off' turns word suggestions off", async () => {
             await setting().update("wordBasedSuggestions", "off", vscode.ConfigurationTarget.Global);
             assert.deepStrictEqual(await words("someWord = 1\n|"), []);
+        });
+    });
+
+    suite("target Lucee version", () => {
+        function entry(name: string, since?: string): DocEntry {
+            return { name, syntax: name, description: "", params: [], url: "https://docs.lucee.org/", since };
+        }
+
+        const testDocs = new LuceeDocs({
+            functions: [entry("arrayAppend", "7.0.2.94"), entry("len")],
+            tags: [entry("cfquery", "7.0.0.1")],
+        });
+
+        async function itemsFor(
+            content: string,
+            target: string | undefined,
+            loadDocs: () => Promise<LuceeDocs | undefined> = async () => testDocs,
+        ): Promise<vscode.CompletionItem[]> {
+            const { document, position } = await openCfml(content);
+            const provider = new CfmlSnippetsCompletionProvider(loadDocs, () => target);
+            return provider.provideCompletionItems(document, position);
+        }
+
+        function labelText(item: vscode.CompletionItem): string {
+            return typeof item.label === "string" ? item.label : item.label.label;
+        }
+
+        function find(items: vscode.CompletionItem[], name: string): vscode.CompletionItem {
+            const item = items.find((i) => labelText(i) === name);
+            assert.ok(item, `no completion for ${name}`);
+            return item;
+        }
+
+        function documentation(item: vscode.CompletionItem): string {
+            return item.documentation instanceof vscode.MarkdownString ? item.documentation.value : "";
+        }
+
+        test("a function newer than the target is marked, sorted after and warned", async () => {
+            const items = await itemsFor("<cfset x = a|>", "6.2.1");
+            const arrayAppend = find(items, "arrayAppend");
+            const len = find(items, "len");
+            assert.deepStrictEqual(arrayAppend.label, { label: "arrayAppend", description: "needs Lucee 7.0.2" });
+            assert.ok((len.sortText ?? "len") < (arrayAppend.sortText ?? "arrayAppend"));
+            assert.ok(
+                documentation(arrayAppend).startsWith(
+                    "Needs Lucee 7.0.2. This project uses Lucee 6.2.1 (server.json).",
+                ),
+                documentation(arrayAppend),
+            );
+        });
+
+        test("a newer tag is marked too", async () => {
+            const items = await itemsFor("cfq|", "6.2.1");
+            assert.deepStrictEqual(find(items, "cfquery").label, {
+                label: "cfquery",
+                description: "needs Lucee 7.0.0",
+            });
+        });
+
+        test("nothing is marked for latest Lucee or a newer target", async () => {
+            for (const target of [undefined, "7.1"]) {
+                const items = await itemsFor("cfq|", target);
+                assert.strictEqual(find(items, "arrayAppend").label, "arrayAppend");
+                assert.strictEqual(find(items, "cfquery").label, "cfquery");
+            }
+        });
+
+        test("multi-tag snippets are never marked", async () => {
+            const items = await itemsFor("cfif|", "5.0");
+            assert.strictEqual(find(items, "cfif/cfelse").label, "cfif/cfelse");
+        });
+
+        test("snippets are unmarked when the docs don't load", async () => {
+            const items = await itemsFor("cfq|", "6.2.1", async () => undefined);
+            assert.strictEqual(find(items, "arrayAppend").label, "arrayAppend");
+        });
+
+        test("a marked snippet name still suppresses the same word", async () => {
+            const items = await itemsFor("<cfset arrayAppend(a, 1)>\n<cfset x = |>", "6.2.1");
+            assert.strictEqual(items.filter((i) => labelText(i) === "arrayAppend").length, 1);
         });
     });
 });
