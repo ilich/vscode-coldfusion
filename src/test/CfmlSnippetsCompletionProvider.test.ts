@@ -150,7 +150,7 @@ suite("CfmlSnippetsCompletionProvider", () => {
             return item.documentation instanceof vscode.MarkdownString ? item.documentation.value : "";
         }
 
-        test("a function newer than the target is marked, sorted after and warned", async () => {
+        test("a function newer than the target is marked and warned", async () => {
             const items = await itemsFor("<cfset x = a|>", "6.2.1");
             const arrayAppend = find(items, "arrayAppend");
             assert.deepStrictEqual(arrayAppend.label, { label: "arrayAppend", description: "needs Lucee 7.0.2" });

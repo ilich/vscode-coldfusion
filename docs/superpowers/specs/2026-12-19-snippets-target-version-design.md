@@ -12,7 +12,7 @@ A function added in a newer Lucee than the project runs on shouldn't be suggeste
 
 - Function and tag snippets whose introduced-in version is newer than the project's Lucee version stay in the suggestion list, marked:
   - `needs Lucee <version>` to the right of the name (the completion label's description);
-  - sorted after the snippets the project can use;
+  - sorted below the snippets the project can use when they match equally well. VS Code compares `sortText` only when both items have one, and drops a `sortText` equal to the label, so every item the provider returns gets its own sort key;
   - their documentation starts with the hover's warning: `Needs Lucee <since>. This project uses Lucee <target> (server.json).`
 - Versions are shown as in the hover: three parts, or the full version when three parts wouldn't be newer than the target.
 - Works whether `cfml.docs.hover.enabled` is on or off. `server.json` changes apply right away (the hover's watcher clears the cache).
@@ -42,7 +42,7 @@ A function added in a newer Lucee than the project runs on shouldn't be suggeste
 
 ## Tests
 
-VS Code tests in `src/test/CfmlSnippetsCompletionProvider.test.ts` with a small `DocsFile`: a 7.0 function on a 6.2 project is marked, sorted after and warned; latest Lucee and a newer target mark nothing; a multi-tag snippet is never marked; word-based suggestions still skip snippet names.
+VS Code tests in `src/test/CfmlSnippetsCompletionProvider.test.ts` with a small `DocsFile`: a 7.0 function on a 6.2 project is marked, warned and sorted below its usable neighbours, and every item has its own sort key; latest Lucee and a newer target mark nothing; a multi-tag snippet is never marked; word-based suggestions still skip snippet names.
 
 ## Docs
 

@@ -39,7 +39,7 @@
 - Produces (provider): `constructor(docs: () => Promise<LuceeDocs | undefined> = async () => undefined, target: (document: vscode.TextDocument) => string | undefined = () => undefined)`.
 
 - [ ] **Step 1: Write the failing tests** in a new `suite("target Lucee version")`. The provider uses the real snippet files, so the test's `LuceeDocs` gives real names versions: function `arrayAppend` with `since: "7.0.2.94"`, function `len` with no `since`, tag `cfquery` with `since: "7.0.0.1"`. Build the provider with that docs loader and a fixed target:
-  - `test("a function newer than the target is marked, sorted after and warned")`: target `"6.2.1"` → the `arrayAppend` item's label deep-equals `{ label: "arrayAppend", description: "needs Lucee 7.0.2" }`; `(len.sortText ?? "len") < arrayAppend.sortText`; its documentation starts with `Needs Lucee 7.0.2. This project uses Lucee 6.2.1 (server.json).`
+  - `test("a function newer than the target is marked, sorted after and warned")`: target `"6.2.1"` → the `arrayAppend` item's label deep-equals `{ label: "arrayAppend", description: "needs Lucee 7.0.2" }`; (superseded in review: every item gets a sort key, `"1"+name` usable and `"2"+name` newer, tested against `arrayEach` and a word item) its documentation starts with `Needs Lucee 7.0.2. This project uses Lucee 6.2.1 (server.json).`
   - `test("a newer tag is marked too")`: `cfquery` label description is `needs Lucee 7.0.0`.
   - `test("nothing is marked for latest Lucee or a newer target")`: targets `undefined` and `"7.1"` → the `arrayAppend` and `cfquery` labels are plain strings.
   - `test("multi-tag snippets are never marked")`: target `"5.0"` → the `cfif/cfelse` label is a plain string.
