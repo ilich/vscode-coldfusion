@@ -542,3 +542,16 @@ describe("modern Lucee syntax in tag expressions", () => {
         assert.ok(hasScope(token(t, 2, "java.util.HashMap"), "entity.name.class.cfml"));
     });
 });
+
+describe("sub-components", () => {
+    let t: Token[][];
+    before(async () => {
+        t = await tokenizeCfs(lines("component {}", 'component name="Sub" {', "    function hi() {}", "}"));
+    });
+
+    test("colors a second component in the same file like the first", () => {
+        assert.ok(hasScope(token(t, 1, "component"), "storage.type.class.cfml"));
+        assert.ok(hasScope(token(t, 1, "name"), "entity.other.attribute-name.cfml"));
+        assert.ok(hasScope(token(t, 2, "hi"), "entity.name.function.cfml"));
+    });
+});
