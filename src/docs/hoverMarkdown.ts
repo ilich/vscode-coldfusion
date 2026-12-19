@@ -27,13 +27,27 @@ function deprecationLine(deprecated: string): string {
     return lead ? `**Deprecated**${deprecated.slice(lead[0].length)}` : `**Deprecated:** ${deprecated}`;
 }
 
-/** The description without the deprecation sentence it starts with, which the hover already shows above it. */
+/**
+ * The description without the deprecation text, which the hover already shows above it. The text may sit anywhere
+ * in the description, and the sync joins sentences with a space where the description has a line break.
+ */
 function withoutDeprecation(description: string | undefined, deprecated: string | undefined): string | undefined {
-    if (!description || !deprecated || !description.startsWith(deprecated)) {
+    if (!description || !deprecated) {
         return description;
     }
 
-    return description.slice(deprecated.length).replace(/^[\s;]+/, "") || undefined;
+    const pattern = deprecated
+        .split(/\s+/)
+        .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join("\\s+");
+    const match = new RegExp(pattern).exec(description);
+    if (!match) {
+        return description;
+    }
+
+    const before = description.slice(0, match.index).trimEnd();
+    const after = description.slice(match.index + match[0].length).replace(/^[\s;]+/, "");
+    return [before, after].filter(Boolean).join(" ") || undefined;
 }
 
 /**

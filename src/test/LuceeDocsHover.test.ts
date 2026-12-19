@@ -279,6 +279,27 @@ suite("Lucee docs hover", () => {
             assert.strictEqual(text?.split("use instead ListCompact").length, 2, text);
         });
 
+        test("a deprecation in the middle of the description, or across a line break, is shown once", async () => {
+            const docs = docsOf({
+                functions: [
+                    entry("storeAddACL", {
+                        description:
+                            'Adds an ACL. This function operates identically to "S3AddACL", making it deprecated. More.',
+                        deprecated: 'This function operates identically to "S3AddACL", making it deprecated.',
+                    }),
+                    entry("getTemplatePath", {
+                        description: "This function is deprecated.\nUse the GetBaseTemplatePath() function instead.",
+                        deprecated: "This function is deprecated. Use the GetBaseTemplatePath() function instead.",
+                    }),
+                ],
+            });
+            const store = await hoverText(docs, "<cfscript>store|AddACL(x);</cfscript>");
+            assert.strictEqual(store?.match(/making it deprecated/g)?.length, 1, store);
+            assert.ok(store?.includes("Adds an ACL. More."), store);
+            const template = await hoverText(docs, "<cfscript>getTemplate|Path();</cfscript>");
+            assert.strictEqual(template?.match(/GetBaseTemplatePath/g)?.length, 1, template);
+        });
+
         test("the marker follows the name, even with a description of several paragraphs", async () => {
             const text = await hoverText(deprecatedDocs, '<cfque|ry name="q">');
             assert.ok(text?.includes("- `lazy` _(deprecated)_ (boolean, optional)"), text);
