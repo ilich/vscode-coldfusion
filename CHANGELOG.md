@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Added
 - Documentation on hover for Lucee functions, member functions, tags and tag attributes ([#12](https://github.com/ilich/vscode-coldfusion/issues/12)). The hover shows the syntax, description, parameters and a link to docs.lucee.org, and warns when the Lucee version in `server.json` (`app.cfengine`) is older than the one that added the function, tag, attribute or parameter. Without a readable Lucee version the latest Lucee is assumed. It works offline. It is off by default: turn it on with the `cfml.docs.hover.enabled` setting.
 - **CFML: Open Lucee Documentation** opens the docs.lucee.org page for the function, tag or attribute at the cursor. It is in the editor's context menu in CFML and CFScript files.
+### Fixed
+- Highlighting of modern Lucee syntax in CFScript and tag expressions:
+  - The Elvis operator `a ?: b` is colored as one operator, and safe navigation `user?.name` as property access, not as the ternary `?`.
+  - Java class paths in `import java.util.HashMap;` and `new java:java.util.HashMap()` are colored as class names, and the `java:` prefix is no longer read as the ternary `:`.
+
+## v1.2.0 - 2026-12-13
+### Added
 - DocBox support. DocBox comments are highlighted, including `@param`, `@return`, `@throws` and the other tags.
 - Typing `/**` above a function, component or property suggests a DocBox comment filled in from the declaration. Typing `@` in a DocBox comment suggests tags and argument names.
 - **CFML: Add DocBox Documentation** adds a DocBox comment, or the missing `@param` and `@return` lines, to the declaration at the cursor. In tag-based components it adds missing `hint` attributes.
@@ -23,9 +30,6 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Snippets for the 322 functions and 51 tags that the Lucee docs don't cover, most of them Adobe ColdFusion only, such as `spreadsheetNew` and `cfgrid`. Their bare names, such as `cfgrid`, are no longer highlighted as tags inside CFScript.
 - Choice lists for parameter values, such as `${1|true,false|}`. The Lucee docs don't list allowed values.
 ### Fixed
-- Highlighting of modern Lucee syntax in CFScript and tag expressions:
-  - The Elvis operator `a ?: b` is colored as one operator, and safe navigation `user?.name` as property access, not as the ternary `?`.
-  - Java class paths in `import java.util.HashMap;` and `new java:java.util.HashMap()` are colored as class names, and the `java:` prefix is no longer read as the ternary `:`.
 - Word-based suggestions are no longer hidden while CFML snippets are enabled ([#46](https://github.com/ilich/vscode-coldfusion/issues/46)). Variable and function names from your files are suggested next to the snippets. The `editor.wordBasedSuggestions` setting decides where the words come from: `matchingDocuments` (the default) uses open files of the same language (CFML or CFScript), `currentDocument` only the file you're editing, `allDocuments` every open file, and `off` turns them off. The word you're typing, number-only words and words that are already snippet names, such as `abs`, aren't suggested.
 
 ## v1.1.0 - 2026-11-30

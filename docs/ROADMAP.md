@@ -53,7 +53,11 @@ Version 1.2.0 provides:
 - A context-aware comment command (`Ctrl+/` / `Cmd+/`).
 - DocBox support: highlighted doc comments, generated docblocks and `@` completion, and DocBox documentation generated through CommandBox.
 - CommandBox server commands: set the Lucee version in `server.json`, and start and stop the server in a terminal.
+
+Not released yet (on the `main` branch):
+
 - Lucee documentation on hover for built-in functions, member functions, tags and tag attributes, off by default (`cfml.docs.hover.enabled`), with a warning when the Lucee version in `server.json` is older than the one that introduced them. **CFML: Open Lucee Documentation** opens the docs.lucee.org page for the word at the cursor.
+- Highlighting for modern Lucee syntax: the Elvis and safe-navigation operators, and Java class paths in `import` and `new java:`.
 
 There is no code intelligence for your own code yet: no completion from your own code, no navigation and no error checking.
 
