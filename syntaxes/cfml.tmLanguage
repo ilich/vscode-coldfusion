@@ -2806,6 +2806,23 @@
 			<array>
 				<dict>
 					<key>match</key>
+					<string>(?i)\b(java)(:)</string>
+					<key>captures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>support.type.java.cfml</string>
+						</dict>
+						<key>2</key>
+						<dict>
+							<key>name</key>
+							<string>punctuation.separator.java.cfml</string>
+						</dict>
+					</dict>
+				</dict>
+				<dict>
+					<key>match</key>
 					<string>\b[_$a-zA-Z][$\w\.]*</string>
 					<key>name</key>
 					<string>entity.name.class.cfml</string>
@@ -3324,9 +3341,26 @@
 						</dict>
 						<dict>
 							<key>match</key>
-							<string>[_$a-zA-Z][$\w]*</string>
+							<string>(?i)\b(java)(:)</string>
+							<key>captures</key>
+							<dict>
+								<key>1</key>
+								<dict>
+									<key>name</key>
+									<string>support.type.java.cfml</string>
+								</dict>
+								<key>2</key>
+								<dict>
+									<key>name</key>
+									<string>punctuation.separator.java.cfml</string>
+								</dict>
+							</dict>
+						</dict>
+						<dict>
+							<key>match</key>
+							<string>[_$a-zA-Z][$\w]*(?:\.[_$a-zA-Z][$\w]*)*</string>
 							<key>name</key>
-							<string>variable.other.readwrite.cfml</string>
+							<string>entity.name.class.cfml</string>
 						</dict>
 						<dict>
 							<key>match</key>
@@ -4171,7 +4205,28 @@
 				</dict>
 				<dict>
 					<key>begin</key>
-					<string>\?|:(?!:)</string>
+					<string>\?:</string>
+					<key>beginCaptures</key>
+					<dict>
+						<key>0</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.operator.elvis.cfml</string>
+						</dict>
+					</dict>
+					<key>end</key>
+					<string>(?&lt;=\})|(?=[^\s\{])</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>include</key>
+							<string>#source-cfml-script-struct-literal</string>
+						</dict>
+					</array>
+				</dict>
+				<dict>
+					<key>begin</key>
+					<string>\?(?!\.(?!\d))|:(?!:)</string>
 					<key>beginCaptures</key>
 					<dict>
 						<key>0</key>
@@ -4239,13 +4294,18 @@
 			<array>
 				<dict>
 					<key>begin</key>
-					<string>\.</string>
+					<string>(\?)?\.</string>
 					<key>beginCaptures</key>
 					<dict>
 						<key>0</key>
 						<dict>
 							<key>name</key>
 							<string>punctuation.accessor.cfml</string>
+						</dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>punctuation.accessor.optional.cfml</string>
 						</dict>
 					</dict>
 					<key>end</key>

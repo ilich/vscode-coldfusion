@@ -445,3 +445,100 @@ describe(".cfs script-only templates", () => {
         assert.ok(!t[8].some((tk) => tk.scopes.some((s) => s.startsWith("text.html"))));
     });
 });
+
+describe("modern Lucee syntax", () => {
+    let t: Token[][];
+    before(async () => {
+        t = await tokenizeCfs(
+            lines(
+                "static { counter = 0; }",
+                "static function make() { return static.counter; }",
+                'final component extends="base" {}',
+                "abstract function run();",
+                "f = (a, b) => a + b;",
+                'http url="https://x" result="r" { httpparam name="a" value="b"; }',
+                "import java.util.HashMap;",
+                "import org.lucee.cfml.*;",
+                "m = new java:java.util.HashMap();",
+                "v = a ?: b;",
+                "n = user?.name;",
+                "t = ok ? .5 : 1;",
+                "import java:java.io.File;",
+            ),
+        );
+    });
+
+    test("colors static blocks and static members", () => {
+        assert.ok(hasScope(token(t, 0, "static"), "keyword.control.static.cfml"));
+        assert.ok(hasScope(token(t, 1, "static"), "storage.modifier.cfml"));
+        assert.ok(hasScope(token(t, 1, "make"), "entity.name.function.cfml"));
+    });
+
+    test("colors final and abstract modifiers", () => {
+        assert.ok(hasScope(token(t, 2, "final"), "storage.modifier.cfml"));
+        assert.ok(hasScope(token(t, 2, "component"), "storage.type.class.cfml"));
+        assert.ok(hasScope(token(t, 3, "abstract"), "storage.modifier.cfml"));
+    });
+
+    test("colors arrow functions", () => {
+        assert.ok(hasScope(token(t, 4, "=>"), "storage.type.function.arrow.cfml"));
+        assert.ok(hasScope(token(t, 4, "a"), "variable.parameter.function.cfml"));
+    });
+
+    test("colors tags in script, nested too", () => {
+        assert.ok(hasScope(token(t, 5, "http"), "entity.name.tag.script.cfml"));
+        assert.ok(hasScope(token(t, 5, "url"), "entity.other.attribute-name.cfml"));
+        assert.ok(hasScope(token(t, 5, "httpparam"), "entity.name.tag.script.cfml"));
+    });
+
+    test("colors an import path as a class name", () => {
+        assert.ok(hasScope(token(t, 6, "import"), "keyword.control.import.cfml"));
+        assert.ok(hasScope(token(t, 6, "java.util.HashMap"), "entity.name.class.cfml"));
+        assert.ok(hasScope(token(t, 7, "org.lucee.cfml"), "entity.name.class.cfml"));
+        assert.ok(hasScope(token(t, 7, "*"), "constant.other.cfml"));
+    });
+
+    test("colors the java: prefix in new and import", () => {
+        assert.ok(hasScope(token(t, 8, "new"), "keyword.operator.new.cfml"));
+        assert.ok(hasScope(token(t, 8, "java"), "support.type.java.cfml"));
+        assert.ok(hasScope(token(t, 8, ":"), "punctuation.separator.java.cfml"));
+        assert.ok(hasScope(token(t, 8, "java.util.HashMap"), "entity.name.class.cfml"));
+        assert.ok(!t[8].some((tk) => hasScope(tk, "keyword.operator.ternary.cfml")));
+        assert.ok(hasScope(token(t, 12, "java"), "support.type.java.cfml"));
+        assert.ok(hasScope(token(t, 12, "java.io.File"), "entity.name.class.cfml"));
+    });
+
+    test("colors ?: as the Elvis operator", () => {
+        assert.ok(hasScope(token(t, 9, "?:"), "keyword.operator.elvis.cfml"));
+    });
+
+    test("colors ?. as optional property access", () => {
+        assert.ok(hasScope(token(t, 10, "?"), "punctuation.accessor.optional.cfml"));
+        assert.ok(hasScope(token(t, 10, "name"), "meta.property.cfml"));
+        assert.ok(!t[10].some((tk) => hasScope(tk, "keyword.operator.ternary.cfml")));
+    });
+
+    test("still reads ? before a decimal as the ternary operator", () => {
+        assert.ok(hasScope(token(t, 11, "?"), "keyword.operator.ternary.cfml"));
+        assert.ok(hasScope(token(t, 11, ":"), "keyword.operator.ternary.cfml"));
+    });
+});
+
+describe("modern Lucee syntax in tag expressions", () => {
+    let t: Token[][];
+    before(async () => {
+        t = await tokenize(
+            lines("<cfset v = a ?: b>", "<cfset n = user?.name>", "<cfset m = new java:java.util.HashMap()>"),
+        );
+    });
+
+    test("colors ?: and ?. inside <cfset>", () => {
+        assert.ok(hasScope(token(t, 0, "?:"), "keyword.operator.elvis.cfml"));
+        assert.ok(hasScope(token(t, 1, "?"), "punctuation.accessor.optional.cfml"));
+    });
+
+    test("colors the java: prefix inside <cfset>", () => {
+        assert.ok(hasScope(token(t, 2, "java"), "support.type.java.cfml"));
+        assert.ok(hasScope(token(t, 2, "java.util.HashMap"), "entity.name.class.cfml"));
+    });
+});
