@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## Unreleased
 ### Added
+- Snippets follow the project's Lucee version. When `app.cfengine` in `server.json` names a Lucee version, a function or tag snippet added in a newer Lucee shows "needs Lucee X" next to its name, is listed below equally good matches your Lucee has, and its documentation starts with a warning. Without a version, the latest Lucee is assumed.
 - Documentation on hover for Lucee functions, member functions, tags and tag attributes ([#12](https://github.com/ilich/vscode-coldfusion/issues/12)). The hover shows the syntax, description, parameters and a link to docs.lucee.org, and warns when the Lucee version in `server.json` (`app.cfengine`) is older than the one that added the function, tag, attribute or parameter. Without a readable Lucee version the latest Lucee is assumed. It works offline. It is off by default: turn it on with the `cfml.docs.hover.enabled` setting.
 - **CFML: Open Lucee Documentation** opens the docs.lucee.org page for the function, tag or attribute at the cursor. It is in the editor's context menu in CFML and CFScript files.
 ### Fixed

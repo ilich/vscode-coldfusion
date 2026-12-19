@@ -7,13 +7,18 @@ function needsNewer(target: string | undefined, since: string | undefined): sinc
 }
 
 /** The three-part form of since, unless that would not be newer than the target (then the full version). */
-function neededVersion(since: string, target: string | undefined): string {
+export function neededVersion(since: string, target: string | undefined): string {
     const short = displayVersion(since);
     return target !== undefined && !isOlder(target, short) ? since : short;
 }
 
 function warning(since: string, target: string): string {
     return `Needs Lucee ${neededVersion(since, target)}. This project uses Lucee ${target} (server.json).`;
+}
+
+/** The "Needs Lucee …" warning when since is newer than the target Lucee version, otherwise undefined. */
+export function versionWarning(since: string | undefined, target: string | undefined): string | undefined {
+    return needsNewer(target, since) ? warning(since, target!) : undefined;
 }
 
 function paramLine(param: DocParam, target: string | undefined): string {

@@ -50,6 +50,7 @@ On macOS, `Ctrl+Space` (Control, not Command) is often taken by the system short
 - **Placeholders:** after you insert a snippet, press `Tab` to move between its placeholders. A placeholder with a fixed set of values offers them as a dropdown list.
 - **Optional parameters:** function snippets include only the required parameters. The optional ones are listed in the snippet's documentation.
 - **The leading `<`:** tag snippets work whether or not you've already typed `<`.
+- **Your Lucee version:** if `app.cfengine` in the workspace folder's `server.json` names a Lucee version, such as `lucee@6.2.1`, a function or tag added in a newer Lucee shows "needs Lucee 7.0.2" next to its name, appears below the ones your Lucee has when they match what you typed equally well, and its documentation starts with a warning. Without a `server.json` version, the latest Lucee is assumed and nothing is marked.
 
 Multi-tag snippets:
 

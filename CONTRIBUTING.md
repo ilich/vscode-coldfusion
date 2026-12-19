@@ -157,7 +157,7 @@ There are two kinds of tests.
 **Extension tests (`src/test/*.test.ts`)** run inside a real VS Code instance, one file per unit:
 
 - `ScriptContext.test.ts`: the `ScriptContext Tests` suite opens `resources/test/ScriptContext/*.cfc` and checks hard-coded line and column positions, so update those positions if you edit the fixtures. The other suite uses in-memory documents.
-- `CfmlSnippetsDataSource.test.ts` and `CfmlSnippetsCompletionProvider.test.ts`: snippet loading and completion items, including the leading `<` handling from issue #32.
+- `CfmlSnippetsDataSource.test.ts` and `CfmlSnippetsCompletionProvider.test.ts`: snippet loading and completion items, including the leading `<` handling from issue #32, word-based suggestions, and the marking and sort order of snippets newer than the project's Lucee version.
 - `CfmlSymbols.test.ts`: the scanner, with a `|` cursor in samples of markup, tags, CFScript, script-form tags, comments, `#…#` expressions and unfinished text.
 - `LuceeDocs.test.ts`: loading `resources/docs/lucee.json` and the lookups by function, tag and member name.
 - `LuceeVersion.test.ts`: parsing and comparing Lucee versions and reading the version from `server.json`.
