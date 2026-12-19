@@ -186,7 +186,7 @@ Three things are generated from the Lucee docs' tag and function reference, whic
 
 - **Snippets:** `resources/snippets/functions.json` and `resources/snippets/tags.json`.
 - **Grammar tag names:** the list of CFML tag names in `syntaxes/cfml.tmLanguage`. It's a single rule, `(cfabort|cfajaximport|…)[$\w]*` with scope `entity.name.tag.cfml`, which colors tag names used in script context. The rest of the grammar is maintained by hand.
-- **Docs file:** `resources/docs/lucee.json`, the structured reference (syntax, description, parameters, return type, member function, minimum Lucee version and link) that hover and the docs command read. Its shape is `DocsFile` in `src/docs/docsFile.ts`. Entries without a docs.lucee.org link are skipped.
+- **Docs file:** `resources/docs/lucee.json`, the structured reference (syntax, description, parameters, return type, member function, minimum Lucee version, deprecation and link) that hover and the docs command read. Its shape is `DocsFile` in `src/docs/docsFile.ts`. Entries without a docs.lucee.org link are skipped. The export has no deprecation field, so `deprecation()` in `scripts/lucee-docs.mts` takes the sentence that says so from the description (`deprecated`, plus `deprecatedSince` when it names a version). It skips mentions of another, deprecated name and deprecated values of an attribute. When a docs update phrases a deprecation differently, add the phrasing and a test there.
 
 The docs aren't committed. To sync after the Lucee docs change:
 

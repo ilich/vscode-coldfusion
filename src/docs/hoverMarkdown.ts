@@ -21,7 +21,12 @@ export function versionWarning(since: string | undefined, target: string | undef
     return needsNewer(target, since) ? warning(since, target!) : undefined;
 }
 
-function paramLine(param: DocParam, target: string | undefined): string {
+function deprecationLine(deprecated: string): string {
+    return `**Deprecated:** ${deprecated}`;
+}
+
+/** In a list, a deprecated parameter gets a short marker; an attribute hover already leads with the full sentence. */
+function paramLine(param: DocParam, target: string | undefined, markDeprecated = true): string {
     let details = `${param.type}, ${param.required ? "required" : "optional"}`;
     if (param.default !== undefined) {
         details += `, default \`${param.default}\``;
@@ -37,6 +42,9 @@ function paramLine(param: DocParam, target: string | undefined): string {
     if (needsNewer(target, param.since)) {
         line += ` _(needs Lucee ${neededVersion(param.since, target)})_`;
     }
+    if (markDeprecated && param.deprecated) {
+        line += " _(deprecated)_";
+    }
     return line;
 }
 
@@ -48,6 +56,9 @@ export function entryMarkdown(entry: DocEntry, target: string | undefined): vsco
     const lines: string[] = [];
     if (needsNewer(target, entry.since)) {
         lines.push(warning(entry.since, target!));
+    }
+    if (entry.deprecated) {
+        lines.push(deprecationLine(entry.deprecated));
     }
 
     lines.push("```cfml\n" + entry.syntax + "\n```");
@@ -73,7 +84,10 @@ export function attributeMarkdown(tag: DocEntry, param: DocParam, target: string
     if (needsNewer(target, param.since)) {
         lines.push(warning(param.since, target!));
     }
+    if (param.deprecated) {
+        lines.push(deprecationLine(param.deprecated));
+    }
 
-    lines.push(`\`${tag.name}\``, paramLine(param, undefined), `[Lucee documentation](${tag.url})`);
+    lines.push(`\`${tag.name}\``, paramLine(param, undefined, false), `[Lucee documentation](${tag.url})`);
     return markdown(lines);
 }

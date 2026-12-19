@@ -59,6 +59,7 @@ Not released yet (on the `main` branch):
 - Lucee documentation on hover for built-in functions, member functions, tags and tag attributes, off by default (`cfml.docs.hover.enabled`), with a warning when the Lucee version in `server.json` is older than the one that introduced them. **CFML: Open Lucee Documentation** opens the docs.lucee.org page for the word at the cursor.
 - Highlighting for modern Lucee syntax: the Elvis and safe-navigation operators, and Java class paths in `import` and `new java:`.
 - Snippets that follow the Lucee version in `server.json`: functions and tags added in a newer Lucee are marked "needs Lucee X" and listed lower.
+- Hover documentation says when a function, tag or attribute is deprecated.
 
 There is no code intelligence for your own code yet: no completion from your own code, no navigation and no error checking.
 
@@ -139,7 +140,7 @@ The full set of capabilities, grouped by area, with the phase that delivers each
 Prepare the codebase, the language data and the grammar for everything that follows.
 
 - [x] **Publish this roadmap** and link it from the README.
-- [ ] **Lucee language data:** generate definitions from the Lucee docs. Record for each function, member function, tag, attribute and `Application.cfc` setting the Lucee version that introduced or deprecated it. *Progress:* `pnpm run sync:lucee-docs` writes `resources/docs/lucee.json` with the syntax, description, parameters, return type, member function, docs link and introduced-in version of every function and tag, and of their parameters and attributes. Still to do: `Application.cfc` settings, and deprecations, which the Lucee docs export doesn't record in a structured form.
+- [x] **Lucee language data:** `pnpm run sync:lucee-docs` generates `resources/docs/lucee.json` from the Lucee docs: the syntax, description, parameters, return type, member function, docs link and introduced-in version of every function and tag, and of their parameters and attributes. `Application.cfc` settings are covered as the attributes of `cfapplication`. Deprecated functions, tags and attributes are recorded with the docs' advice, taken from their descriptions because the export has no deprecation field; the docs give the version for only a few of them.
 - [x] **Target Lucee version:** read from `app.cfengine` in the workspace folder's `server.json` (for example `lucee@6.2`), so snippets and hover documentation match the Lucee version you deploy to. Without a `server.json`, or when it doesn't name a Lucee version, assume the latest Lucee. Hover documentation warns about newer functions, tags, attributes and parameters, and snippets for newer functions and tags are marked "needs Lucee X" and listed lower.
 - [x] **`.cfs` files:** register script-only templates (supported by Lucee) as a CFScript language mode.
 - [x] **Grammar coverage for modern Lucee syntax:** `static` members and `static` blocks, sub-components, `import` and Java classes in CFML, closures and arrow functions, tags in script (`http url="…" { … }`), the Elvis and safe-navigation operators, `final` and `abstract`.
