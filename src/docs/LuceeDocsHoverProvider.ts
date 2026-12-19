@@ -61,13 +61,21 @@ export function isScriptOnly(document: vscode.TextDocument): boolean {
 }
 
 export class LuceeDocsHoverProvider implements vscode.HoverProvider {
-    /** target: the document's target Lucee version, undefined for latest. */
+    /**
+     * target: the document's target Lucee version, undefined for latest.
+     * enabled: read on every hover, so the cfml.docs.hover.enabled setting applies without a reload.
+     */
     constructor(
         private readonly docs: () => Promise<LuceeDocs | undefined>,
         private readonly target: (document: vscode.TextDocument) => string | undefined,
+        private readonly enabled: () => boolean = () => true,
     ) {}
 
     async provideHover(document: vscode.TextDocument, position: vscode.Position): Promise<vscode.Hover | undefined> {
+        if (!this.enabled()) {
+            return undefined;
+        }
+
         const docs = await this.docs();
         if (!docs) {
             return undefined;

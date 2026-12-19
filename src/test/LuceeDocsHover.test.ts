@@ -200,4 +200,41 @@ suite("Lucee docs hover", () => {
         assert.ok(text?.includes("`datasource`"), text);
         assert.ok(text?.includes("alias `ds`"), text);
     });
+
+    test("no hover while the setting is off", async () => {
+        const { document, position } = await openCfml("<cfscript>le|n(y);</cfscript>");
+        let enabled = false;
+        const provider = new LuceeDocsHoverProvider(
+            async () => baseDocs,
+            () => undefined,
+            () => enabled,
+        );
+        assert.strictEqual(await provider.provideHover(document, position), undefined);
+        enabled = true;
+        assert.ok(await provider.provideHover(document, position));
+    });
+
+    test("the registered hover is off by default and follows cfml.docs.hover.enabled", async () => {
+        const setting = () => vscode.workspace.getConfiguration("cfml");
+        const { document, position } = await openCfml("<cfscript>array|Append(a, 1);</cfscript>");
+        const luceeHover = async () => {
+            const hovers = await vscode.commands.executeCommand<vscode.Hover[]>(
+                "vscode.executeHoverProvider",
+                document.uri,
+                position,
+            );
+            return hovers.some((h) =>
+                h.contents.some((c) => (typeof c === "string" ? c : c.value).includes("[Lucee documentation]")),
+            );
+        };
+
+        assert.strictEqual(setting().get("docs.hover.enabled"), false);
+        assert.strictEqual(await luceeHover(), false);
+        try {
+            await setting().update("docs.hover.enabled", true, vscode.ConfigurationTarget.Global);
+            assert.strictEqual(await luceeHover(), true);
+        } finally {
+            await setting().update("docs.hover.enabled", undefined, vscode.ConfigurationTarget.Global);
+        }
+    });
 });

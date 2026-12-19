@@ -97,7 +97,11 @@ function activateDocs(context: vscode.ExtensionContext) {
         watcher.onDidDelete(() => targets.clear()),
         vscode.languages.registerHoverProvider(
             CFML_LANGUAGES,
-            new LuceeDocsHoverProvider(docs, (document) => targets.get(document)),
+            new LuceeDocsHoverProvider(
+                docs,
+                (document) => targets.get(document),
+                () => isEnabled("docs.hover.enabled", false),
+            ),
         ),
     );
 }

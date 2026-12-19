@@ -177,6 +177,11 @@
                     "default": true,
                     "description": "Enable CFML snippets"
                 },
+                "cfml.docs.hover.enabled": {
+                    "type": "boolean",
+                    "default": false,
+                    "markdownDescription": "Show Lucee documentation when you hover a built-in function, member function, tag or tag attribute. **CFML: Open Lucee Documentation** works either way."
+                },
                 "cfml.docbox.boxPath": {
                     "type": "string",
                     "default": "box",
