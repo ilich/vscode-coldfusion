@@ -464,6 +464,8 @@ describe("modern Lucee syntax", () => {
                 "n = user?.name;",
                 "t = ok ? .5 : 1;",
                 "import java:java.io.File;",
+                "double = function (a) { return a * 2; };",
+                "arr.map(function (x) { return x; });",
             ),
         );
     });
@@ -483,6 +485,14 @@ describe("modern Lucee syntax", () => {
     test("colors arrow functions", () => {
         assert.ok(hasScope(token(t, 4, "=>"), "storage.type.function.arrow.cfml"));
         assert.ok(hasScope(token(t, 4, "a"), "variable.parameter.function.cfml"));
+    });
+
+    test("colors closures, assigned and passed as arguments", () => {
+        assert.ok(hasScope(token(t, 13, "function"), "storage.type.function.cfml"));
+        assert.ok(hasScope(token(t, 13, "a"), "variable.parameter.function.cfml"));
+        assert.ok(hasScope(token(t, 13, "return"), "keyword.control.flow.cfml"));
+        assert.ok(hasScope(token(t, 14, "function"), "storage.type.function.cfml"));
+        assert.ok(hasScope(token(t, 14, "x"), "variable.parameter.function.cfml"));
     });
 
     test("colors tags in script, nested too", () => {

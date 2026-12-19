@@ -11,7 +11,7 @@ It is a living document. Phases are listed in the order we plan to work on them,
 - [Where we are today](#where-we-are-today)
 - [Architecture](#architecture)
 - [Capability map](#capability-map)
-- [Phase 1: Foundation](#phase-1-foundation)
+- [Phase 1: Foundation](#phase-1-foundation) (complete)
 - [Phase 2: Language server and code intelligence](#phase-2-language-server-and-code-intelligence)
 - [Phase 3: Diagnostics, formatting and code generation](#phase-3-diagnostics-formatting-and-code-generation)
 - [Phase 4: Lucee servers, running and logs](#phase-4-lucee-servers-running-and-logs)
@@ -136,12 +136,14 @@ The full set of capabilities, grouped by area, with the phase that delivers each
 
 Prepare the codebase, the language data and the grammar for everything that follows.
 
+**Status: complete, released in 1.3.0.** Phase 2 is next.
+
 - [x] **Publish this roadmap** and link it from the README.
 - [x] **Lucee language data:** `pnpm run sync:lucee-docs` generates `resources/docs/lucee.json` from the Lucee docs: the syntax, description, parameters, return type, member function, docs link and introduced-in version of every function and tag, and of their parameters and attributes. `Application.cfc` settings are covered as the attributes of `cfapplication`. Deprecated functions, tags and attributes are recorded with the docs' advice, taken from their descriptions because the export has no deprecation field; the docs give the version for only a few of them.
 - [x] **Target Lucee version:** read from `app.cfengine` in the workspace folder's `server.json` (for example `lucee@6.2`), so snippets and hover documentation match the Lucee version you deploy to. Without a `server.json`, or when it doesn't name a Lucee version, assume the latest Lucee. Hover documentation warns about newer functions, tags, attributes and parameters, and snippets for newer functions and tags are marked "needs Lucee X" and listed lower.
 - [x] **`.cfs` files:** register script-only templates (supported by Lucee) as a CFScript language mode.
 - [x] **Grammar coverage for modern Lucee syntax:** `static` members and `static` blocks, sub-components, `import` and Java classes in CFML, closures and arrow functions, tags in script (`http url="…" { … }`), the Elvis and safe-navigation operators, `final` and `abstract`.
-- [x] **Grammar regression tests** built on the existing `vscode-textmate` setup, with a fixture per syntax feature.
+- [x] **Grammar regression tests** built on the existing `vscode-textmate` setup, with a test per syntax feature (`scripts/grammar.test.mts`).
 - [x] **Inline documentation** ([#12](https://github.com/ilich/vscode-coldfusion/issues/12)): hover documentation for built-in functions, member functions, tags and attributes (syntax, description, parameters, return type and the Lucee version that introduced it), and **CFML: Open Lucee Documentation** for the word at the cursor. Both read a structured docs file generated from the Lucee docs, so they work without a server. The hover warns when `server.json` targets an older Lucee than the item needs, and is off by default (`cfml.docs.hover.enabled`).
 
 ## Phase 2: Language server and code intelligence
