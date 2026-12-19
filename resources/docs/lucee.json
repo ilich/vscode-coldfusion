@@ -223,7 +223,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/argon2checkhash.html",
-            "returns": "boolean"
+            "returns": "boolean",
+            "deprecated": "Deprecated: renamed to Argon2Verify() for consistency with the {Algorithm}Hash/{Algorithm}Verify naming pattern."
         },
         {
             "name": "argon2Hash",
@@ -2649,7 +2650,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/cachekeyexists.html",
-            "returns": "boolean"
+            "returns": "boolean",
+            "deprecated": "this function is deprecated"
         },
         {
             "name": "cachePut",
@@ -2853,7 +2855,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/cacheremoveall.html",
-            "returns": "number"
+            "returns": "number",
+            "deprecated": "this function is deprecated, use instead cacheClear."
         },
         {
             "name": "cacheSetProperties",
@@ -3530,7 +3533,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/componentinfo.html",
-            "returns": "struct"
+            "returns": "struct",
+            "deprecated": "this function is deprecated, use function getMetadata instead."
         },
         {
             "name": "componentListPackage",
@@ -4838,7 +4842,8 @@
             "member": {
                 "name": "decrementValue",
                 "type": "numeric"
-            }
+            },
+            "deprecated": "this function is deprecated, use instead the -- operator"
         },
         {
             "name": "decrypt",
@@ -5523,7 +5528,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/empty.html",
-            "returns": "boolean"
+            "returns": "boolean",
+            "deprecated": "This function is deprecated, use instead IsEmpty()"
         },
         {
             "name": "encodeForCSS",
@@ -5718,7 +5724,8 @@
             "member": {
                 "name": "encodeForSQL",
                 "type": "string"
-            }
+            },
+            "deprecated": "this function is deprecated, use query parameters instead."
         },
         {
             "name": "encodeForURL",
@@ -6174,7 +6181,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/esapidecode.html",
-            "returns": "string"
+            "returns": "string",
+            "deprecated": "Deprecated legacy function. Use GuardDecode instead."
         },
         {
             "name": "esapiEncode",
@@ -6209,7 +6217,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/esapiencode.html",
-            "returns": "string"
+            "returns": "string",
+            "deprecated": "Deprecated legacy function. Use context-specific functions (e.g., encodeForHTML) instead."
         },
         {
             "name": "evaluate",
@@ -7360,7 +7369,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/generateargon2hash.html",
-            "returns": "string"
+            "returns": "string",
+            "deprecated": "Deprecated: use Argon2Hash() which defaults to OWASP-recommended settings (argon2id, 19 MB memory, 2 iterations)."
         },
         {
             "name": "generateBCryptHash",
@@ -7382,7 +7392,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/generatebcrypthash.html",
-            "returns": "string"
+            "returns": "string",
+            "deprecated": "Deprecated: renamed to BCryptHash() for consistency with the {Algorithm}Hash/{Algorithm}Verify naming pattern."
         },
         {
             "name": "generateBlake2bHash",
@@ -7696,7 +7707,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/generatescrypthash.html",
-            "returns": "string"
+            "returns": "string",
+            "deprecated": "Deprecated: renamed to SCryptHash() for consistency with the {Algorithm}Hash/{Algorithm}Verify naming pattern."
         },
         {
             "name": "generateSecretKey",
@@ -8002,7 +8014,8 @@
             "description": "this function is deprecated, use function CallStackGet instead.",
             "params": [],
             "url": "https://docs.lucee.org/reference/functions/getcurrentcontext.html",
-            "returns": "array"
+            "returns": "array",
+            "deprecated": "this function is deprecated, use function CallStackGet instead."
         },
         {
             "name": "getCurrentTemplatePath",
@@ -8184,7 +8197,8 @@
             "description": "This function is deprecated.",
             "params": [],
             "url": "https://docs.lucee.org/reference/functions/getk2serverdoccount.html",
-            "returns": "number"
+            "returns": "number",
+            "deprecated": "This function is deprecated."
         },
         {
             "name": "getK2ServerDocCountLimit",
@@ -8192,7 +8206,8 @@
             "description": "This function is deprecated.",
             "params": [],
             "url": "https://docs.lucee.org/reference/functions/getk2serverdoccountlimit.html",
-            "returns": "number"
+            "returns": "number",
+            "deprecated": "This function is deprecated."
         },
         {
             "name": "getKeyPairFromKeystore",
@@ -8751,7 +8766,8 @@
             "description": "This function is deprecated.\nUse the GetBaseTemplatePath() function instead.",
             "params": [],
             "url": "https://docs.lucee.org/reference/functions/gettemplatepath.html",
-            "returns": "any"
+            "returns": "any",
+            "deprecated": "This function is deprecated. Use the GetBaseTemplatePath() function instead."
         },
         {
             "name": "getTickCount",
@@ -8972,7 +8988,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/guardencode.html",
-            "returns": "string"
+            "returns": "string",
+            "deprecated": "Deprecated legacy function. Use context-specific functions (e.g., encodeForHTML) instead."
         },
         {
             "name": "hash",
@@ -9876,7 +9893,8 @@
             "member": {
                 "name": "drawImage",
                 "type": "image"
-            }
+            },
+            "deprecated": "this function is deprecated, use ImagePaste instead."
         },
         {
             "name": "imageDrawLine",
@@ -11539,7 +11557,8 @@
             "member": {
                 "name": "incrementValue",
                 "type": "numeric"
-            }
+            },
+            "deprecated": "this function is deprecated, use instead the ++ operator"
         },
         {
             "name": "inputBaseN",
@@ -14471,7 +14490,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/listtrim.html",
-            "returns": "string"
+            "returns": "string",
+            "deprecated": "this function is deprecated, use instead ListCompact"
         },
         {
             "name": "listValueCount",
@@ -15677,7 +15697,8 @@
             "description": "this function is deprecated, returns the current time on the server independent on lucee timezone definition",
             "params": [],
             "url": "https://docs.lucee.org/reference/functions/nowserver.html",
-            "returns": "datetime"
+            "returns": "datetime",
+            "deprecated": "this function is deprecated, returns the current time on the server independent on lucee timezone definition"
         },
         {
             "name": "nullValue",
@@ -16884,7 +16905,8 @@
             "member": {
                 "name": "getRow",
                 "type": "query"
-            }
+            },
+            "deprecated": "this function is deprecated, use function QueryRowData instead."
         },
         {
             "name": "queryInsertAt",
@@ -17668,7 +17690,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/quotedvaluelist.html",
-            "returns": "string"
+            "returns": "string",
+            "deprecated": "this function is deprecated, use instead the function queryColumnData"
         },
         {
             "name": "rand",
@@ -19110,7 +19133,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/s3deletebucket.html",
-            "returns": "query"
+            "returns": "query",
+            "deprecated": "deletes a bucket, this function is deprecated, use instead S3Delete."
         },
         {
             "name": "s3Download",
@@ -21268,7 +21292,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/storeaddacl.html",
-            "returns": "void"
+            "returns": "void",
+            "deprecated": "This function operates identically to \"S3AddACL\", making it deprecated."
         },
         {
             "name": "storeGetACL",
@@ -21283,7 +21308,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/storegetacl.html",
-            "returns": "object"
+            "returns": "object",
+            "deprecated": "This function operates identically to \"S3GetACL\", making it deprecated."
         },
         {
             "name": "storeGetMetaData",
@@ -21299,7 +21325,8 @@
             ],
             "url": "https://docs.lucee.org/reference/functions/storegetmetadata.html",
             "returns": "struct",
-            "since": "5.0.0.000"
+            "since": "5.0.0.000",
+            "deprecated": "This function operates identically to \"S3GetMetaData\", making it deprecated."
         },
         {
             "name": "storeSetACL",
@@ -21323,7 +21350,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/storesetacl.html",
-            "returns": "void"
+            "returns": "void",
+            "deprecated": "This function operates identically to \"S3SetACL\", making it deprecated."
         },
         {
             "name": "storeSetMetaData",
@@ -21344,7 +21372,8 @@
             ],
             "url": "https://docs.lucee.org/reference/functions/storesetmetadata.html",
             "returns": "void",
-            "since": "5.0.0.000"
+            "since": "5.0.0.000",
+            "deprecated": "This function operates identically to \"S3SetMetaData\", making it deprecated."
         },
         {
             "name": "stringEach",
@@ -23347,7 +23376,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/valuearray.html",
-            "returns": "array"
+            "returns": "array",
+            "deprecated": "this function is deprecated, use instead the function queryColumnData"
         },
         {
             "name": "valueList",
@@ -23375,7 +23405,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/valuelist.html",
-            "returns": "string"
+            "returns": "string",
+            "deprecated": "this function is deprecated, use instead the function queryColumnData"
         },
         {
             "name": "valueRef",
@@ -23423,7 +23454,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/verifyargon2hash.html",
-            "returns": "boolean"
+            "returns": "boolean",
+            "deprecated": "Deprecated: renamed to Argon2Verify() for consistency with the {Algorithm}Hash/{Algorithm}Verify naming pattern."
         },
         {
             "name": "verifyBCryptHash",
@@ -23451,7 +23483,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/verifybcrypthash.html",
-            "returns": "boolean"
+            "returns": "boolean",
+            "deprecated": "Deprecated: renamed to BCryptVerify() for consistency with the {Algorithm}Hash/{Algorithm}Verify naming pattern."
         },
         {
             "name": "verifySCryptHash",
@@ -23479,7 +23512,8 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/verifyscrypthash.html",
-            "returns": "boolean"
+            "returns": "boolean",
+            "deprecated": "Deprecated: renamed to SCryptVerify() for consistency with the {Algorithm}Hash/{Algorithm}Verify naming pattern."
         },
         {
             "name": "verifySignature",
@@ -24335,7 +24369,9 @@
                     "name": "requestTimeout",
                     "type": "timespan",
                     "required": false,
-                    "description": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)). It still works, but a request timeout can only interrupt the request thread, so it does not stop a blocking query, network call or native code. Set a timeout on the operation itself instead, such as the `timeout` of [[tag-query]] / [[function-queryexecute]] (or `this.tag.cfquery.timeout`) and [[tag-http]]. See [[request-timeout]].\n\nSets the amount of time Lucee will wait for a request to finish before a request timeout will be raised."
+                    "description": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)). It still works, but a request timeout can only interrupt the request thread, so it does not stop a blocking query, network call or native code. Set a timeout on the operation itself instead, such as the `timeout` of [[tag-query]] / [[function-queryexecute]] (or `this.tag.cfquery.timeout`) and [[tag-http]]. See [[request-timeout]].\n\nSets the amount of time Lucee will wait for a request to finish before a request timeout will be raised.",
+                    "deprecated": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)).",
+                    "deprecatedSince": "7.1.3"
                 },
                 {
                     "name": "setDomainCookies",
@@ -24957,7 +24993,8 @@
                     "name": "timeout",
                     "type": "any",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "expireURL",
@@ -25656,7 +25693,8 @@
                     "name": "content",
                     "type": "binary",
                     "required": false,
-                    "description": "this attribute is deprecated, use variable instead"
+                    "description": "this attribute is deprecated, use variable instead",
+                    "deprecated": "this attribute is deprecated, use variable instead"
                 },
                 {
                     "name": "variable",
@@ -26995,7 +27033,8 @@
                     "name": "enableCAB",
                     "type": "boolean",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "target",
@@ -27753,7 +27792,8 @@
                     "name": "multiPartType",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated, use instead the attribute \"multipart\"."
+                    "description": "This attribute has been deprecated, use instead the attribute \"multipart\".",
+                    "deprecated": "This attribute has been deprecated, use instead the attribute \"multipart\"."
                 },
                 {
                     "name": "getAsBinary",
@@ -28222,7 +28262,8 @@
                     "name": "debug",
                     "type": "boolean",
                     "required": false,
-                    "description": "this attribute is deprecated and ignored, log control happens via the logging framework directly."
+                    "description": "this attribute is deprecated and ignored, log control happens via the logging framework directly.",
+                    "deprecated": "this attribute is deprecated and ignored, log control happens via the logging framework directly."
                 },
                 {
                     "name": "generateUniqueFilenames",
@@ -28418,7 +28459,8 @@
                     "name": "external",
                     "type": "boolean",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "language",
@@ -29413,7 +29455,8 @@
                     "name": "filterFile",
                     "type": "string",
                     "required": false,
-                    "description": "this attribute is deprecated and no longer supported."
+                    "description": "this attribute is deprecated and no longer supported.",
+                    "deprecated": "this attribute is deprecated and no longer supported."
                 },
                 {
                     "name": "sort",
@@ -29610,19 +29653,22 @@
                     "name": "thread",
                     "type": "boolean",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "date",
                     "type": "boolean",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "time",
                     "type": "boolean",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "application",
@@ -30976,7 +31022,8 @@
                     "name": "debug",
                     "type": "boolean",
                     "required": false,
-                    "description": "this attribute is deprecated and ignored, log control happens via the logging framework directly."
+                    "description": "this attribute is deprecated and ignored, log control happens via the logging framework directly.",
+                    "deprecated": "this attribute is deprecated and ignored, log control happens via the logging framework directly."
                 },
                 {
                     "name": "maxRows",
@@ -31060,7 +31107,8 @@
                     "name": "dbVarName",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "value",
@@ -31078,7 +31126,8 @@
                     "name": "CFSQLType",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated, use instead the attribute \"sqltype\" that has exact the same functionality."
+                    "description": "This attribute has been deprecated, use instead the attribute \"sqltype\" that has exact the same functionality.",
+                    "deprecated": "This attribute has been deprecated, use instead the attribute \"sqltype\" that has exact the same functionality."
                 },
                 {
                     "name": "maxLength",
@@ -31231,13 +31280,15 @@
                     "name": "dbServer",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "dbName",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "tags",
@@ -31249,7 +31300,8 @@
                     "name": "connectString",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "username",
@@ -31297,13 +31349,15 @@
                     "name": "provider",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "providerDSN",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "debug",
@@ -31315,7 +31369,8 @@
                     "name": "cacheName",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "psq",
@@ -31357,7 +31412,8 @@
                     "name": "lazy",
                     "type": "boolean",
                     "required": false,
-                    "description": "**Deprecated** — use the [[function-querylazy]] function instead, which provides explicit row/block streaming via a listener callback and a bounded connection lifecycle.\n\nIf \"lazy\" is set to true (default \"false\") Lucee does not initially load all the data from the datasource.\n\nWhen \"true\" the data is only loaded when requested, this means the data is dependent on the datasource connection. If the datasource connection has been lost for some reason and the data has not yet been requested, Lucee throws an error if you try to access the data.\n\nThe \"lazy\" attribute only works if the following attributes are not used: cachewithin, cacheafter and result.\n\nWhen iteration completes the underlying ResultSet is held until the request ends or [[function-queryclose]] is called explicitly. This is the main reason `queryLazy()` is preferred — its connection lifetime is bounded by the function call."
+                    "description": "**Deprecated** — use the [[function-querylazy]] function instead, which provides explicit row/block streaming via a listener callback and a bounded connection lifecycle.\n\nIf \"lazy\" is set to true (default \"false\") Lucee does not initially load all the data from the datasource.\n\nWhen \"true\" the data is only loaded when requested, this means the data is dependent on the datasource connection. If the datasource connection has been lost for some reason and the data has not yet been requested, Lucee throws an error if you try to access the data.\n\nThe \"lazy\" attribute only works if the following attributes are not used: cachewithin, cacheafter and result.\n\nWhen iteration completes the underlying ResultSet is held until the request ends or [[function-queryclose]] is called explicitly. This is the main reason `queryLazy()` is preferred — its connection lifetime is bounded by the function call.",
+                    "deprecated": "**Deprecated** — use the [[function-querylazy]] function instead, which provides explicit row/block streaming via a listener callback and a bounded connection lifecycle."
                 },
                 {
                     "name": "params",
@@ -31414,7 +31470,8 @@
                     "name": "CFSQLType",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated, use the `sqlType` attribute instead which provides identical functionality.\n \t\n \tMaintained for backward compatibility with older code that used the CFML-specific naming convention."
+                    "description": "This attribute has been deprecated, use the `sqlType` attribute instead which provides identical functionality.\n \t\n \tMaintained for backward compatibility with older code that used the CFML-specific naming convention.",
+                    "deprecated": "This attribute has been deprecated, use the `sqlType` attribute instead which provides identical functionality."
                 },
                 {
                     "name": "maxLength",
@@ -31815,13 +31872,15 @@
                     "name": "external",
                     "type": "boolean",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "language",
                     "type": "string",
                     "required": false,
-                    "description": "Deprecated. This attribute is now ignored and the language of the collection is used to perform the search."
+                    "description": "Deprecated. This attribute is now ignored and the language of the collection is used to perform the search.",
+                    "deprecated": "Deprecated. This attribute is now ignored and the language of the collection is used to perform the search."
                 },
                 {
                     "name": "category",
@@ -32207,6 +32266,7 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/servlet.html",
+            "deprecated": "This tag has been deprecated and is non-functional.",
             "body": "none"
         },
         {
@@ -32218,28 +32278,33 @@
                     "name": "name",
                     "type": "string",
                     "required": true,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "value",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "variable",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 },
                 {
                     "name": "type",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/servletparam.html",
+            "deprecated": "This tag has been deprecated and is non-functional.",
             "body": "none"
         },
         {
@@ -32313,7 +32378,9 @@
                     "name": "requestTimeOut",
                     "type": "number",
                     "required": false,
-                    "description": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)). It still works, but a request timeout can only interrupt the request thread, so it does not stop a blocking query, network call or native code. Set a timeout on the operation itself instead, such as the `timeout` of [[tag-query]] / [[function-queryexecute]] (or `this.tag.cfquery.timeout`) and [[tag-http]]. See [[request-timeout]].\n\nNumber of seconds. Time limit, after which CFML processes the page as an unresponsive thread.\n\nOverrides the timeout set in the Lucee Administrator.\n\nIf one specifies a `requesttimeout` of `0`, the request will not time out."
+                    "description": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)). It still works, but a request timeout can only interrupt the request thread, so it does not stop a blocking query, network call or native code. Set a timeout on the operation itself instead, such as the `timeout` of [[tag-query]] / [[function-queryexecute]] (or `this.tag.cfquery.timeout`) and [[tag-http]]. See [[request-timeout]].\n\nNumber of seconds. Time limit, after which CFML processes the page as an unresponsive thread.\n\nOverrides the timeout set in the Lucee Administrator.\n\nIf one specifies a `requesttimeout` of `0`, the request will not time out.",
+                    "deprecated": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)).",
+                    "deprecatedSince": "7.1.3"
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/setting.html",
@@ -32625,7 +32692,8 @@
                     "name": "cacheName",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been deprecated and is non-functional."
+                    "description": "This attribute has been deprecated and is non-functional.",
+                    "deprecated": "This attribute has been deprecated and is non-functional."
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/storedproc.html",
