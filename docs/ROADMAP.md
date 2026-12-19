@@ -53,7 +53,11 @@ Version 1.2.0 provides:
 - A context-aware comment command (`Ctrl+/` / `Cmd+/`).
 - DocBox support: highlighted doc comments, generated docblocks and `@` completion, and DocBox documentation generated through CommandBox.
 - CommandBox server commands: set the Lucee version in `server.json`, and start and stop the server in a terminal.
+
+Not released yet (on the `main` branch):
+
 - Lucee documentation on hover for built-in functions, member functions, tags and tag attributes, off by default (`cfml.docs.hover.enabled`), with a warning when the Lucee version in `server.json` is older than the one that introduced them. **CFML: Open Lucee Documentation** opens the docs.lucee.org page for the word at the cursor.
+- Highlighting for modern Lucee syntax: the Elvis and safe-navigation operators, and Java class paths in `import` and `new java:`.
 
 There is no code intelligence for your own code yet: no completion from your own code, no navigation and no error checking.
 
@@ -97,7 +101,8 @@ The full set of capabilities, grouped by area, with the phase that delivers each
 | Editing | Function and tag snippets | ✅ |
 | Editing | Context-aware comments | ✅ |
 | Editing | `.cfs` script files | ✅ |
-| Editing | Lucee-only syntax, semantic highlighting | 1, 2 |
+| Editing | Highlighting for modern Lucee syntax | ✅ |
+| Editing | Semantic highlighting | 2 |
 | Editing | Auto-closing and linked editing of tag pairs, matching-tag navigation | 2 |
 | Code intelligence | Completion for built-in and user-defined functions, tags, attributes, scopes, components and variables | 2 |
 | Code intelligence | Hover documentation for built-in functions and tags, open Lucee docs | ✅ |
@@ -136,8 +141,8 @@ Prepare the codebase, the language data and the grammar for everything that foll
 - [ ] **Lucee language data:** generate definitions from the Lucee docs. Record for each function, member function, tag, attribute and `Application.cfc` setting the Lucee version that introduced or deprecated it. *Progress:* `pnpm run sync:lucee-docs` writes `resources/docs/lucee.json` with the syntax, description, parameters, return type, member function, docs link and introduced-in version of every function and tag, and of their parameters and attributes. Still to do: `Application.cfc` settings, and deprecations, which the Lucee docs export doesn't record in a structured form.
 - [ ] **Target Lucee version:** read from `app.cfengine` in the workspace folder's `server.json` (for example `lucee@6.2`), so snippets and hover documentation match the Lucee version you deploy to. Without a `server.json`, or when it doesn't name a Lucee version, assume the latest Lucee. *Progress:* hover documentation follows it. Still to do: snippets.
 - [x] **`.cfs` files:** register script-only templates (supported by Lucee) as a CFScript language mode.
-- [ ] **Grammar coverage for modern Lucee syntax:** `static` members and `static` blocks, sub-components, `import` and Java classes in CFML, closures and arrow functions, tags in script (`http url="…" { … }`), the Elvis and safe-navigation operators, `final` and `abstract`.
-- [ ] **Grammar regression tests** built on the existing `vscode-textmate` setup, with a fixture per syntax feature.
+- [x] **Grammar coverage for modern Lucee syntax:** `static` members and `static` blocks, sub-components, `import` and Java classes in CFML, closures and arrow functions, tags in script (`http url="…" { … }`), the Elvis and safe-navigation operators, `final` and `abstract`.
+- [x] **Grammar regression tests** built on the existing `vscode-textmate` setup, with a fixture per syntax feature.
 - [x] **Inline documentation** ([#12](https://github.com/ilich/vscode-coldfusion/issues/12)): hover documentation for built-in functions, member functions, tags and attributes (syntax, description, parameters, return type and the Lucee version that introduced it), and **CFML: Open Lucee Documentation** for the word at the cursor. Both read a structured docs file generated from the Lucee docs, so they work without a server. The hover warns when `server.json` targets an older Lucee than the item needs, and is off by default (`cfml.docs.hover.enabled`).
 
 ## Phase 2: Language server and code intelligence
