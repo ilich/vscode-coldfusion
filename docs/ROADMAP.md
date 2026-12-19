@@ -332,7 +332,7 @@ Features that go further than a traditional CFML IDE.
 
 ## Supported Lucee versions
 
-- **Highlighting, snippets and hover documentation** work without a server. Both follow the Lucee version in `server.json`, or the latest Lucee when there isn't one.
+- **Highlighting, snippets and hover documentation** work without a server. Snippets and hover documentation follow the Lucee version in `server.json`, or the latest Lucee when there isn't one.
 - **Code intelligence** (Phases 2, 3 and 7) needs Lucee 6.1 or newer, the first release with the built-in language server.
 - **Server features** target the Lucee releases that are supported when each phase ships, starting with Lucee 6.2 (LTS) and 7.x. Features that depend on a specific release say so in the documentation: for example, the extension-based step debugger needs Lucee 7.1 or newer, and the Java-agent debugger needs 6.2 or newer.
 - Lucee versions that have reached end of life are supported on a best-effort basis.
