@@ -8,6 +8,14 @@ import { CFSCRIPT_LANGUAGE_ID } from "../../languages";
 /** Identifiers for word-based suggestions: CFML variable and function names. Number-only words are not matched. */
 const WORD_PATTERN = /[A-Za-z_$][\w$]*/g;
 
+/**
+ * Sort keys. VS Code compares sortText only when both items have one, falls back to the label otherwise, and drops
+ * a sortText equal to the label. So every item gets a key that differs from its label, and snippets newer than the
+ * project's Lucee version get a later one.
+ */
+const SORT_USABLE = "1";
+const SORT_NEWER = "2";
+
 function labelText(item: vscode.CompletionItem): string {
     return typeof item.label === "string" ? item.label : item.label.label;
 }
@@ -29,8 +37,9 @@ export class CfmlSnippetsCompletionProvider implements vscode.CompletionItemProv
         position: vscode.Position,
     ): Promise<vscode.CompletionItem[]> {
         const cfml = await this.dataSource.getSnippets();
-        const docs = await this.docs();
         const target = this.target(document);
+        // Without a target version nothing is marked, so the docs file isn't needed.
+        const docs = target === undefined ? undefined : await this.docs().catch(() => undefined);
         const completions: vscode.CompletionItem[] = [];
 
         if (cfml.functions !== null) {
@@ -56,14 +65,16 @@ export class CfmlSnippetsCompletionProvider implements vscode.CompletionItemProv
         const labels = new Set(completions.map((item) => labelText(item).toLowerCase()));
         for (const word of this.documentWords(document, position)) {
             if (!labels.has(word.toLowerCase())) {
-                completions.push(new vscode.CompletionItem(word, vscode.CompletionItemKind.Text));
+                const item = new vscode.CompletionItem(word, vscode.CompletionItemKind.Text);
+                item.sortText = SORT_USABLE + word;
+                completions.push(item);
             }
         }
 
         return completions;
     }
 
-    /** A snippet newer than the target Lucee version stays, marked: a label note, sorted last, the hover's warning. */
+    /** A snippet newer than the target Lucee version stays, marked: a label note, sorted lower, the hover's warning. */
     private markIfNewer(
         item: vscode.CompletionItem,
         prefix: string,
@@ -72,11 +83,12 @@ export class CfmlSnippetsCompletionProvider implements vscode.CompletionItemProv
     ): void {
         const warning = versionWarning(since, target);
         if (!warning || since === undefined) {
+            item.sortText = SORT_USABLE + prefix;
             return;
         }
 
         item.label = { label: prefix, description: `needs Lucee ${neededVersion(since, target)}` };
-        item.sortText = `~${prefix}`;
+        item.sortText = SORT_NEWER + prefix;
         const documentation = item.documentation instanceof vscode.MarkdownString ? item.documentation.value : "";
         item.documentation = new vscode.MarkdownString(`${warning}\n\n${documentation}`);
     }

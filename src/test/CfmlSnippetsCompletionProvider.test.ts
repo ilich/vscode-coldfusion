@@ -153,15 +153,25 @@ suite("CfmlSnippetsCompletionProvider", () => {
         test("a function newer than the target is marked, sorted after and warned", async () => {
             const items = await itemsFor("<cfset x = a|>", "6.2.1");
             const arrayAppend = find(items, "arrayAppend");
-            const len = find(items, "len");
             assert.deepStrictEqual(arrayAppend.label, { label: "arrayAppend", description: "needs Lucee 7.0.2" });
-            assert.ok((len.sortText ?? "len") < (arrayAppend.sortText ?? "arrayAppend"));
             assert.ok(
                 documentation(arrayAppend).startsWith(
                     "Needs Lucee 7.0.2. This project uses Lucee 6.2.1 (server.json).",
                 ),
                 documentation(arrayAppend),
             );
+        });
+
+        // VS Code compares sortText only when both items have one, falls back to the label otherwise, and drops a
+        // sortText equal to the label. So every item needs its own sortText for the marked ones to sort lower.
+        test("a newer snippet sorts after its usable neighbours", async () => {
+            const items = await itemsFor("<cfset arrayFoo = 1>\n<cfset x = arr|>", "6.2.1");
+            for (const item of items) {
+                assert.ok(item.sortText && item.sortText !== labelText(item), `${labelText(item)}: ${item.sortText}`);
+            }
+            const sort = (name: string) => find(items, name).sortText!;
+            assert.ok(sort("arrayEach") < sort("arrayAppend"));
+            assert.ok(sort("arrayFoo") < sort("arrayAppend"));
         });
 
         test("a newer tag is marked too", async () => {
@@ -183,6 +193,22 @@ suite("CfmlSnippetsCompletionProvider", () => {
         test("multi-tag snippets are never marked", async () => {
             const items = await itemsFor("cfif|", "5.0");
             assert.strictEqual(find(items, "cfif/cfelse").label, "cfif/cfelse");
+        });
+
+        test("snippets are unmarked when the docs loader fails", async () => {
+            const items = await itemsFor("cfq|", "6.2.1", async () => {
+                throw new Error("broken docs");
+            });
+            assert.strictEqual(find(items, "arrayAppend").label, "arrayAppend");
+        });
+
+        test("the docs aren't loaded without a target version", async () => {
+            let loads = 0;
+            await itemsFor("cfq|", undefined, async () => {
+                loads++;
+                return testDocs;
+            });
+            assert.strictEqual(loads, 0);
         });
 
         test("snippets are unmarked when the docs don't load", async () => {
