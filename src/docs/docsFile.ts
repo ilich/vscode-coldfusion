@@ -11,6 +11,10 @@ export interface DocParam {
     description?: string;
     /** `minimum_version`, omitted when empty. */
     since?: string;
+    /** The description's sentence saying the parameter is deprecated. Omitted when it isn't. */
+    deprecated?: string;
+    /** The version named in that sentence ("deprecated since Lucee 7.1.3"), when there is one. */
+    deprecatedSince?: string;
 }
 
 export interface DocEntry {
@@ -25,6 +29,10 @@ export interface DocEntry {
     member?: { name: string; type: string };
     /** `engines.lucee.minimum_version`, omitted when empty. */
     since?: string;
+    /** The description's sentence saying the function or tag is deprecated. Omitted when it isn't. */
+    deprecated?: string;
+    /** The version named in that sentence, when there is one. */
+    deprecatedSince?: string;
     /** `engines.lucee.docs`. Entries without it are skipped. */
     url: string;
     /** Tags only. */

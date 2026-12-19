@@ -234,6 +234,71 @@ export function buildSnippets(docs: LuceeDocs): Snippets {
     };
 }
 
+/**
+ * Sentences of a description: split after . ! ? followed by whitespace (not after "e.g." or "i.e."), and at a ; with
+ * no space after it, which some descriptions use to join two sentences ("…operator;Decrements…"), unlike "&amp; ".
+ */
+function sentences(text: string): string[] {
+    return text
+        .split(/(?<![.\s][a-z]\.[a-z]\.)(?<=[.!?])\s+|;(?=\S)/i)
+        .map((sentence) => sentence.trim())
+        .filter(Boolean);
+}
+
+const DEPRECATED_SENTENCE = [
+    // "Deprecated: renamed to …", "**Deprecated** since Lucee 7.1.3 …", "Deprecated legacy function."
+    /^\*{0,2}deprecated\b/i,
+    // "this function is deprecated, use …", "This attribute has been deprecated and is non-functional."
+    /\bthis (?:function|tag|attribute) (?:is|has been) deprecated\b/i,
+    // "… operates identically to "S3AddACL", making it deprecated."
+    /\bmaking it deprecated\b/i,
+    // "This attribute has been obsoleted and removed from the language."
+    /\bthis (?:function|tag|attribute) (?:is|has been) obsoleted\b/i,
+];
+
+/**
+ * The Lucee docs export has no deprecation field; descriptions say it in a few fixed phrasings. Returns the
+ * sentence that does (plus the next one when it only says "Deprecated." or the next gives the replacement), and
+ * the version when it names one. Mentions of another, deprecated name ("Use this instead of the deprecated X") and
+ * deprecated values in a list ("* CFMX_COMPAT: Deprecated.") don't count.
+ */
+export function deprecation(
+    description: string | undefined,
+): { deprecated: string; deprecatedSince?: string } | undefined {
+    // A description that leads with a notice paragraph ("**Deprecated** since 7.1.3 … Set a timeout … instead.") keeps
+    // all of it: the advice often comes a few sentences later.
+    const [first, ...rest] = (description ?? "").trim().split(/\n\s*\n/);
+    if (rest.length > 0 && DEPRECATED_SENTENCE[0].test(first)) {
+        return withSince(first.trim());
+    }
+
+    const parts = sentences(description ?? "");
+    const index = parts.findIndex((sentence) => DEPRECATED_SENTENCE.some((pattern) => pattern.test(sentence)));
+    if (index < 0) {
+        return undefined;
+    }
+
+    let deprecated = parts[index];
+    const next = parts[index + 1];
+    if (next && (/^\W*deprecated\W*$/i.test(deprecated) || /^use\b/i.test(next))) {
+        deprecated = `${deprecated} ${next}`;
+    }
+
+    return withSince(deprecated);
+}
+
+function withSince(deprecated: string): { deprecated: string; deprecatedSince?: string } {
+    const since = /deprecated\**\s+since\s+(?:Lucee\s+)?(\d+(?:\.\d+)+)/i.exec(deprecated)?.[1];
+    return since ? { deprecated, deprecatedSince: since } : { deprecated };
+}
+
+function addDeprecation(target: DocEntry | DocParam, description: string | undefined): void {
+    const found = deprecation(description);
+    if (found) {
+        Object.assign(target, found);
+    }
+}
+
 function docParam(param: LuceeDocParam): DocParam {
     const result: DocParam = { name: param.name, type: param.type, required: param.required === true };
     const value = defaultValue(param);
@@ -258,6 +323,7 @@ function docParam(param: LuceeDocParam): DocParam {
         result.since = param.minimum_version;
     }
 
+    addDeprecation(result, description);
     return result;
 }
 
@@ -286,6 +352,8 @@ function docEntry(item: LuceeDoc, isFunction: boolean): DocEntry | undefined {
     if (since) {
         entry.since = since;
     }
+
+    addDeprecation(entry, entry.description);
 
     if (!isFunction && item.body) {
         entry.body = item.body;

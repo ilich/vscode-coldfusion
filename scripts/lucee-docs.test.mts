@@ -10,6 +10,7 @@ import {
     CLOSED_TAGS,
     createFunctionSnippet,
     createTagSnippet,
+    deprecation,
     diffTagPatterns,
     EXCLUDED_TAGS,
     functionName,
@@ -551,5 +552,141 @@ describe("loadLuceeDocs and the CLI", () => {
 
     test("rejects unknown options", () => {
         assert.throws(() => run(["--doc", docsDir]), /Unknown option '--doc'/);
+    });
+});
+
+describe("deprecation", () => {
+    test("this function is deprecated, with the advice that follows", () => {
+        assert.deepEqual(deprecation("this function is deprecated, use instead ListCompact"), {
+            deprecated: "this function is deprecated, use instead ListCompact",
+        });
+    });
+
+    test("a sentence that starts with Deprecated", () => {
+        assert.deepEqual(deprecation("Deprecated: renamed to Argon2Verify() for consistency. Verifies a hash."), {
+            deprecated: "Deprecated: renamed to Argon2Verify() for consistency.",
+        });
+    });
+
+    test("a tag or attribute that has been deprecated", () => {
+        assert.equal(
+            deprecation("This tag has been deprecated and is non-functional.")?.deprecated,
+            "This tag has been deprecated and is non-functional.",
+        );
+        assert.equal(
+            deprecation('This attribute has been deprecated, use instead the attribute "multipart".')?.deprecated,
+            'This attribute has been deprecated, use instead the attribute "multipart".',
+        );
+    });
+
+    test("a notice paragraph is kept whole, with its version", () => {
+        const notice =
+            "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://x)). It still works, but it can't stop a query. " +
+            "Set a timeout on the operation itself instead.";
+        assert.deepEqual(deprecation(`${notice}\n\nSets the amount of time Lucee waits.\n`), {
+            deprecated: notice,
+            deprecatedSince: "7.1.3",
+        });
+    });
+
+    test("a lone Deprecated. takes the sentence after it", () => {
+        assert.equal(
+            deprecation("Deprecated. This attribute is now ignored and the collection's language is used.")?.deprecated,
+            "Deprecated. This attribute is now ignored and the collection's language is used.",
+        );
+    });
+
+    test("an attribute that has been obsoleted", () => {
+        assert.equal(
+            deprecation("This attribute has been obsoleted and removed from the language. It is non-functional.")
+                ?.deprecated,
+            "This attribute has been obsoleted and removed from the language.",
+        );
+    });
+
+    test("an entity's semicolon and an abbreviation don't end the sentence", () => {
+        assert.equal(
+            deprecation("this function is deprecated, use A &amp; B instead.")?.deprecated,
+            "this function is deprecated, use A &amp; B instead.",
+        );
+        assert.equal(
+            deprecation("this function is deprecated, use a newer one, e.g. X. Other text.")?.deprecated,
+            "this function is deprecated, use a newer one, e.g. X.",
+        );
+    });
+
+    test("making it deprecated, mid-description", () => {
+        assert.equal(
+            deprecation('Adds an ACL. This function operates identically to "S3AddACL", making it deprecated. More.')
+                ?.deprecated,
+            'This function operates identically to "S3AddACL", making it deprecated.',
+        );
+    });
+
+    test("stops at a semicolon that starts the next sentence", () => {
+        assert.equal(
+            deprecation("this function is deprecated, use instead the -- operator;Decrements the current number")
+                ?.deprecated,
+            "this function is deprecated, use instead the -- operator",
+        );
+    });
+
+    test("a replacement that mentions the deprecated name is not deprecated", () => {
+        assert.equal(
+            deprecation("Generates a hash. Use this instead of the deprecated GenerateArgon2Hash()."),
+            undefined,
+        );
+    });
+
+    test("deprecated values of an attribute don't deprecate the attribute", () => {
+        for (const text of [
+            "The algorithm. * MD5: default. * CFMX_COMPAT: Deprecated. Lucee uses the MD5 algorithm instead.",
+            'values are: - true (default): compression enabled - none (deprecated): use "false" instead',
+            "**perl**: Perl5 engine. Default up to Lucee 8, **deprecated**: Lucee 9 uses `java` as default.",
+            "- warn,warning: Use of deprecated APIs, poor use of API",
+            undefined,
+        ]) {
+            assert.equal(deprecation(text), undefined, text);
+        }
+    });
+
+    test("buildDocsFile records deprecations on entries and parameters", () => {
+        const file = buildDocsFile({
+            functions: [
+                {
+                    name: "ListTrim",
+                    type: "function",
+                    description: "this function is deprecated, use instead ListCompact",
+                    engines: { lucee: { docs: "https://docs.lucee.org/x.html" } },
+                    params: [],
+                },
+            ],
+            tags: [
+                {
+                    name: "cfquery",
+                    type: "tag",
+                    description: "Runs SQL.",
+                    engines: { lucee: { docs: "https://docs.lucee.org/q.html" } },
+                    params: [
+                        {
+                            name: "dbName",
+                            type: "string",
+                            required: false,
+                            description: "This attribute has been deprecated and is non-functional.",
+                        },
+                        {
+                            name: "requestTimeout",
+                            type: "numeric",
+                            required: false,
+                            description: "**Deprecated** since Lucee 7.1.3. It still works.\n\nSets the timeout.",
+                        },
+                    ],
+                },
+            ],
+        });
+        assert.equal(file.functions[0].deprecated, "this function is deprecated, use instead ListCompact");
+        assert.equal(file.tags[0].params[0].deprecated, "This attribute has been deprecated and is non-functional.");
+        assert.equal(file.tags[0].params[1].deprecatedSince, "7.1.3");
+        assert.ok(!("deprecated" in file.tags[0]));
     });
 });
