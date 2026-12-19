@@ -5,6 +5,7 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { DEFAULT_DOCS_DIR, SOURCE_FILE } from "./download-lucee-docs.mts";
 import {
+    buildDocsFile,
     buildSnippets,
     CLOSED_TAGS,
     createFunctionSnippet,
@@ -230,6 +231,92 @@ describe("buildSnippets", () => {
     });
 });
 
+describe("buildDocsFile", () => {
+    const arrayAppend: LuceeDoc = {
+        name: "ArrayAppend",
+        type: "function",
+        syntax: "arrayAppend(array, value)",
+        description: "Appends a value.",
+        returns: "boolean",
+        member_details: { name: "append", type: "array", returns: "array" },
+        engines: {
+            lucee: {
+                docs: "https://docs.lucee.org/reference/functions/arrayappend.html",
+                minimum_version: "6.0.0.105",
+            },
+        },
+        params: [{ name: "array", type: "array", required: true }],
+    };
+    const linked = { lucee: { docs: "https://docs.lucee.org/x.html" } };
+
+    test("keeps syntax, description, returns, member function, version and link", () => {
+        const entry = buildDocsFile({ tags: [], functions: [arrayAppend] }).functions[0];
+        assert.equal(entry.name, "arrayAppend");
+        assert.equal(entry.syntax, "arrayAppend(array, value)");
+        assert.equal(entry.description, "Appends a value.");
+        assert.deepEqual(entry.member, { name: "append", type: "array" });
+        assert.equal(entry.since, "6.0.0.105");
+        assert.equal(entry.url, "https://docs.lucee.org/reference/functions/arrayappend.html");
+        assert.equal(entry.returns, "boolean");
+    });
+
+    test("omits empty versions, missing returns and member details", () => {
+        const doc: LuceeDoc = {
+            name: "abs",
+            type: "function",
+            description: "",
+            engines: { lucee: { docs: "https://docs.lucee.org/abs.html", minimum_version: "" } },
+        };
+        const entry = buildDocsFile({ tags: [], functions: [doc] }).functions[0];
+        assert.ok(!("since" in entry));
+        assert.ok(!("returns" in entry));
+        assert.ok(!("member" in entry));
+        assert.deepEqual(entry.params, []);
+    });
+
+    test("parameters: aliases split, defaults as text, per-parameter version", () => {
+        const doc: LuceeDoc = {
+            name: "f",
+            type: "function",
+            description: "",
+            engines: linked,
+            params: [
+                { name: "a", type: "string", aliases: "a, b," },
+                { name: "b", type: "string", default: false },
+                { name: "c", type: "numeric", default: 0 },
+                { name: "d", type: "boolean", default: "false", minimum_version: "7.0.0.1", required: true },
+            ],
+        };
+        const [a, b, c, d] = buildDocsFile({ tags: [], functions: [doc] }).functions[0].params;
+        assert.deepEqual(a.aliases, ["a", "b"]);
+        assert.equal(a.required, false);
+        assert.ok(!("default" in b));
+        assert.ok(!("aliases" in b));
+        assert.equal(c.default, "0");
+        assert.equal(d.default, "false");
+        assert.equal(d.since, "7.0.0.1");
+        assert.equal(d.required, true);
+    });
+
+    test("tags are lower-case with the cf prefix and keep body", () => {
+        const doc: LuceeDoc = { name: "cfQuery", type: "tag", body: "required", description: "", engines: linked };
+        const entry = buildDocsFile({ tags: [doc], functions: [] }).tags[0];
+        assert.equal(entry.name, "cfquery");
+        assert.equal(entry.body, "required");
+    });
+
+    test("skips entries without a docs link and records the source", () => {
+        const docs = { tags: [], functions: [arrayAppend, { name: "nolink", type: "function", description: "" }] };
+        const file = buildDocsFile(docs, "x.zip, SHA-1 1234");
+        assert.deepEqual(
+            file.functions.map((f) => f.name),
+            ["arrayAppend"],
+        );
+        assert.equal(file.source, "x.zip, SHA-1 1234");
+        assert.ok(!("source" in buildDocsFile(docs)));
+    });
+});
+
 describe("tagNamePattern", () => {
     test("joins tag names into a regex alternation, including excluded tags", () => {
         const pattern = tagNamePattern({
@@ -323,14 +410,15 @@ describe("loadLuceeDocs and the CLI", () => {
     let docsDir: string;
     let out: string;
     let grammarFile: string;
+    let docsOut: string;
 
     function writeDoc(file: string, content: unknown) {
         fs.writeFileSync(path.join(docsDir, file), JSON.stringify(content));
     }
 
-    /** Runs the CLI against the fake docs. Always passes --out and --grammar so the real files are never touched. */
+    /** Runs the CLI against the fake docs. Always passes --out, --grammar and --docs-out so the real files are never touched. */
     function cli(...args: string[]) {
-        return run(["--docs", docsDir, "--out", out, "--grammar", grammarFile, ...args]);
+        return run(["--docs", docsDir, "--out", out, "--grammar", grammarFile, "--docs-out", docsOut, ...args]);
     }
 
     const readJson = (file: string) => JSON.parse(fs.readFileSync(path.join(out, file), "utf8"));
@@ -340,6 +428,7 @@ describe("loadLuceeDocs and the CLI", () => {
         docsDir = path.join(tmp, "lucee-docs");
         out = path.join(tmp, "out");
         grammarFile = path.join(tmp, "cfml.tmLanguage");
+        docsOut = path.join(tmp, "docs", "lucee.json");
         fs.mkdirSync(docsDir, { recursive: true });
         writeDoc("listlast.json", listLast);
         writeDoc("cfargument.json", cfargument);
@@ -390,11 +479,11 @@ describe("loadLuceeDocs and the CLI", () => {
         );
     });
 
-    test("by default syncs both the snippets and the grammar", () => {
+    test("by default syncs the snippets, the docs file and the grammar", () => {
         const result = cli();
         assert.deepEqual(
             result.written.map((f) => path.basename(f)),
-            ["functions.json", "tags.json", "cfml.tmLanguage"],
+            ["functions.json", "tags.json", "cfml.tmLanguage", "lucee.json"],
         );
         assert.deepEqual(
             readJson("functions.json").map((s: { prefix: string }) => s.prefix),

@@ -12,6 +12,9 @@ import { readSettings } from "./docbox/settings";
 import { windowUi } from "./docbox/DocBoxCommands";
 import { fetchLuceeVersions } from "./lucee/serverJson";
 import { CFML_LANGUAGES } from "./languages";
+import { LuceeDocs } from "./docs/LuceeDocs";
+import { openLuceeDocs } from "./docs/openDocsCommand";
+import { LuceeDocsHoverProvider, TargetVersions } from "./docs/LuceeDocsHoverProvider";
 
 function isEnabled(paramName: string, defaultValue: boolean = true): boolean {
     let enabled: boolean;
@@ -79,11 +82,36 @@ function activateLucee(context: vscode.ExtensionContext) {
     );
 }
 
+function activateDocs(context: vscode.ExtensionContext) {
+    let loaded: Promise<LuceeDocs | undefined> | undefined;
+    const docs = () => (loaded ??= LuceeDocs.load());
+    const targets = new TargetVersions();
+    const watcher = vscode.workspace.createFileSystemWatcher("**/server.json");
+    context.subscriptions.push(
+        watcher,
+        vscode.commands.registerCommand("cfml.docs.open", async () =>
+            openLuceeDocs(vscode.window.activeTextEditor, await docs(), windowUi),
+        ),
+        watcher.onDidChange(() => targets.clear()),
+        watcher.onDidCreate(() => targets.clear()),
+        watcher.onDidDelete(() => targets.clear()),
+        vscode.languages.registerHoverProvider(
+            CFML_LANGUAGES,
+            new LuceeDocsHoverProvider(
+                docs,
+                (document) => targets.get(document),
+                () => isEnabled("docs.hover.enabled", false),
+            ),
+        ),
+    );
+}
+
 export function activate(context: vscode.ExtensionContext) {
     activateCommentsSupport(context);
     activateSnippets(context);
     activateDocBox(context);
     activateLucee(context);
+    activateDocs(context);
 }
 
 export function deactivate() {

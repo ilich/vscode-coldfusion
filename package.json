@@ -61,6 +61,11 @@
                 "title": "Open DocBox Documentation"
             },
             {
+                "command": "cfml.docs.open",
+                "category": "CFML",
+                "title": "Open Lucee Documentation"
+            },
+            {
                 "command": "cfml.lucee.install",
                 "category": "CFML",
                 "title": "Install Lucee Server"
@@ -84,6 +89,19 @@
             }
         ],
         "menus": {
+            "commandPalette": [
+                {
+                    "command": "cfml.docs.open",
+                    "when": "editorLangId == cfml || editorLangId == cfscript"
+                }
+            ],
+            "editor/context": [
+                {
+                    "command": "cfml.docs.open",
+                    "group": "navigation",
+                    "when": "editorLangId == cfml || editorLangId == cfscript"
+                }
+            ],
             "editor/title/run": [
                 {
                     "command": "cfml.lucee.start",
@@ -158,6 +176,11 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Enable CFML snippets"
+                },
+                "cfml.docs.hover.enabled": {
+                    "type": "boolean",
+                    "default": false,
+                    "markdownDescription": "Show Lucee documentation when you hover a built-in function, member function, tag or tag attribute. **CFML: Open Lucee Documentation** works either way."
                 },
                 "cfml.docbox.boxPath": {
                     "type": "string",

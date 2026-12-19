@@ -5,6 +5,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ISnippet } from "../src/data/CfmlSnippetsDataSource.ts";
+import type { DocEntry, DocParam, DocsFile } from "../src/docs/docsFile.ts";
 
 /** A parameter of a tag or function, as described in the Lucee docs JSON. */
 export interface LuceeDocParam {
@@ -16,6 +17,7 @@ export interface LuceeDocParam {
     default?: string | number | boolean;
     /** Other accepted names, comma-separated. */
     aliases?: string;
+    minimum_version?: string;
 }
 
 /** A Lucee docs entry. Only tags and functions are used; other types (listings) are ignored. */
@@ -27,7 +29,9 @@ export interface LuceeDoc {
     params?: LuceeDocParam[];
     /** Tags only: whether the tag takes a body and a closing tag. */
     body?: "required" | "optional" | "none";
-    engines?: { lucee?: { docs?: string } };
+    syntax?: string;
+    member_details?: { name: string; type: string; returns?: string };
+    engines?: { lucee?: { docs?: string; minimum_version?: string } };
 }
 
 export interface LuceeDocs {
@@ -228,6 +232,74 @@ export function buildSnippets(docs: LuceeDocs): Snippets {
         functions: docs.functions.map(createFunctionSnippet),
         tags: docs.tags.filter((tag) => !EXCLUDED_TAGS.includes(tag.name)).map(createTagSnippet),
     };
+}
+
+function docParam(param: LuceeDocParam): DocParam {
+    const result: DocParam = { name: param.name, type: param.type, required: param.required === true };
+    const value = defaultValue(param);
+    if (value !== undefined) {
+        result.default = value;
+    }
+
+    const aliases = (param.aliases ?? "")
+        .split(",")
+        .map((alias) => alias.trim())
+        .filter(Boolean);
+    if (aliases.length > 0) {
+        result.aliases = aliases;
+    }
+
+    const description = param.description?.trim();
+    if (description) {
+        result.description = description;
+    }
+
+    if (param.minimum_version) {
+        result.since = param.minimum_version;
+    }
+
+    return result;
+}
+
+function docEntry(item: LuceeDoc, isFunction: boolean): DocEntry | undefined {
+    const url = item.engines?.lucee?.docs;
+    if (!url) {
+        return undefined;
+    }
+
+    const entry: DocEntry = {
+        name: isFunction ? functionName(item.name) : item.name.toLowerCase(),
+        syntax: item.syntax ?? "",
+        description: item.description.trim(),
+        params: (item.params ?? []).map(docParam),
+        url,
+    };
+    if (isFunction && item.returns) {
+        entry.returns = item.returns;
+    }
+
+    if (isFunction && item.member_details) {
+        entry.member = { name: item.member_details.name, type: item.member_details.type };
+    }
+
+    const since = item.engines?.lucee?.minimum_version;
+    if (since) {
+        entry.since = since;
+    }
+
+    if (!isFunction && item.body) {
+        entry.body = item.body;
+    }
+
+    return entry;
+}
+
+/** The structured reference (resources/docs/lucee.json) behind hover and the docs command. */
+export function buildDocsFile(docs: LuceeDocs, source?: string): DocsFile {
+    const entries = (items: LuceeDoc[], isFunction: boolean) =>
+        items.map((item) => docEntry(item, isFunction)).filter((entry) => entry !== undefined);
+    const file: DocsFile = { functions: entries(docs.functions, true), tags: entries(docs.tags, false) };
+    return source ? { source, ...file } : file;
 }
 
 /** All tag names as a regex alternation (`cfabort|cfajaximport|...`), for the TextMate grammar. */
