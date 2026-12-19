@@ -58,6 +58,7 @@ Not released yet (on the `main` branch):
 
 - Lucee documentation on hover for built-in functions, member functions, tags and tag attributes, off by default (`cfml.docs.hover.enabled`), with a warning when the Lucee version in `server.json` is older than the one that introduced them. **CFML: Open Lucee Documentation** opens the docs.lucee.org page for the word at the cursor.
 - Highlighting for modern Lucee syntax: the Elvis and safe-navigation operators, and Java class paths in `import` and `new java:`.
+- Snippets that follow the Lucee version in `server.json`: functions and tags added in a newer Lucee are marked "needs Lucee X" and listed last.
 
 There is no code intelligence for your own code yet: no completion from your own code, no navigation and no error checking.
 
@@ -139,7 +140,7 @@ Prepare the codebase, the language data and the grammar for everything that foll
 
 - [x] **Publish this roadmap** and link it from the README.
 - [ ] **Lucee language data:** generate definitions from the Lucee docs. Record for each function, member function, tag, attribute and `Application.cfc` setting the Lucee version that introduced or deprecated it. *Progress:* `pnpm run sync:lucee-docs` writes `resources/docs/lucee.json` with the syntax, description, parameters, return type, member function, docs link and introduced-in version of every function and tag, and of their parameters and attributes. Still to do: `Application.cfc` settings, and deprecations, which the Lucee docs export doesn't record in a structured form.
-- [ ] **Target Lucee version:** read from `app.cfengine` in the workspace folder's `server.json` (for example `lucee@6.2`), so snippets and hover documentation match the Lucee version you deploy to. Without a `server.json`, or when it doesn't name a Lucee version, assume the latest Lucee. *Progress:* hover documentation follows it. Still to do: snippets.
+- [x] **Target Lucee version:** read from `app.cfengine` in the workspace folder's `server.json` (for example `lucee@6.2`), so snippets and hover documentation match the Lucee version you deploy to. Without a `server.json`, or when it doesn't name a Lucee version, assume the latest Lucee. Hover documentation warns about newer functions, tags, attributes and parameters, and snippets for newer functions and tags are marked "needs Lucee X" and listed last.
 - [x] **`.cfs` files:** register script-only templates (supported by Lucee) as a CFScript language mode.
 - [x] **Grammar coverage for modern Lucee syntax:** `static` members and `static` blocks, sub-components, `import` and Java classes in CFML, closures and arrow functions, tags in script (`http url="…" { … }`), the Elvis and safe-navigation operators, `final` and `abstract`.
 - [x] **Grammar regression tests** built on the existing `vscode-textmate` setup, with a fixture per syntax feature.
@@ -331,7 +332,7 @@ Features that go further than a traditional CFML IDE.
 
 ## Supported Lucee versions
 
-- **Highlighting, snippets and hover documentation** work without a server. Hover documentation follows the Lucee version in `server.json`, or the latest Lucee when there isn't one. Snippets don't follow the version yet.
+- **Highlighting, snippets and hover documentation** work without a server. Both follow the Lucee version in `server.json`, or the latest Lucee when there isn't one.
 - **Code intelligence** (Phases 2, 3 and 7) needs Lucee 6.1 or newer, the first release with the built-in language server.
 - **Server features** target the Lucee releases that are supported when each phase ships, starting with Lucee 6.2 (LTS) and 7.x. Features that depend on a specific release say so in the documentation: for example, the extension-based step debugger needs Lucee 7.1 or newer, and the Java-agent debugger needs 6.2 or newer.
 - Lucee versions that have reached end of life are supported on a best-effort basis.
