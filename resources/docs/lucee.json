@@ -24370,7 +24370,7 @@
                     "type": "timespan",
                     "required": false,
                     "description": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)). It still works, but a request timeout can only interrupt the request thread, so it does not stop a blocking query, network call or native code. Set a timeout on the operation itself instead, such as the `timeout` of [[tag-query]] / [[function-queryexecute]] (or `this.tag.cfquery.timeout`) and [[tag-http]]. See [[request-timeout]].\n\nSets the amount of time Lucee will wait for a request to finish before a request timeout will be raised.",
-                    "deprecated": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)).",
+                    "deprecated": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)). It still works, but a request timeout can only interrupt the request thread, so it does not stop a blocking query, network call or native code. Set a timeout on the operation itself instead, such as the `timeout` of [[tag-query]] / [[function-queryexecute]] (or `this.tag.cfquery.timeout`) and [[tag-http]]. See [[request-timeout]].",
                     "deprecatedSince": "7.1.3"
                 },
                 {
@@ -32238,31 +32238,36 @@
                     "name": "code",
                     "type": "string",
                     "required": true,
-                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional."
+                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional.",
+                    "deprecated": "This attribute has been obsoleted and removed from the language."
                 },
                 {
                     "name": "jrunProxy",
                     "type": "string",
                     "required": false,
-                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional."
+                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional.",
+                    "deprecated": "This attribute has been obsoleted and removed from the language."
                 },
                 {
                     "name": "timeout",
                     "type": "number",
                     "required": false,
-                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional."
+                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional.",
+                    "deprecated": "This attribute has been obsoleted and removed from the language."
                 },
                 {
                     "name": "writeOutput",
                     "type": "boolean",
                     "required": false,
-                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional."
+                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional.",
+                    "deprecated": "This attribute has been obsoleted and removed from the language."
                 },
                 {
                     "name": "debug",
                     "type": "boolean",
                     "required": false,
-                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional."
+                    "description": "This attribute has been obsoleted and removed from the language. It is non-functional.",
+                    "deprecated": "This attribute has been obsoleted and removed from the language."
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/servlet.html",
@@ -32379,7 +32384,7 @@
                     "type": "number",
                     "required": false,
                     "description": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)). It still works, but a request timeout can only interrupt the request thread, so it does not stop a blocking query, network call or native code. Set a timeout on the operation itself instead, such as the `timeout` of [[tag-query]] / [[function-queryexecute]] (or `this.tag.cfquery.timeout`) and [[tag-http]]. See [[request-timeout]].\n\nNumber of seconds. Time limit, after which CFML processes the page as an unresponsive thread.\n\nOverrides the timeout set in the Lucee Administrator.\n\nIf one specifies a `requesttimeout` of `0`, the request will not time out.",
-                    "deprecated": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)).",
+                    "deprecated": "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://luceeserver.atlassian.net/browse/LDEV-6919)). It still works, but a request timeout can only interrupt the request thread, so it does not stop a blocking query, network call or native code. Set a timeout on the operation itself instead, such as the `timeout` of [[tag-query]] / [[function-queryexecute]] (or `this.tag.cfquery.timeout`) and [[tag-http]]. See [[request-timeout]].",
                     "deprecatedSince": "7.1.3"
                 }
             ],

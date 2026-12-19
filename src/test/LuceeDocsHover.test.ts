@@ -240,7 +240,12 @@ suite("Lucee docs hover", () => {
 
     suite("deprecations", () => {
         const deprecatedDocs = docsOf({
-            functions: [entry("listTrim", { deprecated: "this function is deprecated, use instead ListCompact" })],
+            functions: [
+                entry("listTrim", {
+                    description: "this function is deprecated, use instead ListCompact",
+                    deprecated: "this function is deprecated, use instead ListCompact",
+                }),
+            ],
             tags: [
                 entry("cfquery", {
                     syntax: "<cfquery>",
@@ -252,6 +257,13 @@ suite("Lucee docs hover", () => {
                             required: false,
                             deprecated: "This attribute has been deprecated and is non-functional.",
                         },
+                        {
+                            name: "lazy",
+                            type: "boolean",
+                            required: false,
+                            description: "**Deprecated** — use queryLazy instead.\n\nIf lazy is true, Lucee streams.",
+                            deprecated: "**Deprecated** — use queryLazy instead.",
+                        },
                     ],
                 }),
             ],
@@ -262,9 +274,25 @@ suite("Lucee docs hover", () => {
             assert.ok(text?.startsWith("**Deprecated:** this function is deprecated, use instead ListCompact"), text);
         });
 
+        test("a deprecated function's description isn't repeated under the deprecation", async () => {
+            const text = await hoverText(deprecatedDocs, "<cfscript>list|Trim(x);</cfscript>");
+            assert.strictEqual(text?.split("use instead ListCompact").length, 2, text);
+        });
+
+        test("the marker follows the name, even with a description of several paragraphs", async () => {
+            const text = await hoverText(deprecatedDocs, '<cfque|ry name="q">');
+            assert.ok(text?.includes("- `lazy` _(deprecated)_ (boolean, optional)"), text);
+        });
+
+        test("a notice that starts with Deprecated doesn't say it twice", async () => {
+            const text = await hoverText(deprecatedDocs, '<cfquery la|zy="true">');
+            assert.ok(text?.startsWith("**Deprecated** — use queryLazy instead."), text);
+            assert.strictEqual(text?.match(/deprecated/gi)?.length, 1, text);
+        });
+
         test("a deprecated attribute is marked in the tag's list", async () => {
             const text = await hoverText(deprecatedDocs, '<cfque|ry name="q">');
-            assert.ok(/`dbName` \(.*\).* _\(deprecated\)_$/m.test(text ?? ""), text);
+            assert.ok(/^- `dbName` _\(deprecated\)_ \(/m.test(text ?? ""), text);
             assert.ok(!/`name` .*_\(deprecated\)_/.test(text ?? ""), text);
         });
 
@@ -282,7 +310,7 @@ suite("Lucee docs hover", () => {
             });
             const text = await hoverText(docs, "<cfscript>list|Trim(x);</cfscript>", "6.2.1");
             assert.ok(text?.startsWith("Needs Lucee 7.0.2."), text);
-            assert.ok(text?.includes("**Deprecated:** Deprecated: gone."), text);
+            assert.ok(text?.includes("**Deprecated**: gone."), text);
         });
     });
 });

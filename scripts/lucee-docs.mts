@@ -234,10 +234,13 @@ export function buildSnippets(docs: LuceeDocs): Snippets {
     };
 }
 
-/** Sentences of a description: split after . ! ? followed by whitespace, and at ; (some descriptions join two). */
+/**
+ * Sentences of a description: split after . ! ? followed by whitespace (not after "e.g." or "i.e."), and at a ; with
+ * no space after it, which some descriptions use to join two sentences ("…operator;Decrements…"), unlike "&amp; ".
+ */
 function sentences(text: string): string[] {
     return text
-        .split(/(?<=[.!?])\s+|;/)
+        .split(/(?<![.\s][a-z]\.[a-z]\.)(?<=[.!?])\s+|;(?=\S)/i)
         .map((sentence) => sentence.trim())
         .filter(Boolean);
 }
@@ -249,6 +252,8 @@ const DEPRECATED_SENTENCE = [
     /\bthis (?:function|tag|attribute) (?:is|has been) deprecated\b/i,
     // "… operates identically to "S3AddACL", making it deprecated."
     /\bmaking it deprecated\b/i,
+    // "This attribute has been obsoleted and removed from the language."
+    /\bthis (?:function|tag|attribute) (?:is|has been) obsoleted\b/i,
 ];
 
 /**
@@ -260,6 +265,13 @@ const DEPRECATED_SENTENCE = [
 export function deprecation(
     description: string | undefined,
 ): { deprecated: string; deprecatedSince?: string } | undefined {
+    // A description that leads with a notice paragraph ("**Deprecated** since 7.1.3 … Set a timeout … instead.") keeps
+    // all of it: the advice often comes a few sentences later.
+    const [first, ...rest] = (description ?? "").trim().split(/\n\s*\n/);
+    if (rest.length > 0 && DEPRECATED_SENTENCE[0].test(first)) {
+        return withSince(first.trim());
+    }
+
     const parts = sentences(description ?? "");
     const index = parts.findIndex((sentence) => DEPRECATED_SENTENCE.some((pattern) => pattern.test(sentence)));
     if (index < 0) {
@@ -272,6 +284,10 @@ export function deprecation(
         deprecated = `${deprecated} ${next}`;
     }
 
+    return withSince(deprecated);
+}
+
+function withSince(deprecated: string): { deprecated: string; deprecatedSince?: string } {
     const since = /deprecated\**\s+since\s+(?:Lucee\s+)?(\d+(?:\.\d+)+)/i.exec(deprecated)?.[1];
     return since ? { deprecated, deprecatedSince: since } : { deprecated };
 }

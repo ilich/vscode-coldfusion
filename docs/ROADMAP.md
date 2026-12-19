@@ -89,7 +89,7 @@ The target architecture has four parts. Each phase below adds to one or more of 
 - **Lucee language server.** The [language server built into Lucee](https://docs.lucee.org/recipes/language-server.html) 6.1 and newer (experimental), enabled with `LUCEE_LSP_ENABLED` and reached over a local port (`LUCEE_LSP_PORT`, 2089 by default). Lucee parses and compiles the code, so completion, navigation and diagnostics match the engine exactly. Its features are written in CFML (`LSPEndpoint.cfc`); where it lacks something we need, we contribute it to Lucee rather than build a second implementation.
 - **Lucee step debugger.** Lucee's own Debug Adapter Protocol server ([lucee/extension-debugger](https://github.com/lucee/extension-debugger)). The extension provides the configuration, path mapping and server setup around it.
 - **Lucee server tooling.** Starting, stopping and configuring servers through CommandBox, Docker or a local Lucee installation, and reading logs, datasources and mappings through `.CFConfig.json` and an opt-in development helper.
-- **Language data.** Function, tag, member-function and `Application.cfc` setting definitions for snippets and highlighting, generated from the [Lucee docs](https://github.com/lucee/lucee-docs), tagged with the Lucee version that introduced or deprecated each item.
+- **Language data.** Function, tag, member-function and `Application.cfc` setting definitions for snippets and highlighting, generated from the [Lucee docs](https://github.com/lucee/lucee-docs), tagged with the Lucee version that introduced each item, and marked when the docs say it is deprecated.
 
 The language server needs a running Lucee server. Without one, the extension still provides syntax highlighting, snippets, comments and docblocks.
 

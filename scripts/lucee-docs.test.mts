@@ -579,11 +579,40 @@ describe("deprecation", () => {
         );
     });
 
-    test("**Deprecated** since a version, with the Use … sentence after it", () => {
-        assert.deepEqual(deprecation("**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://x)). Use the setting."), {
-            deprecated: "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://x)). Use the setting.",
+    test("a notice paragraph is kept whole, with its version", () => {
+        const notice =
+            "**Deprecated** since Lucee 7.1.3 ([LDEV-6919](https://x)). It still works, but it can't stop a query. " +
+            "Set a timeout on the operation itself instead.";
+        assert.deepEqual(deprecation(`${notice}\n\nSets the amount of time Lucee waits.\n`), {
+            deprecated: notice,
             deprecatedSince: "7.1.3",
         });
+    });
+
+    test("a lone Deprecated. takes the sentence after it", () => {
+        assert.equal(
+            deprecation("Deprecated. This attribute is now ignored and the collection's language is used.")?.deprecated,
+            "Deprecated. This attribute is now ignored and the collection's language is used.",
+        );
+    });
+
+    test("an attribute that has been obsoleted", () => {
+        assert.equal(
+            deprecation("This attribute has been obsoleted and removed from the language. It is non-functional.")
+                ?.deprecated,
+            "This attribute has been obsoleted and removed from the language.",
+        );
+    });
+
+    test("an entity's semicolon and an abbreviation don't end the sentence", () => {
+        assert.equal(
+            deprecation("this function is deprecated, use A &amp; B instead.")?.deprecated,
+            "this function is deprecated, use A &amp; B instead.",
+        );
+        assert.equal(
+            deprecation("this function is deprecated, use a newer one, e.g. X. Other text.")?.deprecated,
+            "this function is deprecated, use a newer one, e.g. X.",
+        );
     });
 
     test("making it deprecated, mid-description", () => {
@@ -645,12 +674,19 @@ describe("deprecation", () => {
                             required: false,
                             description: "This attribute has been deprecated and is non-functional.",
                         },
+                        {
+                            name: "requestTimeout",
+                            type: "numeric",
+                            required: false,
+                            description: "**Deprecated** since Lucee 7.1.3. It still works.\n\nSets the timeout.",
+                        },
                     ],
                 },
             ],
         });
         assert.equal(file.functions[0].deprecated, "this function is deprecated, use instead ListCompact");
         assert.equal(file.tags[0].params[0].deprecated, "This attribute has been deprecated and is non-functional.");
+        assert.equal(file.tags[0].params[1].deprecatedSince, "7.1.3");
         assert.ok(!("deprecated" in file.tags[0]));
     });
 });

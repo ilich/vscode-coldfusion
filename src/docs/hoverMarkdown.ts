@@ -21,12 +21,26 @@ export function versionWarning(since: string | undefined, target: string | undef
     return needsNewer(target, since) ? warning(since, target!) : undefined;
 }
 
+/** "**Deprecated:** <advice>", without repeating a leading "Deprecated" or "**Deprecated**" from the docs. */
 function deprecationLine(deprecated: string): string {
-    return `**Deprecated:** ${deprecated}`;
+    const lead = /^\*{0,2}deprecated\*{0,2}(?=\W|$)/i.exec(deprecated);
+    return lead ? `**Deprecated**${deprecated.slice(lead[0].length)}` : `**Deprecated:** ${deprecated}`;
 }
 
-/** In a list, a deprecated parameter gets a short marker; an attribute hover already leads with the full sentence. */
-function paramLine(param: DocParam, target: string | undefined, markDeprecated = true): string {
+/** The description without the deprecation sentence it starts with, which the hover already shows above it. */
+function withoutDeprecation(description: string | undefined, deprecated: string | undefined): string | undefined {
+    if (!description || !deprecated || !description.startsWith(deprecated)) {
+        return description;
+    }
+
+    return description.slice(deprecated.length).replace(/^[\s;]+/, "") || undefined;
+}
+
+/**
+ * In a list, a deprecated parameter gets a short marker next to its name (a description can run to several
+ * paragraphs); an attribute hover leads with the full sentence instead and drops it from the description.
+ */
+function paramLine(param: DocParam, target: string | undefined, inList = true): string {
     let details = `${param.type}, ${param.required ? "required" : "optional"}`;
     if (param.default !== undefined) {
         details += `, default \`${param.default}\``;
@@ -35,15 +49,14 @@ function paramLine(param: DocParam, target: string | undefined, markDeprecated =
         details += `, alias ${param.aliases.map((a) => `\`${a}\``).join(", ")}`;
     }
 
-    let line = `- \`${param.name}\` (${details})`;
-    if (param.description) {
-        line += ` - ${param.description}`;
+    const marker = inList && param.deprecated ? " _(deprecated)_" : "";
+    let line = `- \`${param.name}\`${marker} (${details})`;
+    const description = inList ? param.description : withoutDeprecation(param.description, param.deprecated);
+    if (description) {
+        line += ` - ${description}`;
     }
     if (needsNewer(target, param.since)) {
         line += ` _(needs Lucee ${neededVersion(param.since, target)})_`;
-    }
-    if (markDeprecated && param.deprecated) {
-        line += " _(deprecated)_";
     }
     return line;
 }
@@ -62,8 +75,9 @@ export function entryMarkdown(entry: DocEntry, target: string | undefined): vsco
     }
 
     lines.push("```cfml\n" + entry.syntax + "\n```");
-    if (entry.description) {
-        lines.push(entry.description);
+    const description = withoutDeprecation(entry.description, entry.deprecated);
+    if (description) {
+        lines.push(description);
     }
     if (entry.since) {
         lines.push(`Introduced in Lucee ${displayVersion(entry.since)}`);
