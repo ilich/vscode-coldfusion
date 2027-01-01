@@ -212,8 +212,6 @@ function canStartExpression(ctx: ParserContext): boolean {
 interface Prescans {
     /** The results, by the region end they were found with (`withEnd()` narrows it). */
     byEnd: Map<number, { strings: Map<number, number>; parens: Map<number, number> }>;
-    /** One budget for the whole parse, whatever region it reads. */
-    budget: number;
 }
 
 const prescans = new WeakMap<ParserContext, Prescans>();
@@ -221,8 +219,8 @@ const prescans = new WeakMap<ParserContext, Prescans>();
 function prescan(ctx: ParserContext): Prescans {
     let p = prescans.get(ctx);
     if (!p) {
-        // Sized on the whole region, even when the first prescan runs inside a narrowed one.
-        p = { byEnd: new Map(), budget: 8 * (ctx.fullEnd - ctx.start) + 10000 };
+        // The budget is `ctx.prescanBudget`: one for the whole parse, whatever region it reads.
+        p = { byEnd: new Map() };
         prescans.set(ctx, p);
     }
     return p;
@@ -239,8 +237,8 @@ function memo(ctx: ParserContext, p: Prescans): { strings: Map<number, number>; 
 }
 
 /** Spends one unit of the prescan budget; false, and `ctx.degraded`, once it is gone. */
-function spend(ctx: ParserContext, p: Prescans): boolean {
-    if (--p.budget > 0) {
+function spend(ctx: ParserContext): boolean {
+    if (--ctx.prescanBudget > 0) {
         return true;
     }
     ctx.degraded = true;
@@ -252,7 +250,13 @@ function spend(ctx: ParserContext, p: Prescans): boolean {
  * @internal
  */
 export function setPrescanBudgetForTesting(ctx: ParserContext, budget: number): void {
-    prescan(ctx).budget = budget;
+    ctx.prescanBudget = budget;
+}
+
+/** Records in `ctx.scans` that a prescan from `start` read up to `end` (-1: to the region end). */
+function noteScan(ctx: ParserContext, start: number, end: number): number {
+    ctx.scans.push(start, end < 0 ? ctx.end : end);
+    return end;
 }
 
 /**
@@ -260,13 +264,17 @@ export function setPrescanBudgetForTesting(ctx: ParserContext, budget: number): 
  * closed. Follows `#…#` and the strings nested in them (03 §6.2) with an explicit stack.
  */
 function stringEnd(ctx: ParserContext, start: number): number {
+    return noteScan(ctx, start, scanStringEnd(ctx, start));
+}
+
+function scanStringEnd(ctx: ParserContext, start: number): number {
     const p = prescan(ctx);
     const ends = memo(ctx, p).strings;
     const known = ends.get(start);
     if (known !== undefined) {
         return known;
     }
-    if (p.budget <= 0) {
+    if (ctx.prescanBudget <= 0) {
         ctx.degraded = true;
         return plainStringEnd(ctx, start);
     }
@@ -276,7 +284,7 @@ function stringEnd(ctx: ParserContext, start: number): number {
     const kinds: number[] = [text.charCodeAt(start)];
     let i = start + 1;
     while (i < ctx.end) {
-        if (!spend(ctx, p)) {
+        if (!spend(ctx)) {
             return plainStringEnd(ctx, start);
         }
         const c = text.charCodeAt(i);
@@ -339,6 +347,10 @@ function plainStringEnd(ctx: ParserContext, start: number): number {
 
 /** The offset of the `)` that closes the `(` at `open`, or -1. Skips strings and comments. */
 function parenEnd(ctx: ParserContext, open: number): number {
+    return noteScan(ctx, open, scanParenEnd(ctx, open));
+}
+
+function scanParenEnd(ctx: ParserContext, open: number): number {
     const p = prescan(ctx);
     const ends = memo(ctx, p).parens;
     const known = ends.get(open);
@@ -349,7 +361,7 @@ function parenEnd(ctx: ParserContext, open: number): number {
     const stack: number[] = [];
     let i = open;
     while (i < ctx.end) {
-        if (!spend(ctx, p)) {
+        if (!spend(ctx)) {
             return -1;
         }
         const c = text.charCodeAt(i);

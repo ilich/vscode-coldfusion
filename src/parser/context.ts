@@ -23,6 +23,56 @@ interface SavedMark extends Mark {
     readonly tooDeepReported: boolean;
 }
 
+/**
+ * What a region re-parse (incremental.ts) needs to read a block or tag again as the full parse
+ * read it: the state the parse was in when it reached the region. Kept in `regionStates`, by
+ * node, for the blocks (`{ … }` read by the block parser) and the tags closed by their end tag.
+ * Holds no offsets, so it stays true when the region's offsets shift.
+ * @internal
+ */
+export interface RegionState {
+    readonly flags: ContextFlags;
+    /** The `nest()` depth. */
+    readonly depth: number;
+    /** The statement context of a block (statements.ts `Where`). */
+    readonly where?: string;
+    /** How many tag prefixes `cfimport` had added when the region started. */
+    readonly prefixes: number;
+    /** The region added a tag prefix. */
+    readonly addsPrefixes: boolean;
+    /** The region was read with its end narrowed (inside a tag island). */
+    readonly narrowed: boolean;
+    /**
+     * The flags were different when the region ended: a component declaration sets `inComponent`
+     * for the rest of the parse, in place (statements.ts), so what follows is read differently.
+     */
+    readonly changesFlags: boolean;
+    /** How many errors (before `firstErrorPerLine()`) its parse reported. Updated by incremental.ts. */
+    errors: number;
+    /**
+     * The prescan budget its parse spent (`ParserContext.prescanBudget`); after a reparse of a
+     * region inside it, a lower bound. Updated by incremental.ts.
+     */
+    spent: number;
+}
+
+/**
+ * The `RegionState` of each block and tag a parse read, by node. A side table, so the tree and
+ * the public types stay as they are.
+ * @internal
+ */
+export const regionStates = new WeakMap<object, RegionState>();
+
+/** The state at the start of a region, from `ParserContext.regionEntry()`. @internal */
+export interface RegionEntry {
+    readonly flags: ContextFlags;
+    readonly depth: number;
+    readonly prefixes: number;
+    readonly errors: number;
+    readonly budget: number;
+    readonly narrowed: boolean;
+}
+
 /** Where the parser is, as far as the language is concerned. */
 export interface ContextFlags {
     /** `#…#` is live in template text (docs/parser/lucee-behaviour/01-tags.md §4.11). */
@@ -146,6 +196,22 @@ export class ParserContext {
      */
     degraded = false;
 
+    /**
+     * The characters the expression prescans may still read (expressions.ts): sized on the whole
+     * region, linear in it, and shared by every narrowed region of the parse.
+     * @internal
+     */
+    prescanBudget: number;
+
+    /**
+     * The string and parenthesis prescans this parse ran (expressions.ts), as pairs of offsets:
+     * where each started and how far it read (the region end when it found no closer). An
+     * incremental reparse keeps text before a region only when no prescan read into it from
+     * before.
+     * @internal
+     */
+    readonly scans: number[] = [];
+
     private suppressed = false;
     private tooDeepReported = false;
     private missingAt = -1;
@@ -159,6 +225,7 @@ export class ParserContext {
         this.regionEnd = Math.max(this.start, Math.min(end, text.length));
         this.fullEnd = this.regionEnd;
         this.pos = this.start;
+        this.prescanBudget = 8 * (this.fullEnd - this.start) + 10000;
     }
 
     /**
@@ -306,6 +373,49 @@ export class ParserContext {
             }
         }
         return { newline };
+    }
+
+    /** The state at the start of a region (a block or tag), for `regionExit()`. @internal */
+    regionEntry(): RegionEntry {
+        return {
+            // A copy: the flags object may be changed in place later.
+            flags: { ...this.flags },
+            depth: this.depth,
+            prefixes: this.tagPrefixes.length,
+            errors: this.errors.length,
+            budget: this.prescanBudget,
+            narrowed: this.regionEnd < this.text.length,
+        };
+    }
+
+    /** Records the `RegionState` of `node`, whose parse started at `entry`. @internal */
+    regionExit(node: object, entry: RegionEntry, where?: string): void {
+        const state: RegionState = {
+            flags: entry.flags,
+            depth: entry.depth,
+            prefixes: entry.prefixes,
+            addsPrefixes: this.tagPrefixes.length > entry.prefixes,
+            narrowed: entry.narrowed,
+            changesFlags: !sameFlags(entry.flags, this.flags),
+            errors: this.errors.length - entry.errors,
+            spent: entry.budget - this.prescanBudget,
+        };
+        if (where !== undefined) {
+            (state as { where?: string }).where = where;
+        }
+        regionStates.set(node, state);
+    }
+
+    /**
+     * Puts a fresh context where a region starts, in the state `regionExit()` recorded for it:
+     * the cursor at `pos`, the flags, the nesting depth and the tag prefixes. For incremental.ts.
+     * @internal
+     */
+    startRegion(pos: number, state: RegionState, prefixes: readonly string[]): void {
+        this.pos = pos;
+        this.flags = { ...state.flags };
+        this.depth = state.depth;
+        this.tagPrefixes.push(...prefixes.slice(0, state.prefixes));
     }
 
     /** Saves the cursor state. */
@@ -505,6 +615,19 @@ export class ParserContext {
         this.errors.push({ code, message, start: s, end: e });
         this.suppressed = true;
     }
+}
+
+/** True when `a` and `b` have the same flags set. @internal */
+export function sameFlags(a: ContextFlags, b: ContextFlags): boolean {
+    return (
+        a.hashes === b.hashes &&
+        a.inComponent === b.inComponent &&
+        a.inFunction === b.inFunction &&
+        a.inTagAttribute === b.inTagAttribute &&
+        a.inHash === b.inHash &&
+        a.inCfscript === b.inCfscript &&
+        a.componentFile === b.componentFile
+    );
 }
 
 /** A short quote of skipped text for an error message. */

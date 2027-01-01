@@ -21,7 +21,14 @@ import type {
     Text,
     UnquotedValue,
 } from "./ast";
-import { MAX_DEPTH, isIdentifierStart, scanCfmlComment, type ContextFlags, type ParserContext } from "./context";
+import {
+    MAX_DEPTH,
+    isIdentifierStart,
+    scanCfmlComment,
+    type ContextFlags,
+    type ParserContext,
+    type RegionEntry,
+} from "./context";
 import { parseExpression } from "./expressions";
 import { parseScript } from "./statements";
 
@@ -72,6 +79,8 @@ interface Frame {
     flags: ContextFlags;
     /** The start tag wasn't closed, which was reported; a missing end tag isn't reported again. */
     reported: boolean;
+    /** The state at the tag's start, recorded when its end tag closes it (`RegionState`). */
+    entry?: RegionEntry;
 }
 
 /** A tag name found after `<` or `</`. */
@@ -648,6 +657,33 @@ export function parseTemplate(ctx: ParserContext, until: (ctx: ParserContext) =>
 
 /** Parses template nodes to the end of the region. */
 function parseRegion(ctx: ParserContext): TemplateNode[] {
+    return parseFrames(ctx, undefined).body;
+}
+
+/**
+ * Reads again the tag at the cursor, as `parseRegion()` would read it with the tags `open` (lower
+ * case, outermost first) open around it, and stops after it. For incremental.ts. Undefined when
+ * that isn't the same as in the file: the tag isn't at the cursor, something in it closes one of
+ * the `open` tags, or the text ends before it is closed. `height` is the tag's height in tags.
+ * @internal
+ */
+export function reparseTag(ctx: ParserContext, open: readonly string[]): { tag: Tag; height: number } | undefined {
+    const result = parseFrames(ctx, open);
+    const tag = result.body[0];
+    if (result.aborted || result.body.length !== 1 || tag.kind !== "Tag") {
+        return undefined;
+    }
+    return { tag, height: result.height };
+}
+
+/**
+ * The template parser. With `seed`, the tags named there are open below the root (they only
+ * answer which tags are open), and the parse reads the one tag at the cursor and stops after it.
+ */
+function parseFrames(
+    ctx: ParserContext,
+    seed: readonly string[] | undefined,
+): { body: TemplateNode[]; aborted: boolean; height: number } {
     const { text } = ctx;
     const root: Frame = {
         tag: undefined,
@@ -663,6 +699,20 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
     const top = (): Frame => stack[stack.length - 1];
     /** The stack indexes of the open tags, by name, innermost last. */
     const open = new Map<string, number[]>();
+    for (const name of seed ?? []) {
+        let indexes = open.get(name);
+        if (indexes === undefined) {
+            indexes = [];
+            open.set(name, indexes);
+        }
+        indexes.push(stack.length);
+        stack.push({ ...root, tag: undefined, from: root.body.length });
+    }
+    // With a seed: the stack height outside the tag being read, whether it was started, and
+    // whether reading it alone failed.
+    const base = stack.length;
+    let started = false;
+    let aborted = false;
 
     /** Takes the pending text, from the cursor to `i`, as one Text node. */
     const flushText = (i: number): void => {
@@ -695,6 +745,9 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
         if (endTag) {
             tag.endTag = endTag;
             tag.end = endTag.end;
+            if (frame.entry) {
+                ctx.regionExit(tag, frame.entry);
+            }
         } else {
             if (!frame.reported) {
                 report?.(tag);
@@ -715,6 +768,7 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
 
     const parseStartTag = (tagName: TagName): void => {
         const start = ctx.pos;
+        const entry = ctx.regionEntry();
         ctx.take("tagOpen", 1);
         ctx.take("tagName", tagName.nameEnd - tagName.nameStart);
         const tag: Tag = {
@@ -767,11 +821,17 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
         if (info.script) {
             parseScriptBody(ctx, tag);
             tag.end = ctx.pos;
+            if (tag.endTag) {
+                ctx.regionExit(tag, entry);
+            }
             return;
         }
         if (info.body === "tagdependent") {
             parseRawBody(ctx, tag);
             tag.end = ctx.pos;
+            if (tag.endTag) {
+                ctx.regionExit(tag, entry);
+            }
             return;
         }
         const flags = ctx.flags;
@@ -798,6 +858,7 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
             startTagEnd: ctx.pos,
             flags,
             reported: !closed,
+            entry,
         });
     };
 
@@ -826,11 +887,19 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
         return indexes !== undefined && indexes.length > 0 ? indexes[indexes.length - 1] : -1;
     };
 
+    if (seed !== undefined && markupAt(ctx, ctx.pos)?.type !== "start") {
+        return { body: [], aborted: true, height: 0 };
+    }
     // The cursor stays at the start of the pending text while `i` scans ahead.
     let i = ctx.pos;
     for (;;) {
+        if (seed !== undefined && started && stack.length <= base) {
+            // The tag was read.
+            break;
+        }
         if (i >= ctx.end) {
             flushText(i);
+            aborted = seed !== undefined;
             break;
         }
         const c = text.charCodeAt(i);
@@ -851,12 +920,18 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
             }
             if (markup?.type === "start") {
                 flushText(i);
+                started = true;
                 parseStartTag(markup.tagName);
                 i = ctx.pos;
                 continue;
             }
             if (markup?.type === "end") {
                 const index = openIndex(markup.tagName.name);
+                if (seed !== undefined && index > 0 && index < base) {
+                    // It closes a tag open around the one being read.
+                    aborted = true;
+                    break;
+                }
                 if (index > 0) {
                     flushText(i);
                     closeDownTo(index, markup.tagName);
@@ -890,6 +965,9 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
         }
         i++;
     }
+    if (seed !== undefined) {
+        return { body: root.body, aborted, height: stack[base - 1].height };
+    }
     // At the end, likewise, only the innermost must-body tag without an end tag is reported.
     let reported = false;
     while (stack.length > 1) {
@@ -900,5 +978,5 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
             }
         });
     }
-    return root.body;
+    return { body: root.body, aborted: false, height: root.height };
 }
