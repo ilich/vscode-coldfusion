@@ -265,7 +265,9 @@
         "snippets": "node scripts/sync-lucee-docs.mts --only snippets",
         "grammar": "node scripts/sync-lucee-docs.mts --only grammar",
         "lucee:probe": "node scripts/lucee-ast.mts --probe",
-        "conformance:goldens": "node scripts/lucee-ast.mts --goldens resources/test/parser/conformance"
+        "conformance:goldens": "node scripts/lucee-ast.mts --goldens resources/test/parser/conformance",
+        "bench:parser": "tsc -p ./ && node scripts/parser-bench.mts",
+        "corpus:parser": "tsc -p ./ && node scripts/parser-corpus.mts"
     },
     "devDependencies": {
         "@commitlint/cli": "^21.3.0",
