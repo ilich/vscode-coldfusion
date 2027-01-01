@@ -264,6 +264,23 @@ describe("recovery: regressions", () => {
         assert.ok(elapsed < 10 * baseline + 500, `${elapsed.toFixed(0)} ms, baseline ${baseline.toFixed(0)} ms`);
     });
 
+    /** How long a parse of `text` takes, in ms, after the checks of `parseChecked()`. */
+    function timed(text: string, kind: SourceKind, what: string): number {
+        const started = performance.now();
+        parseChecked(text, kind, what);
+        return performance.now() - started;
+    }
+
+    it("parses tag islands with strings on one long line in linear time", () => {
+        const unit = "```<cfset a='x'>``` y = 'a'; ";
+        const baseline = timed(`${unit}\n`.repeat(20_000), "script", "one island a line");
+        const text = unit.repeat(20_000);
+        const elapsed = timed(text, "script", "islands on one line");
+        assert.deepEqual(parse(text, "script", { tags: LUCEE_TAGS }).errors, []);
+        // Quadratic was 5.8 s at this size (580 KB), against about 80 ms for the baseline.
+        assert.ok(elapsed < 10 * baseline + 500, `${elapsed.toFixed(0)} ms, baseline ${baseline.toFixed(0)} ms`);
+    });
+
     it("parses many distinct free-body tags in linear time", () => {
         const n = 40_000;
         const time = (text: string): number => {

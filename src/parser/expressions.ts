@@ -945,24 +945,36 @@ function nameThenQuote(ctx: ParserContext, i: number, quote: number): boolean {
     return j > i && code(ctx, j) === quote;
 }
 
-/** The last line found by `lineEndAt()`: `[from, to)` has no line break. */
-const lines = new WeakMap<ParserContext, { from: number; to: number; end: number }>();
+/**
+ * The last line found by `lineEndAt()`, in the whole text: `[from, to)` has no line break, and
+ * `to` is a line break or the end of the text.
+ */
+const lines = new WeakMap<ParserContext, { from: number; to: number }>();
 
 /**
- * The offset of the first line break at or after `i`, or the region end. Cached, so a parse that
- * asks along a long line scans it once.
+ * The offset of the first line break at or after `i`, or the region end. The line end is found
+ * in the whole text, whatever the region, and cached, so a parse that asks along a long line
+ * scans it once, even when tag islands narrow the region again and again along it.
  */
 function lineEndAt(ctx: ParserContext, i: number): number {
+    const text = ctx.text;
     const known = lines.get(ctx);
-    if (known && known.end === ctx.end && i >= known.from && i <= known.to) {
-        return known.to;
+    let lineEnd: number;
+    if (known && i >= known.from && i <= known.to) {
+        lineEnd = known.to;
+    } else {
+        // From before the known line, the scan stops where it starts: no line break up to there
+        // means the same line, so its end is known.
+        const before = known !== undefined && known.from > i;
+        const stop = before ? known.from : text.length;
+        let j = i;
+        while (j < stop && !isLineBreak(text.charCodeAt(j))) {
+            j++;
+        }
+        lineEnd = before && j === stop ? known.to : j;
+        lines.set(ctx, { from: i, to: lineEnd });
     }
-    let j = i;
-    while (j < ctx.end && !isLineBreak(ctx.text.charCodeAt(j))) {
-        j++;
-    }
-    lines.set(ctx, { from: i, to: j, end: ctx.end });
-    return j;
+    return Math.min(lineEnd, ctx.end);
 }
 
 /** Takes literal string text up to the next lone `#` or closing quote, unescaping doubles. */
