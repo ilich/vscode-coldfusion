@@ -309,14 +309,22 @@ export class ParserContext {
 
     /**
      * Skips text until `stop(this)` is true or the region ends, and returns it as an `ErrorNode`
-     * (one `error` token), or `undefined` when there was nothing to skip. Words (runs of
-     * identifier characters) are skipped whole, so `stop` never sees the middle of one. Reports
-     * an `unexpected` error for the skipped text unless an error is already pending; either way,
-     * errors are reported again afterwards.
+     * (one `error` token). Words (runs of identifier characters) are skipped whole and surrogate
+     * pairs are never split, so `stop` never sees the middle of either. Reports an `unexpected`
+     * error for the skipped text unless an error is already pending; either way, errors are
+     * reported again afterwards.
+     *
+     * **Progress.** Without options, when `stop` is already true at the cursor nothing is
+     * consumed and the result is `undefined`. A loop that calls `recover()` on a token it can't
+     * handle (a stray `}` when `stop` looks for `}`) must pass `{ atLeastOne: true }`, which
+     * skips at least one word or character before consulting `stop`; otherwise it never ends.
+     * At the end of the region there is nothing to skip and the result is `undefined` either way.
      */
-    recover(stop: (ctx: ParserContext) => boolean): ErrorNode | undefined {
+    recover(stop: (ctx: ParserContext) => boolean, options?: { atLeastOne?: boolean }): ErrorNode | undefined {
         const start = this.pos;
-        while (this.pos < this.end && !stop(this)) {
+        let force = options?.atLeastOne === true;
+        while (this.pos < this.end && (force || !stop(this))) {
+            force = false;
             const c = this.text.charCodeAt(this.pos);
             let i = this.pos + 1;
             if (isIdentifierPart(c)) {

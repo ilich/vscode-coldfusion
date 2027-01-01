@@ -77,8 +77,10 @@ function describeNode(node: Node): string {
 
 /**
  * Throws an `AssertionError` unless: the tokens cover the text from 0 to its end without gaps or
- * empty tokens; the root covers the whole text; every node lies inside its parent, after its
- * previous sibling; every `Missing` is zero width; every error lies inside the text.
+ * empty tokens; the root covers the whole text; every node lies inside its parent and after its
+ * previous sibling, in the field order of `children()` (which never sorts by offset, so swapped
+ * or overlapping fields are caught); every `Missing` is zero width; every error lies inside the
+ * text.
  */
 export function checkInvariants(result: ParseResult): void {
     const { text, tokens, errors, root } = result;

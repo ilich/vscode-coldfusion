@@ -7,27 +7,69 @@ function isNode(value: unknown): value is Node {
 }
 
 /**
- * The child nodes of `node`, in source order: every field that holds a node or an array of
- * nodes. Children at the same offset (a zero-width `Missing` before the next node) keep their
- * field order.
+ * The child fields of each kind, in source order, where that differs from the order the fields
+ * are declared in (a function's doc comment and return type come before its name) or to pin it
+ * down for kinds whose fields are built in any order. Fields not listed here come after, in the
+ * order they appear on the object.
+ */
+const SOURCE_ORDER: Readonly<Record<string, readonly string[]>> = {
+    Tag: ["attributes", "expression", "body", "script", "endTag"],
+    VarStatement: ["target", "value"],
+    If: ["test", "consequent", "alternate"],
+    While: ["test", "body"],
+    DoWhile: ["body", "test"],
+    For: ["init", "test", "update", "body"],
+    ForIn: ["variable", "iterable", "body"],
+    Switch: ["discriminant", "cases"],
+    SwitchCase: ["test", "body"],
+    Try: ["block", "handlers", "finalizer"],
+    Catch: ["variable", "body"],
+    FunctionDeclaration: ["docComment", "returnType", "name", "params", "attributes", "body"],
+    Parameter: ["type", "name", "default", "attributes"],
+    ComponentDeclaration: ["docComment", "attributes", "body"],
+    ScriptTag: ["docComment", "attributes", "arguments", "body"],
+    StructProperty: ["key", "value"],
+    Member: ["object", "property"],
+    Index: ["object", "index"],
+    Call: ["callee", "arguments"],
+    StaticAccess: ["object", "member"],
+    New: ["target", "arguments", "component"],
+    Binary: ["left", "right"],
+    Assignment: ["target", "value"],
+    Conditional: ["test", "consequent", "alternate"],
+    FunctionExpression: ["returnType", "params", "attributes", "body"],
+    ArrowFunction: ["params", "body"],
+};
+
+function collect(value: unknown, into: Node[]): void {
+    if (Array.isArray(value)) {
+        for (const item of value) {
+            if (isNode(item)) {
+                into.push(item);
+            }
+        }
+    } else if (isNode(value)) {
+        into.push(value);
+    }
+}
+
+/**
+ * The child nodes of `node`: every field that holds a node or an array of nodes, in the kind's
+ * source order (`SOURCE_ORDER`). The order comes from the field names, never from the offsets,
+ * so a sub-parser that fills the wrong field is caught by the tests' invariant check.
  */
 export function children(node: Node): Node[] {
     const result: Node[] = [];
-    for (const value of Object.values(node)) {
-        if (Array.isArray(value)) {
-            for (const item of value) {
-                if (isNode(item)) {
-                    result.push(item);
-                }
-            }
-        } else if (isNode(value)) {
-            result.push(value);
+    const order = SOURCE_ORDER[node.kind];
+    const record = node as unknown as Record<string, unknown>;
+    if (order) {
+        for (const key of order) {
+            collect(record[key], result);
         }
     }
-    for (let i = 1; i < result.length; i++) {
-        if (result[i].start < result[i - 1].start) {
-            // Fields aren't in source order (a doc comment declared after a name): sort, stably.
-            return result.sort((a, b) => a.start - b.start);
+    for (const key of Object.keys(record)) {
+        if (!order?.includes(key)) {
+            collect(record[key], result);
         }
     }
     return result;

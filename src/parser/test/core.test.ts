@@ -214,6 +214,38 @@ describe("ParserContext", () => {
         assertContiguous(ctx, 3);
     });
 
+    it("recover() makes no progress when stop is true at the cursor, unless forced", () => {
+        const ctx = context("}}x");
+        assert.equal(
+            ctx.recover((c) => c.peek() === "}"),
+            undefined,
+        );
+        assert.equal(ctx.pos, 0);
+        const forced = ctx.recover((c) => c.peek() === "}", { atLeastOne: true });
+        assert.ok(forced);
+        assert.deepEqual([forced.start, forced.end], [0, 1]);
+        const rest = ctx.recover((c) => c.peek() === "}" || c.peek() === "x", { atLeastOne: true });
+        assert.deepEqual([rest?.start, rest?.end], [1, 2]);
+        assert.equal(ctx.recover(() => true, { atLeastOne: true })?.end, 3, "a forced word is skipped whole");
+        assert.equal(
+            ctx.recover(() => true, { atLeastOne: true }),
+            undefined,
+            "nothing left at the end",
+        );
+        assertContiguous(ctx, 3);
+    });
+
+    it("recover() never splits a surrogate pair, forced or not", () => {
+        const ctx = context("😀😀;");
+        const forced = ctx.recover(() => true, { atLeastOne: true });
+        assert.deepEqual([forced?.start, forced?.end], [0, 2]);
+        ctx.recover((c) => c.peek() === ";");
+        assert.equal(ctx.pos, 4);
+        for (const token of ctx.tokens) {
+            assert.ok(token.end === 2 || token.end === 4, `token ends at ${token.end}`);
+        }
+    });
+
     it("recover() skips whole words", () => {
         const ctx = context("gif if");
         ctx.recover((c) => c.atWord("if"));
@@ -405,5 +437,69 @@ describe("walk and the test helpers", () => {
         assert.throws(() => checkInvariants(broken), assert.AssertionError);
         const gap = { ...result, tokens: [{ kind: "text" as const, start: 1, end: 5 }] };
         assert.throws(() => checkInvariants(gap), assert.AssertionError);
+    });
+
+    function scriptResult(text: string, expression: Expression): ParseResult {
+        const result = parseText(text, "script");
+        const statement = { kind: "ExpressionStatement" as const, start: 0, end: text.length, expression };
+        return { ...result, root: { kind: "ScriptFile", start: 0, end: text.length, body: [statement] } };
+    }
+
+    it("checkInvariants() accepts a well-formed tree", () => {
+        checkInvariants(scriptResult("a + 1", tree as Expression));
+    });
+
+    it("checkInvariants() rejects children out of source order", () => {
+        const swapped: Expression = {
+            kind: "Binary",
+            start: 0,
+            end: 5,
+            operator: "PLUS",
+            left: { kind: "NumberLiteral", start: 4, end: 5, raw: "1" },
+            right: { kind: "Identifier", start: 0, end: 1, name: "a" },
+        };
+        assert.throws(() => checkInvariants(scriptResult("a + 1", swapped)), assert.AssertionError);
+    });
+
+    it("checkInvariants() rejects overlapping children", () => {
+        const overlap: Expression = {
+            kind: "Binary",
+            start: 0,
+            end: 5,
+            operator: "PLUS",
+            left: { kind: "Identifier", start: 0, end: 3, name: "a" },
+            right: { kind: "NumberLiteral", start: 2, end: 5, raw: "1" },
+        };
+        assert.throws(() => checkInvariants(scriptResult("a + 1", overlap)), assert.AssertionError);
+    });
+
+    it("checkInvariants() rejects a Missing that isn't zero width", () => {
+        const wide: Expression = { kind: "Missing", start: 0, end: 2, expected: "x" };
+        assert.throws(() => checkInvariants(scriptResult("a + 1", wide)), assert.AssertionError);
+    });
+
+    it("checkInvariants() rejects an error outside the text", () => {
+        const result = parseText("abc");
+        const bad = { ...result, errors: [{ code: "unexpected" as const, message: "x", start: 2, end: 9 }] };
+        assert.throws(() => checkInvariants(bad), assert.AssertionError);
+    });
+
+    it("children() orders a function's fields by source, not declaration", () => {
+        const fn: Node = {
+            kind: "FunctionDeclaration",
+            start: 0,
+            end: 30,
+            name: { kind: "Identifier", start: 16, end: 17, name: "f" },
+            modifiers: [],
+            returnType: { kind: "TypeName", start: 7, end: 13, text: "string" },
+            params: [],
+            attributes: [],
+            body: { kind: "Block", start: 20, end: 22, body: [] },
+            docComment: { kind: "DocComment", start: 0, end: 6, text: "/** */" },
+        };
+        assert.deepEqual(
+            children(fn).map((n) => n.kind),
+            ["DocComment", "TypeName", "Identifier", "Block"],
+        );
     });
 });
