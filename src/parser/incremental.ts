@@ -84,7 +84,7 @@ export interface Parsers {
 /**
  * Applies `changes` to `previous` and parses the result, re-parsing only the region the changes
  * touch when that gives the same result as a full parse. `previous` is used up: its tree, tokens
- * and errors are reused and their offsets updated in place.
+ * and errors are reused and their offsets updated in place (see `reparse()` in index.ts).
  * @internal
  */
 export function reparseIncrementally(
@@ -93,22 +93,20 @@ export function reparseIncrementally(
     options: ParseOptions,
     parsers: Parsers,
 ): ParseResult {
-    const sorted = [...changes].sort((x, y) => y.start - x.start);
+    const sorted = sortChanges(previous.text.length, changes);
     let text = previous.text;
     let from = text.length;
     let to = 0;
     let overlap = false;
     let lowest = text.length;
-    for (const change of sorted) {
-        const start = Math.max(0, Math.min(change.start, text.length));
-        const end = Math.max(start, Math.min(change.end, text.length));
+    for (const { start, end, text: inserted } of sorted) {
         if (end > lowest) {
             overlap = true;
         }
         lowest = start;
         from = Math.min(from, start);
         to = Math.max(to, end);
-        text = text.slice(0, start) + change.text + text.slice(end);
+        text = text.slice(0, start) + inserted + text.slice(end);
     }
     let result: ParseResult | undefined;
     if (!overlap && sorted.length > 0) {
@@ -124,6 +122,34 @@ export function reparseIncrementally(
         reparseHook?.({ reparsedLength: text.length });
     }
     return result;
+}
+
+/**
+ * `changes`, clamped to a text of `length`, in the order to apply them one after another without
+ * moving the offsets of those still to come: from the end of the text backwards (by start, then
+ * by end, both descending). Insertions at one offset go in reverse input order, so that `[A, B]`
+ * at one offset gives `AB`; a deletion or replacement starting there comes before them, so the
+ * insertions go in front of it.
+ */
+function sortChanges(length: number, changes: readonly TextChange[]): TextChange[] {
+    return changes
+        .map((change, index) => {
+            const start = Math.max(0, Math.min(change.start, length));
+            const end = Math.max(start, Math.min(change.end, length));
+            return { start, end, text: change.text, index };
+        })
+        .sort((x, y) => y.start - x.start || y.end - x.end || y.index - x.index);
+}
+
+let spliceFault: (() => void) | undefined;
+
+/**
+ * Calls `fault` in the middle of the next splices, after the tree was shifted; `undefined` removes
+ * it. For the test that a splice that throws part-way leaves later reparses right.
+ * @internal
+ */
+export function setSpliceFaultForTesting(fault: (() => void) | undefined): void {
+    spliceFault = fault;
 }
 
 /**
@@ -483,10 +509,14 @@ function splice(
 ): ParseResult {
     const { start, end } = bounds;
     const old = candidate.node;
+    // From here on `previous` is being changed: it can't be reparsed again (a second reparse of
+    // it, or one after this splice throws, is a full parse of its text, which stays as it was).
+    parseData.delete(previous);
     replaceChild(candidate.parent, old, region.node);
     if (delta !== 0) {
         shiftTree(previous.root, region.node, start, end, delta);
     }
+    spliceFault?.();
 
     // The token list is reused, as the tree is: only the region's tokens are replaced.
     const tokens = previous.tokens;
@@ -558,7 +588,7 @@ function splice(
         scans.push(value);
     }
 
-    const lineIndex = new LineIndex(text);
+    const lineIndex = previous.lineIndex.spliced(text, start, end, delta);
     const result: ParseResult = {
         text,
         kind: previous.kind,

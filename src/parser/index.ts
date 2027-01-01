@@ -14,7 +14,7 @@ export * from "./ast";
 export * from "./context";
 export * from "./errors";
 export * from "./expressions";
-export { setReparseHookForTesting, type ReparseInfo } from "./incremental";
+export { setReparseHookForTesting, setSpliceFaultForTesting, type ReparseInfo } from "./incremental";
 export * from "./lineIndex";
 export * from "./statements";
 export * from "./tagData";
@@ -194,13 +194,27 @@ export interface TextChange {
 }
 
 /**
- * Applies `changes` (non-overlapping ranges of the previous text, in any order) and parses the
- * new text. Only the smallest block or tag around the changes is parsed again when that gives
- * exactly the result of a full parse (incremental.ts); otherwise the whole text is.
+ * Applies `changes` and parses the new text. Only the smallest block or tag around the changes is
+ * parsed again when that gives exactly the result of a full parse (incremental.ts); otherwise the
+ * whole text is.
  *
- * `previous` is used up: the new result shares its tree, tokens and errors, whose offsets after
- * the changes are updated in place, so nodes outside the re-parsed region keep their identity.
- * Don't use `previous` afterwards.
+ * **Changes.** Every range is in the previous text (`previous.text`), and the ranges don't
+ * overlap; they may come in any order. They are applied from the end of the text backwards, so
+ * none moves another. Insertions at the same offset keep their order (`[A, B]` gives `AB`), and
+ * go before a deletion or replacement that starts there. LSP's `contentChanges` are sequential
+ * (each in the text after the ones before it): convert them to ranges of the previous text
+ * first, or pass them one call at a time.
+ *
+ * **Ownership.** A result has one owner, and `reparse()` consumes `previous`: the new result
+ * shares its tree, tokens and errors, whose offsets after the changes are updated in place, so
+ * the nodes outside the re-parsed region keep their identity. After the call only
+ * `previous.text` and `previous.kind` are still right; a second `reparse()` of it is a full
+ * parse of that text. So no feature may hold a result across an `await` while a reparse of it
+ * can run: take what it needs first, or use the newest result.
+ *
+ * **Limits.** Any `tooDeep` error turns incremental parsing off for the whole file (each reparse
+ * is then a full parse). The kind stays `previous.kind`: the caller must check `sourceKindFor()`
+ * again after an edit (a `.cfc` changes kind when `<cf` appears or goes) and then call `parse()`.
  */
 export function reparse(previous: ParseResult, changes: readonly TextChange[], options: ParseOptions): ParseResult {
     return reparseIncrementally(previous, changes, options, {

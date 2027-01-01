@@ -9,6 +9,7 @@ import {
     setParseHookForTesting,
     setPrescanBudgetForTesting,
     setReparseHookForTesting,
+    setSpliceFaultForTesting,
     type FunctionDeclaration,
     type Node,
     type ParseResult,
@@ -146,6 +147,10 @@ function assertSameAsFull(incremental: ParseResult, kind: SourceKind, message: (
     // The dump leaves offsets out: compare the trees with them.
     assert.deepStrictEqual(incremental.root, full.root, message());
     assert.equal(incremental.degraded, full.degraded, message());
+    assert.equal(incremental.lineIndex.lineCount, full.lineIndex.lineCount, message());
+    for (let offset = 0; offset <= text.length; offset += 61) {
+        assert.deepEqual(incremental.lineIndex.positionAt(offset), full.lineIndex.positionAt(offset), message());
+    }
 }
 
 /** Records what each reparse parsed while `run` runs. */
@@ -293,6 +298,41 @@ function median(values: readonly number[]): number {
     const sorted = [...values].sort((a, b) => a - b);
     return sorted[Math.floor(sorted.length / 2)];
 }
+
+describe("reparse: what the splice assumes", () => {
+    it("finds only offsets in the numbers of nodes", () => {
+        // shiftTree() shifts every number in a node: each must be an offset into the text.
+        for (const file of fixtures()) {
+            const result = parse(file.text, file.kind, OPTIONS);
+            walk(result.root, (node) => {
+                for (const [key, value] of Object.entries(node)) {
+                    if (typeof value === "number") {
+                        assert.ok(
+                            key === "start" || key === "end" || key.endsWith("Start") || key.endsWith("End"),
+                            `${file.name}: ${node.kind}.${key} is a number but not an offset`,
+                        );
+                        assert.ok(
+                            value >= 0 && value <= file.text.length,
+                            `${file.name}: ${node.kind}.${key} = ${value}`,
+                        );
+                    }
+                }
+            });
+        }
+    });
+
+    it("keeps the line index right after a reparse", () => {
+        const text = largeTagComponent().replace(/\n/g, "\r\n");
+        let result = parse(text, "template", OPTIONS);
+        const at = text.indexOf("<cfreturn", text.indexOf('name="compute50"'));
+        result = reparse(result, [{ start: at, end: at, text: "<cfset a = 1>\r\n\r\n        " }], OPTIONS);
+        const full = parse(result.text, "template", OPTIONS);
+        assert.equal(result.lineIndex.lineCount, full.lineIndex.lineCount);
+        for (let offset = 0; offset <= result.text.length; offset += 97) {
+            assert.deepEqual(result.lineIndex.positionAt(offset), full.lineIndex.positionAt(offset));
+        }
+    });
+});
 
 describe("reparse: regions", () => {
     for (const [name, kind, text, marker, line] of [
@@ -471,6 +511,73 @@ describe("reparse: regions", () => {
             assert.equal(infos[0].region, undefined);
             assertSameAsFull(after, "template", () => "after the edit");
         });
+    });
+
+    it("parses the whole file when a used-up result is reparsed again", () => {
+        const text = largeScriptComponent();
+        const before = parse(text, "component", OPTIONS);
+        const at = text.indexOf("var total", text.indexOf("compute75("));
+        const first = reparse(before, [{ start: at, end: at, text: "x = 1; " }], OPTIONS);
+        assertSameAsFull(first, "component", () => "the first reparse");
+        // `before` was used up: a second reparse of it (a race in a caller) must still be right.
+        watchReparses((infos) => {
+            const again = reparse(before, [{ start: at, end: at, text: "y" }], OPTIONS);
+            assert.equal(again.text, apply(text, { start: at, end: at, text: "y" }));
+            assert.equal(infos[0].region, undefined);
+            assertSameAsFull(again, "component", () => "the second reparse of the same result");
+        });
+    });
+
+    it("stays right after a splice that throws part-way", () => {
+        const text = largeScriptComponent();
+        const before = parse(text, "component", OPTIONS);
+        const at = text.indexOf("var total", text.indexOf("compute75("));
+        setSpliceFaultForTesting(() => {
+            throw new Error("a bug in the splice");
+        });
+        let broken: ParseResult;
+        try {
+            broken = reparse(before, [{ start: at, end: at, text: "x = 1; " }], OPTIONS);
+        } finally {
+            setSpliceFaultForTesting(undefined);
+        }
+        assertSameAsFull(broken, "component", () => "the reparse whose splice threw");
+        // `before` was changed half-way: reparsing it, or the result, is still right.
+        const again = reparse(before, [{ start: at, end: at, text: "y" }], OPTIONS);
+        assertSameAsFull(again, "component", () => "a reparse of the half-changed result");
+        const next = reparse(broken, [{ start: at, end: at, text: "z" }], OPTIONS);
+        assertSameAsFull(next, "component", () => "a reparse of the fallback's result");
+    });
+
+    it("applies an insertion and a deletion at the same offset to the previous text", () => {
+        const text = largeScriptComponent();
+        const at = text.indexOf("var total", text.indexOf("compute75("));
+        // Insert "abc" at `at` and delete the two characters after it ("va"), both in the old text.
+        const after = reparse(
+            parse(text, "component", OPTIONS),
+            [
+                { start: at, end: at, text: "abc" },
+                { start: at, end: at + 2, text: "" },
+            ],
+            OPTIONS,
+        );
+        assert.equal(after.text, text.slice(0, at) + "abc" + text.slice(at + 2));
+        assertSameAsFull(after, "component", () => "after the changes");
+    });
+
+    it("keeps the order of insertions at the same offset", () => {
+        const text = largeScriptComponent();
+        const at = text.indexOf("var total", text.indexOf("compute75("));
+        const after = reparse(
+            parse(text, "component", OPTIONS),
+            [
+                { start: at, end: at, text: "a = 1; " },
+                { start: at, end: at, text: "b = 2; " },
+            ],
+            OPTIONS,
+        );
+        assert.equal(after.text, text.slice(0, at) + "a = 1; b = 2; " + text.slice(at));
+        assertSameAsFull(after, "component", () => "after the changes");
     });
 
     it("applies several changes at once", () => {

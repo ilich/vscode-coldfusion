@@ -9,8 +9,15 @@ export class LineIndex {
     private readonly starts: number[];
     private readonly length: number;
 
-    constructor(text: string) {
-        const starts = [0];
+    /** `starts` (the line starts, already found) is for `spliced()` only. */
+    constructor(text: string, starts?: number[]) {
+        if (starts !== undefined) {
+            this.text = text;
+            this.starts = starts;
+            this.length = text.length;
+            return;
+        }
+        starts = [0];
         for (let i = 0; i < text.length; i++) {
             const c = text.charCodeAt(i);
             if (c === 13) {
@@ -25,6 +32,42 @@ export class LineIndex {
         this.text = text;
         this.starts = starts;
         this.length = text.length;
+    }
+
+    /**
+     * The index of `text`, which is this index's text with `[start, end)` replaced by
+     * `[start, end + delta)`. Line starts outside the range are kept (shifted after it) and only
+     * the new range is scanned. The range must not start or end inside a `\r\n`. For
+     * incremental re-parsing.
+     * @internal
+     */
+    spliced(text: string, start: number, end: number, delta: number): LineIndex {
+        const old = this.starts;
+        const starts: number[] = [];
+        let k = 0;
+        while (k < old.length && old[k] <= start) {
+            starts.push(old[k]);
+            k++;
+        }
+        const newEnd = end + delta;
+        for (let i = start; i < newEnd; i++) {
+            const c = text.charCodeAt(i);
+            if (c === 13) {
+                if (text.charCodeAt(i + 1) === 10) {
+                    i++;
+                }
+                starts.push(i + 1);
+            } else if (c === 10) {
+                starts.push(i + 1);
+            }
+        }
+        while (k < old.length && old[k] <= end) {
+            k++;
+        }
+        for (; k < old.length; k++) {
+            starts.push(old[k] + delta);
+        }
+        return new LineIndex(text, starts);
     }
 
     /** The number of lines; an empty text has one. */
