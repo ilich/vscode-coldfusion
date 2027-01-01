@@ -1,0 +1,4 @@
+a = len(x);
+b = ucase(y) & now();
+c = myFunction();
+d = x.len();

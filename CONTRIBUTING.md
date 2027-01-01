@@ -156,7 +156,7 @@ There are three kinds of tests.
 
 `grammar.test.mts` tokenizes small CFML samples with the real grammar, using `vscode-textmate` and `vscode-oniguruma`, the engine VS Code uses. It then checks the scopes of individual tokens, with `token(lines, line, text)` and `hasScope(token, scope)` from `grammar-harness.mts`. The JavaScript and SQL grammars come from the built-in extensions of the VS Code copy that `@vscode/test-electron` keeps in `.vscode-test/`. The first run downloads it, and the tests fail with an error if `source.js` or `source.sql` is missing. To see a token's scopes while writing a test, run **Developer: Inspect Editor Tokens and Scopes** in VS Code. When you change the grammar, add a test that the text after the changed block is colored normally again. The harness also loads `syntaxes/docbox.tmLanguage.json` as an injection into `text.html.cfm` and `source.cfscript`, the way `injectTo` in `package.json` does in VS Code, so the DocBox tests see the tags inside `/** */` comments. `tokenize` reads the sample as a `.cfm`/`.cfc` file, and `tokenizeCfs` as a `.cfs` file.
 
-**Parser tests (`src/parser/test/*.test.ts`)** run in plain Node (`pnpm run test:parser`), in well under a minute. `core`, `expressions`, `statements` and `template` test one part of the parser each. `integration.test.ts` tests the parts inside each other and parses the fixture files in `resources/test/parser/files/`: realistic `.cfm`, `.cfc` and `.cfs` files written for this project (don't copy files from other projects). Each must parse with no errors with the real tag table, and Lucee must accept it too: check a new or changed fixture with `pnpm run lucee:probe "$(cat <file>)"` (add `--mode script` for a script `.cfc` or a `.cfs`). `recovery.test.ts` cuts and damages the fixtures, nests 10,000 levels deep and parses random garbage. Its random inputs come from a seeded generator, with the seed in the test name, so a failure can be reproduced; never use `Math.random` there. Every test checks the tree with `checkInvariants` from `helpers.ts`, which also fails when the parser threw and `parse()` fell back to its safety net.
+**Parser tests (`src/parser/test/*.test.ts`)** run in plain Node (`pnpm run test:parser`), in well under a minute. `core`, `expressions`, `statements` and `template` test one part of the parser each. `integration.test.ts` tests the parts inside each other and parses the fixture files in `resources/test/parser/files/`: realistic `.cfm`, `.cfc` and `.cfs` files written for this project (don't copy files from other projects). Each must parse with no errors with the real tag table, and Lucee must accept it too: check a new or changed fixture with `pnpm run lucee:probe "$(cat <file>)"` (add `--mode script` for a script `.cfc` or a `.cfs`). `conformance.test.ts` compares the tree with Lucee's own parse trees (see "Conformance fixtures" below). `recovery.test.ts` cuts and damages the fixtures, nests 10,000 levels deep and parses random garbage. Its random inputs come from a seeded generator, with the seed in the test name, so a failure can be reproduced; never use `Math.random` there. Every test checks the tree with `checkInvariants` from `helpers.ts`, which also fails when the parser threw and `parse()` fell back to its safety net.
 
 **Extension tests (`src/test/*.test.ts`)** run inside a real VS Code instance, one file per unit:
 
@@ -261,7 +261,23 @@ pnpm run conformance:goldens                         # record resources/test/par
 node scripts/lucee-ast.mts --goldens <dir>           # the same for another directory
 ```
 
-`--goldens` writes `<file>.lucee.json` next to every `*.cfm`, `*.cfc` and `*.cfs` under the directory, as `{"ast": …}` or `{"error": "…"}` when Lucee rejects the file, and a `LUCEE_VERSION` file. Files are read as UTF-8. A `.cfs` file is parsed in script mode. A `.cfc` file is parsed in script mode when it starts, after whitespace and comments, with `component`, `interface`, `abstract` or `final`, and in tag mode otherwise. Everything else is parsed in tag mode.
+`--goldens` writes `<file>.lucee.json` next to every `*.cfm`, `*.cfc` and `*.cfs` under the directory, as `{"ast": …}` or `{"error": "…"}` when Lucee rejects the file, and a `LUCEE_VERSION` file. Files are read as UTF-8. A `.cfs` file is parsed in script mode. A `.cfc` file is parsed in script mode when it has no `<cf` or `</cf` anywhere, or when it starts, after whitespace and comments, with `component`, `interface`, `abstract`, `final` or `import` (the rule of `sourceKindFor` in `src/parser/index.ts`), and in tag mode otherwise. Everything else is parsed in tag mode.
+
+### Conformance fixtures
+
+`src/parser/test/conformance.test.ts` parses every fixture in `resources/test/parser/conformance/` with the real tag table and compares the tree with the fixture's golden. `src/parser/test/luceeShape.ts` holds the adapter and the comparison: `toLuceeShape()` writes our tree in Lucee's vocabulary (`docs/parser/lucee-behaviour/04-ast-format.md` §4), `normalise()` reduces both trees to what both parsers decide (§8.4: names upper case, casts unwrapped, whitespace-only template text dropped, derived keys such as `raw` and `isBuiltIn` left out), and `differences()` lists where they differ. Each fixture is compared twice, without positions and with the offsets of the node types whose Lucee positions are exact (§8.5). A fixture whose golden is an `error` only checks that the parser reports at least one error; every other fixture must parse without errors.
+
+To add a fixture:
+
+1. Write a small `.cfm`, `.cfc` or `.cfs` file in `resources/test/parser/conformance/` (one topic per file, our own code, never copied from Lucee's tests). Name a fixture of invalid code `error-….cfs` (or `.cfm`).
+2. Run `pnpm run conformance:goldens`. It rewrites every golden and `LUCEE_VERSION`, which must stay `7.1.2.195`. Commit the goldens, and never edit them by hand.
+3. Run `pnpm run test:parser`. For each difference, decide what is right:
+    - a wrong rule in a behaviour document: fix the document first, from Lucee's observed behaviour (`pnpm run lucee:probe`), then the parser;
+    - a parser bug: fix the parser;
+    - a difference in shape only (Lucee's vocabulary, a rewrite Lucee does, a position quirk): map it in `luceeShape.ts`;
+    - a difference on purpose: add `{ "file", "path", "reason" }` to `known-differences.json`, where `path` is the location in the normalised tree as the failure prints it (everything under it is skipped), and list it in `docs/parser/deviations.md`.
+
+The test reads only the committed goldens, so it needs neither Java nor the network.
 
 ## Packaging and publishing
 

@@ -1,0 +1,405 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 12,
+      "column": 12,
+      "offset": 122
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 4,
+          "offset": 4
+        },
+        "end": {
+          "line": 10,
+          "column": 1,
+          "offset": 96
+        },
+        "type": "IfStatement",
+        "test": {
+          "start": {
+            "line": 1,
+            "column": 4,
+            "offset": 4
+          },
+          "end": {
+            "line": 1,
+            "column": 5,
+            "offset": 5
+          },
+          "type": "CastExpression",
+          "typeAnnotation": "boolean",
+          "argument": {
+            "start": {
+              "line": 1,
+              "column": 4,
+              "offset": 4
+            },
+            "end": {
+              "line": 1,
+              "column": 5,
+              "offset": 5
+            },
+            "type": "Identifier",
+            "name": "A"
+          }
+        },
+        "consequent": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 5,
+                "offset": 13
+              },
+              "end": {
+                "line": 2,
+                "column": 10,
+                "offset": 18
+              },
+              "type": "AssignmentExpression",
+              "operator": "ASSIGN",
+              "left": {
+                "start": {
+                  "line": 2,
+                  "column": 5,
+                  "offset": 13
+                },
+                "end": {
+                  "line": 2,
+                  "column": 7,
+                  "offset": 15
+                },
+                "type": "Identifier",
+                "name": "X"
+              },
+              "right": {
+                "start": {
+                  "line": 2,
+                  "column": 9,
+                  "offset": 17
+                },
+                "end": {
+                  "line": 2,
+                  "column": 10,
+                  "offset": 18
+                },
+                "type": "NumberLiteral",
+                "raw": "1",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "alternate": {
+          "type": "IfStatement",
+          "test": {
+            "start": {
+              "line": 3,
+              "column": 12,
+              "offset": 31
+            },
+            "end": {
+              "line": 3,
+              "column": 13,
+              "offset": 32
+            },
+            "type": "CastExpression",
+            "typeAnnotation": "boolean",
+            "argument": {
+              "start": {
+                "line": 3,
+                "column": 12,
+                "offset": 31
+              },
+              "end": {
+                "line": 3,
+                "column": 13,
+                "offset": 32
+              },
+              "type": "Identifier",
+              "name": "B"
+            }
+          },
+          "consequent": {
+            "type": "BlockStatement",
+            "body": [
+              {
+                "start": {
+                  "line": 4,
+                  "column": 5,
+                  "offset": 40
+                },
+                "end": {
+                  "line": 4,
+                  "column": 10,
+                  "offset": 45
+                },
+                "type": "AssignmentExpression",
+                "operator": "ASSIGN",
+                "left": {
+                  "start": {
+                    "line": 4,
+                    "column": 5,
+                    "offset": 40
+                  },
+                  "end": {
+                    "line": 4,
+                    "column": 7,
+                    "offset": 42
+                  },
+                  "type": "Identifier",
+                  "name": "X"
+                },
+                "right": {
+                  "start": {
+                    "line": 4,
+                    "column": 9,
+                    "offset": 44
+                  },
+                  "end": {
+                    "line": 4,
+                    "column": 10,
+                    "offset": 45
+                  },
+                  "type": "NumberLiteral",
+                  "raw": "2",
+                  "value": 2
+                }
+              }
+            ]
+          },
+          "alternate": {
+            "type": "IfStatement",
+            "test": {
+              "start": {
+                "line": 5,
+                "column": 12,
+                "offset": 58
+              },
+              "end": {
+                "line": 5,
+                "column": 13,
+                "offset": 59
+              },
+              "type": "CastExpression",
+              "typeAnnotation": "boolean",
+              "argument": {
+                "start": {
+                  "line": 5,
+                  "column": 12,
+                  "offset": 58
+                },
+                "end": {
+                  "line": 5,
+                  "column": 13,
+                  "offset": 59
+                },
+                "type": "Identifier",
+                "name": "C"
+              }
+            },
+            "consequent": {
+              "type": "BlockStatement",
+              "body": [
+                {
+                  "start": {
+                    "line": 6,
+                    "column": 5,
+                    "offset": 67
+                  },
+                  "end": {
+                    "line": 6,
+                    "column": 10,
+                    "offset": 72
+                  },
+                  "type": "AssignmentExpression",
+                  "operator": "ASSIGN",
+                  "left": {
+                    "start": {
+                      "line": 6,
+                      "column": 5,
+                      "offset": 67
+                    },
+                    "end": {
+                      "line": 6,
+                      "column": 7,
+                      "offset": 69
+                    },
+                    "type": "Identifier",
+                    "name": "X"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 6,
+                      "column": 9,
+                      "offset": 71
+                    },
+                    "end": {
+                      "line": 6,
+                      "column": 10,
+                      "offset": 72
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "3",
+                    "value": 3
+                  }
+                }
+              ]
+            },
+            "alternate": {
+              "type": "BlockStatement",
+              "body": [
+                {
+                  "start": {
+                    "line": 8,
+                    "column": 5,
+                    "offset": 87
+                  },
+                  "end": {
+                    "line": 8,
+                    "column": 10,
+                    "offset": 92
+                  },
+                  "type": "AssignmentExpression",
+                  "operator": "ASSIGN",
+                  "left": {
+                    "start": {
+                      "line": 8,
+                      "column": 5,
+                      "offset": 87
+                    },
+                    "end": {
+                      "line": 8,
+                      "column": 7,
+                      "offset": 89
+                    },
+                    "type": "Identifier",
+                    "name": "X"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 8,
+                      "column": 9,
+                      "offset": 91
+                    },
+                    "end": {
+                      "line": 8,
+                      "column": 10,
+                      "offset": 92
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "4",
+                    "value": 4
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 10,
+          "column": 5,
+          "offset": 100
+        },
+        "end": {
+          "line": 12,
+          "column": 1,
+          "offset": 111
+        },
+        "type": "IfStatement",
+        "test": {
+          "start": {
+            "line": 10,
+            "column": 5,
+            "offset": 100
+          },
+          "end": {
+            "line": 10,
+            "column": 6,
+            "offset": 101
+          },
+          "type": "CastExpression",
+          "typeAnnotation": "boolean",
+          "argument": {
+            "start": {
+              "line": 10,
+              "column": 5,
+              "offset": 100
+            },
+            "end": {
+              "line": 10,
+              "column": 6,
+              "offset": 101
+            },
+            "type": "Identifier",
+            "name": "D"
+          }
+        },
+        "consequent": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 10,
+                "column": 8,
+                "offset": 103
+              },
+              "end": {
+                "line": 10,
+                "column": 13,
+                "offset": 108
+              },
+              "type": "AssignmentExpression",
+              "operator": "ASSIGN",
+              "left": {
+                "start": {
+                  "line": 10,
+                  "column": 8,
+                  "offset": 103
+                },
+                "end": {
+                  "line": 10,
+                  "column": 10,
+                  "offset": 105
+                },
+                "type": "Identifier",
+                "name": "Y"
+              },
+              "right": {
+                "start": {
+                  "line": 10,
+                  "column": 12,
+                  "offset": 107
+                },
+                "end": {
+                  "line": 10,
+                  "column": 13,
+                  "offset": 108
+                },
+                "type": "NumberLiteral",
+                "raw": "1",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "alternate": null
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

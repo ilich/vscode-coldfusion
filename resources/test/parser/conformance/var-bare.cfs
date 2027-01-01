@@ -1,0 +1,4 @@
+function f() {
+    var x;
+    var y.z = 1;
+}

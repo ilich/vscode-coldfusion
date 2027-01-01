@@ -1,0 +1,4 @@
+function f() {
+    ```<cfif a GT b><cfset y = 1></cfif>```
+    return 1;
+}

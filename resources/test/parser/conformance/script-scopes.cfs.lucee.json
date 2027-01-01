@@ -1,0 +1,202 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 5,
+      "column": 12,
+      "offset": 76
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 17,
+          "offset": 17
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 1,
+            "column": 9,
+            "offset": 9
+          },
+          "type": "MemberExpression",
+          "computed": false,
+          "object": {
+            "type": "Identifier",
+            "name": "VARIABLES"
+          },
+          "property": {
+            "type": "Identifier",
+            "name": "A"
+          }
+        },
+        "right": {
+          "start": {
+            "line": 1,
+            "column": 12,
+            "offset": 12
+          },
+          "end": {
+            "line": 1,
+            "column": 15,
+            "offset": 15
+          },
+          "type": "MemberExpression",
+          "computed": false,
+          "object": {
+            "type": "Identifier",
+            "name": "URL"
+          },
+          "property": {
+            "type": "Identifier",
+            "name": "A"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 19
+        },
+        "end": {
+          "line": 2,
+          "column": 22,
+          "offset": 40
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 2,
+            "column": 1,
+            "offset": 19
+          },
+          "end": {
+            "line": 2,
+            "column": 6,
+            "offset": 24
+          },
+          "type": "MemberExpression",
+          "computed": false,
+          "object": {
+            "type": "Identifier",
+            "name": "LOCAL"
+          },
+          "property": {
+            "type": "Identifier",
+            "name": "B"
+          }
+        },
+        "right": {
+          "start": {
+            "line": 2,
+            "column": 11,
+            "offset": 29
+          },
+          "end": {
+            "line": 2,
+            "column": 20,
+            "offset": 38
+          },
+          "type": "MemberExpression",
+          "computed": false,
+          "object": {
+            "type": "Identifier",
+            "name": "ARGUMENTS"
+          },
+          "property": {
+            "type": "Identifier",
+            "name": "C"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 42
+        },
+        "end": {
+          "line": 3,
+          "column": 21,
+          "offset": 62
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 3,
+            "column": 1,
+            "offset": 42
+          },
+          "end": {
+            "line": 3,
+            "column": 5,
+            "offset": 46
+          },
+          "type": "MemberExpression",
+          "computed": false,
+          "object": {
+            "type": "Identifier",
+            "name": "FORM"
+          },
+          "property": {
+            "type": "Identifier",
+            "name": "X"
+          }
+        },
+        "right": {
+          "start": {
+            "line": 3,
+            "column": 10,
+            "offset": 51
+          },
+          "end": {
+            "line": 3,
+            "column": 17,
+            "offset": 58
+          },
+          "type": "MemberExpression",
+          "computed": false,
+          "object": {
+            "type": "MemberExpression",
+            "computed": false,
+            "object": {
+              "type": "Identifier",
+              "name": "SESSION"
+            },
+            "property": {
+              "type": "Identifier",
+              "name": "Y"
+            }
+          },
+          "property": {
+            "type": "Identifier",
+            "name": "Z"
+          }
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

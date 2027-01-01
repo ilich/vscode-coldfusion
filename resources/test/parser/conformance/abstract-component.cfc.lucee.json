@@ -1,0 +1,83 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 5,
+      "column": 12,
+      "offset": 62
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 9,
+          "offset": 9
+        },
+        "end": {
+          "line": 3,
+          "column": 2,
+          "offset": 49
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "component",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "component",
+        "attributes": [],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 24,
+                "offset": 44
+              },
+              "end": {
+                "line": 2,
+                "column": 27,
+                "offset": 47
+              },
+              "type": "FunctionDeclaration",
+              "name": {
+                "type": "StringLiteral",
+                "value": "f",
+                "raw": "\"f\""
+              },
+              "access": "PUBLIC",
+              "modifier": "ABSTRACT",
+              "returnType": {
+                "type": "StringLiteral",
+                "value": "any",
+                "raw": "\"any\""
+              },
+              "output": {
+                "type": "BooleanLiteral",
+                "value": true
+              },
+              "displayName": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              },
+              "params": [],
+              "body": {
+                "type": "BlockStatement",
+                "body": []
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

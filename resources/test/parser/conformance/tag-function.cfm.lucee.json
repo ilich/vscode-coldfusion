@@ -1,0 +1,382 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 5,
+      "column": 1,
+      "offset": 159
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 4,
+          "column": 14,
+          "offset": 158
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "function",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cffunction",
+        "attributes": [
+          {
+            "name": "name",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 17,
+                "offset": 17
+              },
+              "end": {
+                "line": 1,
+                "column": 20,
+                "offset": 20
+              },
+              "type": "StringLiteral",
+              "value": "f",
+              "raw": "\"f\"",
+              "quoteChar": "\""
+            }
+          },
+          {
+            "name": "access",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 28,
+                "offset": 28
+              },
+              "end": {
+                "line": 1,
+                "column": 36,
+                "offset": 36
+              },
+              "type": "StringLiteral",
+              "value": "public",
+              "raw": "\"public\"",
+              "quoteChar": "\""
+            }
+          },
+          {
+            "name": "returntype",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 48,
+                "offset": 48
+              },
+              "end": {
+                "line": 1,
+                "column": 56,
+                "offset": 56
+              },
+              "type": "StringLiteral",
+              "value": "string",
+              "raw": "\"string\"",
+              "quoteChar": "\""
+            }
+          },
+          {
+            "name": "custom",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 64,
+                "offset": 64
+              },
+              "end": {
+                "line": 1,
+                "column": 69,
+                "offset": 69
+              },
+              "type": "StringLiteral",
+              "value": "yes",
+              "raw": "\"yes\"",
+              "quoteChar": "\""
+            }
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 1,
+                "column": 70,
+                "offset": 70
+              },
+              "end": {
+                "line": 2,
+                "column": 1,
+                "offset": 71
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 1,
+                  "column": 70,
+                  "offset": 70
+                },
+                "end": {
+                  "line": 2,
+                  "column": 1,
+                  "offset": 71
+                },
+                "type": "StringLiteral",
+                "value": "\n",
+                "raw": "\"\n\""
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "column": 1,
+                "offset": 71
+              },
+              "end": {
+                "line": 2,
+                "column": 61,
+                "offset": 131
+              },
+              "type": "CFMLTag",
+              "isBuiltIn": true,
+              "name": "argument",
+              "nameSpace": "cf",
+              "nameSpaceSeparator": "",
+              "fullname": "cfargument",
+              "attributes": [
+                {
+                  "name": "name",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "start": {
+                      "line": 2,
+                      "column": 18,
+                      "offset": 88
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 21,
+                      "offset": 91
+                    },
+                    "type": "StringLiteral",
+                    "value": "a",
+                    "raw": "\"a\"",
+                    "quoteChar": "\""
+                  }
+                },
+                {
+                  "name": "type",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "start": {
+                      "line": 2,
+                      "column": 27,
+                      "offset": 97
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 35,
+                      "offset": 105
+                    },
+                    "type": "StringLiteral",
+                    "value": "string",
+                    "raw": "\"string\"",
+                    "quoteChar": "\""
+                  }
+                },
+                {
+                  "name": "required",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "start": {
+                      "line": 2,
+                      "column": 45,
+                      "offset": 115
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 51,
+                      "offset": 121
+                    },
+                    "type": "BooleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "name": "mine",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "start": {
+                      "line": 2,
+                      "column": 57,
+                      "offset": 127
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 60,
+                      "offset": 130
+                    },
+                    "type": "StringLiteral",
+                    "value": "1",
+                    "raw": "\"1\"",
+                    "quoteChar": "\""
+                  }
+                }
+              ]
+            },
+            {
+              "start": {
+                "line": 2,
+                "column": 61,
+                "offset": 131
+              },
+              "end": {
+                "line": 3,
+                "column": 1,
+                "offset": 132
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 2,
+                  "column": 61,
+                  "offset": 131
+                },
+                "end": {
+                  "line": 3,
+                  "column": 1,
+                  "offset": 132
+                },
+                "type": "StringLiteral",
+                "value": "\n",
+                "raw": "\"\n\""
+              }
+            },
+            {
+              "start": {
+                "line": 3,
+                "column": 1,
+                "offset": 132
+              },
+              "end": {
+                "line": 3,
+                "column": 13,
+                "offset": 144
+              },
+              "type": "CFMLTag",
+              "isBuiltIn": true,
+              "name": "return",
+              "nameSpace": "cf",
+              "nameSpaceSeparator": "",
+              "fullname": "cfreturn",
+              "attributes": [
+                {
+                  "name": "expr",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "start": {
+                      "line": 3,
+                      "column": 11,
+                      "offset": 142
+                    },
+                    "end": {
+                      "line": 3,
+                      "column": 12,
+                      "offset": 143
+                    },
+                    "type": "Identifier",
+                    "name": "A"
+                  }
+                }
+              ]
+            },
+            {
+              "start": {
+                "line": 3,
+                "column": 13,
+                "offset": 144
+              },
+              "end": {
+                "line": 4,
+                "column": 1,
+                "offset": 145
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 3,
+                  "column": 13,
+                  "offset": 144
+                },
+                "end": {
+                  "line": 4,
+                  "column": 1,
+                  "offset": 145
+                },
+                "type": "StringLiteral",
+                "value": "\n",
+                "raw": "\"\n\""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "start": {
+          "line": 4,
+          "column": 14,
+          "offset": 158
+        },
+        "end": {
+          "line": 5,
+          "column": 1,
+          "offset": 159
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 4,
+            "column": 14,
+            "offset": 158
+          },
+          "end": {
+            "line": 5,
+            "column": 1,
+            "offset": 159
+          },
+          "type": "StringLiteral",
+          "value": "\n",
+          "raw": "\"\n\""
+        }
+      }
+    ],
+    "sourceType": "tag",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

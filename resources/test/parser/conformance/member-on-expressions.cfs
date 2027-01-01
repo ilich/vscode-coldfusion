@@ -1,0 +1,4 @@
+a = "abc".len();
+b = new Foo().bar();
+c = [1, 2].len();
+d = (x + 1).toString();

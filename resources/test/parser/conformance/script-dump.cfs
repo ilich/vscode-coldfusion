@@ -1,0 +1,2 @@
+dump var=x;
+dump var="#y#" label="l";

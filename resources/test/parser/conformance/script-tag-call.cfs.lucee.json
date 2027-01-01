@@ -1,0 +1,148 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 5,
+      "column": 12,
+      "offset": 60
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 7,
+          "offset": 7
+        },
+        "end": {
+          "line": 3,
+          "column": 2,
+          "offset": 47
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "loop",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cfloop",
+        "attributes": [
+          {
+            "name": "from",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 12,
+                "offset": 12
+              },
+              "end": {
+                "line": 1,
+                "column": 13,
+                "offset": 13
+              },
+              "type": "NumberLiteral",
+              "raw": "1",
+              "value": 1
+            }
+          },
+          {
+            "name": "to",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 18,
+                "offset": 18
+              },
+              "end": {
+                "line": 1,
+                "column": 20,
+                "offset": 20
+              },
+              "type": "NumberLiteral",
+              "raw": "10",
+              "value": 10
+            }
+          },
+          {
+            "name": "index",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 28,
+                "offset": 28
+              },
+              "end": {
+                "line": 1,
+                "column": 31,
+                "offset": 31
+              },
+              "type": "StringLiteral",
+              "value": "i",
+              "raw": "\"i\"",
+              "quoteChar": "\""
+            }
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 5,
+                "offset": 39
+              },
+              "end": {
+                "line": 2,
+                "column": 10,
+                "offset": 44
+              },
+              "type": "AssignmentExpression",
+              "operator": "ASSIGN",
+              "left": {
+                "start": {
+                  "line": 2,
+                  "column": 5,
+                  "offset": 39
+                },
+                "end": {
+                  "line": 2,
+                  "column": 7,
+                  "offset": 41
+                },
+                "type": "Identifier",
+                "name": "X"
+              },
+              "right": {
+                "start": {
+                  "line": 2,
+                  "column": 9,
+                  "offset": 43
+                },
+                "end": {
+                  "line": 2,
+                  "column": 10,
+                  "offset": 44
+                },
+                "type": "Identifier",
+                "name": "I"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

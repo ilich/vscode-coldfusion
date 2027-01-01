@@ -1,0 +1,527 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 7,
+      "column": 12,
+      "offset": 95
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 14,
+          "offset": 14
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 1,
+            "column": 2,
+            "offset": 2
+          },
+          "type": "Identifier",
+          "name": "A"
+        },
+        "right": {
+          "start": {
+            "line": 1,
+            "column": 4,
+            "offset": 4
+          },
+          "end": {
+            "line": 1,
+            "column": 14,
+            "offset": 14
+          },
+          "type": "BinaryExpression",
+          "operator": "EQ",
+          "left": {
+            "start": {
+              "line": 1,
+              "column": 4,
+              "offset": 4
+            },
+            "end": {
+              "line": 1,
+              "column": 10,
+              "offset": 10
+            },
+            "type": "BinaryExpression",
+            "operator": "CONCAT",
+            "left": {
+              "start": {
+                "line": 1,
+                "column": 4,
+                "offset": 4
+              },
+              "end": {
+                "line": 1,
+                "column": 6,
+                "offset": 6
+              },
+              "type": "Identifier",
+              "name": "X"
+            },
+            "right": {
+              "start": {
+                "line": 1,
+                "column": 8,
+                "offset": 8
+              },
+              "end": {
+                "line": 1,
+                "column": 10,
+                "offset": 10
+              },
+              "type": "Identifier",
+              "name": "Y"
+            }
+          },
+          "right": {
+            "start": {
+              "line": 1,
+              "column": 13,
+              "offset": 13
+            },
+            "end": {
+              "line": 1,
+              "column": 14,
+              "offset": 14
+            },
+            "type": "Identifier",
+            "name": "Z"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 16
+        },
+        "end": {
+          "line": 2,
+          "column": 15,
+          "offset": 30
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 2,
+            "column": 1,
+            "offset": 16
+          },
+          "end": {
+            "line": 2,
+            "column": 3,
+            "offset": 18
+          },
+          "type": "Identifier",
+          "name": "B"
+        },
+        "right": {
+          "start": {
+            "line": 2,
+            "column": 5,
+            "offset": 20
+          },
+          "end": {
+            "line": 2,
+            "column": 15,
+            "offset": 30
+          },
+          "type": "UnaryExpression",
+          "operator": "NOT",
+          "prefix": true,
+          "argument": {
+            "start": {
+              "line": 2,
+              "column": 9,
+              "offset": 24
+            },
+            "end": {
+              "line": 2,
+              "column": 15,
+              "offset": 30
+            },
+            "type": "BinaryExpression",
+            "operator": "EQ",
+            "left": {
+              "start": {
+                "line": 2,
+                "column": 9,
+                "offset": 24
+              },
+              "end": {
+                "line": 2,
+                "column": 11,
+                "offset": 26
+              },
+              "type": "Identifier",
+              "name": "X"
+            },
+            "right": {
+              "start": {
+                "line": 2,
+                "column": 14,
+                "offset": 29
+              },
+              "end": {
+                "line": 2,
+                "column": 15,
+                "offset": 30
+              },
+              "type": "Identifier",
+              "name": "Y"
+            }
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 32
+        },
+        "end": {
+          "line": 3,
+          "column": 14,
+          "offset": 45
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 3,
+            "column": 1,
+            "offset": 32
+          },
+          "end": {
+            "line": 3,
+            "column": 3,
+            "offset": 34
+          },
+          "type": "Identifier",
+          "name": "C"
+        },
+        "right": {
+          "start": {
+            "line": 3,
+            "column": 5,
+            "offset": 36
+          },
+          "end": {
+            "line": 3,
+            "column": 14,
+            "offset": 45
+          },
+          "type": "BinaryExpression",
+          "operator": "CONCAT",
+          "left": {
+            "start": {
+              "line": 3,
+              "column": 5,
+              "offset": 36
+            },
+            "end": {
+              "line": 3,
+              "column": 11,
+              "offset": 42
+            },
+            "type": "BinaryExpression",
+            "operator": "PLUS",
+            "left": {
+              "start": {
+                "line": 3,
+                "column": 5,
+                "offset": 36
+              },
+              "end": {
+                "line": 3,
+                "column": 7,
+                "offset": 38
+              },
+              "type": "Identifier",
+              "name": "X"
+            },
+            "right": {
+              "start": {
+                "line": 3,
+                "column": 9,
+                "offset": 40
+              },
+              "end": {
+                "line": 3,
+                "column": 11,
+                "offset": 42
+              },
+              "type": "Identifier",
+              "name": "Y"
+            }
+          },
+          "right": {
+            "start": {
+              "line": 3,
+              "column": 13,
+              "offset": 44
+            },
+            "end": {
+              "line": 3,
+              "column": 14,
+              "offset": 45
+            },
+            "type": "Identifier",
+            "name": "Z"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 4,
+          "column": 1,
+          "offset": 47
+        },
+        "end": {
+          "line": 4,
+          "column": 23,
+          "offset": 69
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 4,
+            "column": 1,
+            "offset": 47
+          },
+          "end": {
+            "line": 4,
+            "column": 3,
+            "offset": 49
+          },
+          "type": "Identifier",
+          "name": "D"
+        },
+        "right": {
+          "start": {
+            "line": 4,
+            "column": 5,
+            "offset": 51
+          },
+          "end": {
+            "line": 4,
+            "column": 23,
+            "offset": 69
+          },
+          "type": "BinaryExpression",
+          "operator": "AND",
+          "left": {
+            "start": {
+              "line": 4,
+              "column": 5,
+              "offset": 51
+            },
+            "end": {
+              "line": 4,
+              "column": 12,
+              "offset": 58
+            },
+            "type": "BinaryExpression",
+            "operator": "EQ",
+            "left": {
+              "start": {
+                "line": 4,
+                "column": 5,
+                "offset": 51
+              },
+              "end": {
+                "line": 4,
+                "column": 7,
+                "offset": 53
+              },
+              "type": "Identifier",
+              "name": "X"
+            },
+            "right": {
+              "start": {
+                "line": 4,
+                "column": 10,
+                "offset": 56
+              },
+              "end": {
+                "line": 4,
+                "column": 12,
+                "offset": 58
+              },
+              "type": "Identifier",
+              "name": "Y"
+            }
+          },
+          "right": {
+            "start": {
+              "line": 4,
+              "column": 16,
+              "offset": 62
+            },
+            "end": {
+              "line": 4,
+              "column": 23,
+              "offset": 69
+            },
+            "type": "BinaryExpression",
+            "operator": "NEQ",
+            "left": {
+              "start": {
+                "line": 4,
+                "column": 16,
+                "offset": 62
+              },
+              "end": {
+                "line": 4,
+                "column": 18,
+                "offset": 64
+              },
+              "type": "Identifier",
+              "name": "Z"
+            },
+            "right": {
+              "start": {
+                "line": 4,
+                "column": 22,
+                "offset": 68
+              },
+              "end": {
+                "line": 4,
+                "column": 23,
+                "offset": 69
+              },
+              "type": "Identifier",
+              "name": "W"
+            }
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 5,
+          "column": 1,
+          "offset": 71
+        },
+        "end": {
+          "line": 5,
+          "column": 11,
+          "offset": 81
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 5,
+            "column": 1,
+            "offset": 71
+          },
+          "end": {
+            "line": 5,
+            "column": 3,
+            "offset": 73
+          },
+          "type": "Identifier",
+          "name": "E"
+        },
+        "right": {
+          "start": {
+            "line": 5,
+            "column": 5,
+            "offset": 75
+          },
+          "end": {
+            "line": 5,
+            "column": 11,
+            "offset": 81
+          },
+          "type": "BinaryExpression",
+          "operator": "EXPONENT",
+          "left": {
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 75
+            },
+            "end": {
+              "line": 5,
+              "column": 8,
+              "offset": 78
+            },
+            "type": "UnaryExpression",
+            "operator": "NEGATE",
+            "prefix": true,
+            "argument": {
+              "start": {
+                "line": 5,
+                "column": 6,
+                "offset": 76
+              },
+              "end": {
+                "line": 5,
+                "column": 8,
+                "offset": 78
+              },
+              "type": "CastExpression",
+              "typeAnnotation": "number",
+              "argument": {
+                "start": {
+                  "line": 5,
+                  "column": 6,
+                  "offset": 76
+                },
+                "end": {
+                  "line": 5,
+                  "column": 8,
+                  "offset": 78
+                },
+                "type": "Identifier",
+                "name": "X"
+              }
+            }
+          },
+          "right": {
+            "start": {
+              "line": 5,
+              "column": 10,
+              "offset": 80
+            },
+            "end": {
+              "line": 5,
+              "column": 11,
+              "offset": 81
+            },
+            "type": "NumberLiteral",
+            "raw": "2",
+            "value": 2
+          }
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

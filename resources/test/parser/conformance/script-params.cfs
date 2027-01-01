@@ -1,0 +1,3 @@
+param name="a" default="b" type="string";
+param numeric n = 1;
+param c;

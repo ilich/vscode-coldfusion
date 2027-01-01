@@ -1,0 +1,235 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 7,
+      "column": 12,
+      "offset": 54
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 7,
+          "offset": 7
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 1,
+            "column": 2,
+            "offset": 2
+          },
+          "type": "Identifier",
+          "name": "A"
+        },
+        "right": {
+          "start": {
+            "line": 1,
+            "column": 4,
+            "offset": 4
+          },
+          "end": {
+            "line": 1,
+            "column": 7,
+            "offset": 7
+          },
+          "type": "NumberLiteral",
+          "raw": "1.5",
+          "value": 1.5
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 9
+        },
+        "end": {
+          "line": 2,
+          "column": 7,
+          "offset": 15
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 2,
+            "column": 1,
+            "offset": 9
+          },
+          "end": {
+            "line": 2,
+            "column": 3,
+            "offset": 11
+          },
+          "type": "Identifier",
+          "name": "B"
+        },
+        "right": {
+          "start": {
+            "line": 2,
+            "column": 5,
+            "offset": 13
+          },
+          "end": {
+            "line": 2,
+            "column": 7,
+            "offset": 15
+          },
+          "type": "NumberLiteral",
+          "raw": "0.5",
+          "value": 0.5
+        }
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 3,
+          "column": 8,
+          "offset": 24
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 3,
+            "column": 1,
+            "offset": 17
+          },
+          "end": {
+            "line": 3,
+            "column": 3,
+            "offset": 19
+          },
+          "type": "Identifier",
+          "name": "C"
+        },
+        "right": {
+          "start": {
+            "line": 3,
+            "column": 5,
+            "offset": 21
+          },
+          "end": {
+            "line": 3,
+            "column": 8,
+            "offset": 24
+          },
+          "type": "NumberLiteral",
+          "raw": "100",
+          "value": 100
+        }
+      },
+      {
+        "start": {
+          "line": 4,
+          "column": 1,
+          "offset": 26
+        },
+        "end": {
+          "line": 4,
+          "column": 6,
+          "offset": 31
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 4,
+            "column": 1,
+            "offset": 26
+          },
+          "end": {
+            "line": 4,
+            "column": 3,
+            "offset": 28
+          },
+          "type": "Identifier",
+          "name": "D"
+        },
+        "right": {
+          "start": {
+            "line": 4,
+            "column": 5,
+            "offset": 30
+          },
+          "end": {
+            "line": 4,
+            "column": 6,
+            "offset": 31
+          },
+          "type": "NumberLiteral",
+          "raw": "0",
+          "value": 0
+        }
+      },
+      {
+        "start": {
+          "line": 5,
+          "column": 1,
+          "offset": 33
+        },
+        "end": {
+          "line": 5,
+          "column": 8,
+          "offset": 40
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 5,
+            "column": 1,
+            "offset": 33
+          },
+          "end": {
+            "line": 5,
+            "column": 3,
+            "offset": 35
+          },
+          "type": "Identifier",
+          "name": "E"
+        },
+        "right": {
+          "start": {
+            "line": 5,
+            "column": 5,
+            "offset": 37
+          },
+          "end": {
+            "line": 5,
+            "column": 8,
+            "offset": 40
+          },
+          "type": "NumberLiteral",
+          "raw": "1.0",
+          "value": 1
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

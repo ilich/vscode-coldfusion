@@ -1,0 +1,22 @@
+[
+    {
+        "file": "else-semicolon.cfs",
+        "path": "body.length",
+        "reason": "`else;` is `else` with an empty statement; Lucee ends the `if` before `else` and reads `else;` as a bare variable statement, a second statement (deviations.md, Script statements)."
+    },
+    {
+        "file": "else-semicolon.cfs",
+        "path": "body[0].alternate",
+        "reason": "`else;` is `else` with an empty statement, an empty block in Lucee's shape; Lucee gives the `if` no alternate (deviations.md, Script statements)."
+    },
+    {
+        "file": "immediate-call.cfs",
+        "path": "body[0].right",
+        "reason": "`1 + f()(2)` is `1 + (f()(2))`: an immediate call is a postfix of its primary. Lucee applies it to the whole expression parsed so far, `(1 + f())(2)` (deviations.md, Expressions)."
+    },
+    {
+        "file": "script-dump.cfs",
+        "path": "body[0].attributes[0].value",
+        "reason": "Statement-form tag attribute values are expressions (`dump var=x;` gives Identifier x); Lucee reads a simple value where the tag's descriptor has rtexprvalue=false, which the tag table doesn't carry (deviations.md, Script statements)."
+    }
+]

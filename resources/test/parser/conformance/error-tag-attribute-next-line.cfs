@@ -1,0 +1,3 @@
+savecontent variable="x"
+    writeOutput(1);
+y = 2;

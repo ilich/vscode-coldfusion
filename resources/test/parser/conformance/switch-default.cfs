@@ -1,0 +1,9 @@
+switch (x) {
+    case 1:
+        a = 1;
+        break;
+    default:
+        a = 0;
+    case "b":
+        a = 2;
+}

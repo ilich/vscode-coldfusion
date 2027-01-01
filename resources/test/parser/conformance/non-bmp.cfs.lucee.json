@@ -1,0 +1,182 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 5,
+      "column": 12,
+      "offset": 43
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 8,
+          "offset": 8
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 1,
+            "column": 2,
+            "offset": 2
+          },
+          "type": "Identifier",
+          "name": "X"
+        },
+        "right": {
+          "start": {
+            "line": 1,
+            "column": 4,
+            "offset": 4
+          },
+          "end": {
+            "line": 1,
+            "column": 8,
+            "offset": 8
+          },
+          "type": "StringLiteral",
+          "value": "😀",
+          "raw": "\"😀\"",
+          "quoteChar": "\""
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 10
+        },
+        "end": {
+          "line": 2,
+          "column": 13,
+          "offset": 22
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 2,
+            "column": 1,
+            "offset": 10
+          },
+          "end": {
+            "line": 2,
+            "column": 3,
+            "offset": 12
+          },
+          "type": "Identifier",
+          "name": "Y"
+        },
+        "right": {
+          "start": {
+            "line": 2,
+            "column": 5,
+            "offset": 14
+          },
+          "end": {
+            "line": 2,
+            "column": 11,
+            "offset": 20
+          },
+          "type": "TemplateLiteral",
+          "quoteChar": "\"",
+          "quasis": [
+            {
+              "start": {
+                "line": 2,
+                "column": 5,
+                "offset": 14
+              },
+              "end": {
+                "line": 2,
+                "column": 11,
+                "offset": 20
+              },
+              "type": "StringLiteral",
+              "value": "a😀",
+              "raw": "\"a😀\""
+            }
+          ],
+          "expressions": [
+            {
+              "start": {
+                "line": 2,
+                "column": 10,
+                "offset": 19
+              },
+              "end": {
+                "line": 2,
+                "column": 11,
+                "offset": 20
+              },
+              "type": "Identifier",
+              "name": "Z"
+            }
+          ]
+        }
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 24
+        },
+        "end": {
+          "line": 3,
+          "column": 6,
+          "offset": 29
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 3,
+            "column": 1,
+            "offset": 24
+          },
+          "end": {
+            "line": 3,
+            "column": 3,
+            "offset": 26
+          },
+          "type": "Identifier",
+          "name": "W"
+        },
+        "right": {
+          "start": {
+            "line": 3,
+            "column": 5,
+            "offset": 28
+          },
+          "end": {
+            "line": 3,
+            "column": 6,
+            "offset": 29
+          },
+          "type": "NumberLiteral",
+          "raw": "1",
+          "value": 1
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

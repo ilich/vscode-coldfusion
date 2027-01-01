@@ -1,0 +1,8 @@
+a = x is not y;
+b = x not equal y;
+c = x equal y;
+d = x less than y;
+e = x greater than y;
+f = x less than or equal to y;
+g = x greater than or equal to y;
+h = x does not contain y;
