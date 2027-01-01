@@ -73,6 +73,8 @@ interface Candidate {
     state: RegionState;
     /** The tags open around a tag, outermost first (the template parser's stack). */
     open: string[];
+    /** The tags around a tag in the tree: the ones in `open` whose body holds it. */
+    depth: number;
 }
 
 /** What the caller passes in: the full parse and the error filter (index.ts). */
@@ -228,6 +230,7 @@ function findCandidates(root: SourceFile, from: number, to: number): { candidate
     const candidates: Candidate[] = [];
     const path: Node[] = [root];
     const open: string[] = [];
+    let depth = 0;
     let node = root as Node;
     for (;;) {
         const kids = children(node);
@@ -251,6 +254,7 @@ function findCandidates(root: SourceFile, from: number, to: number): { candidate
             // tags before it in the body that were closed only implicitly, later.
             if (node.kind === "Tag") {
                 open.push(node.name);
+                depth++;
             }
             for (const sibling of body) {
                 if (sibling === child) {
@@ -264,9 +268,9 @@ function findCandidates(root: SourceFile, from: number, to: number): { candidate
         const state = regionStates.get(child);
         if (state !== undefined) {
             if (child.kind === "Block") {
-                candidates.push({ node: child, kind: "block", parent: node, state, open: [] });
+                candidates.push({ node: child, kind: "block", parent: node, state, open: [], depth: 0 });
             } else if (child.kind === "Tag" && child.endTag !== undefined && body !== undefined) {
-                candidates.push({ node: child, kind: "tag", parent: node, state, open: [...open] });
+                candidates.push({ node: child, kind: "tag", parent: node, state, open: [...open], depth });
             }
         }
         if (!CONTAINERS.has(child.kind)) {
@@ -334,9 +338,12 @@ function reusableBounds(
             return undefined;
         }
     }
-    // The region's first line stays as it was: some rules before it read to the end of that
-    // line (`word attributes {` of a misspelled component).
+    // A block's first line stays as it was: some statement rules before it read to the end of
+    // that line (`word attributes {` of a misspelled component). Nothing in a template reads past
+    // a tag's `<` before it parses the tag, and the start tag itself stays (checked above), so
+    // a tag body may be edited on the start tag's line.
     if (
+        candidate.kind === "block" &&
         from <= lineEnd(old, start) &&
         old.slice(start, lineEnd(old, start)) !== text.slice(start, lineEnd(text, start))
     ) {
@@ -457,8 +464,10 @@ function parseCandidate(
         if (tag === undefined || tag.tag.endTag === undefined) {
             return undefined;
         }
-        // The tree keeps at most MAX_DEPTH nested tags: the tags around must stay under it.
-        if (tag.height + candidate.open.length + 1 > MAX_DEPTH) {
+        // The tree keeps at most MAX_DEPTH nested tags: the tags around must stay under it. Only
+        // the tags whose body holds this one count: the free-body tags before it in `open` close
+        // implicitly, and their bodies become siblings, with no height of their own.
+        if (tag.height + candidate.depth + 1 > MAX_DEPTH) {
             return "full";
         }
         parsed = tag.tag;

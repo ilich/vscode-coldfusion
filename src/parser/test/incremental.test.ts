@@ -381,6 +381,45 @@ describe("reparse: regions", () => {
         });
     }
 
+    it("typing in the middle of a large template re-parses under 10% of it", () => {
+        // The template fixtures, repeated: typing right after a `<cfoutput>` start tag, on its
+        // line, re-parses only that tag.
+        const parts = fixtures()
+            .filter((file) => file.name.endsWith(".cfm"))
+            .map((file) => file.text.replace(/\s*$/, "\n"));
+        let text = "";
+        for (let k = 0; text.split("\n").length < 3000; k++) {
+            text += parts[k % parts.length];
+        }
+        const before = parse(text, "template", OPTIONS);
+        assert.deepEqual(before.errors, []);
+        const marker = "<cfoutput>";
+        const at = text.indexOf(marker, text.length / 2) + marker.length;
+        const line = '<cfif x GT 1><p class="a">#x#</p></cfif>';
+        const { infos } = typeLine(before, "template", at, line);
+        assert.equal(infos.length, keystrokes(line, at).length);
+        for (const info of infos) {
+            assert.ok(info.region !== undefined, "a keystroke parsed the whole file");
+            assert.ok(
+                info.reparsedLength < text.length / 10,
+                `re-parsed ${info.reparsedLength} of ${text.length} characters`,
+            );
+        }
+    });
+
+    it("takes a tag region after more free-body tags than the tree may nest", () => {
+        // Free-body tags left open are on the parser's stack but not around the region in the
+        // tree: they don't count towards the depth limit.
+        const text = '<cfparam name="a">\n'.repeat(600) + "<cfif a>\n<cfoutput>#a#</cfoutput>\n</cfif>\n";
+        const before = parse(text, "template", OPTIONS);
+        assert.deepEqual(before.errors, []);
+        const at = text.indexOf("<cfoutput>") + "<cfoutput>".length;
+        const { infos } = typeLine(before, "template", at, "<p>#b#</p>");
+        for (const info of infos) {
+            assert.equal(info.region?.kind, "tag");
+        }
+    });
+
     it("keeps the nodes outside the region", () => {
         const text = largeScriptComponent();
         const before = parse(text, "component", OPTIONS);
