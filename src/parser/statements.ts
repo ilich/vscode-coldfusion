@@ -1267,7 +1267,7 @@ function parseTagIsland(ctx: ParserContext): TagIsland {
     // The island's template can't read past its closing backticks: the region ends there. The
     // same context keeps one prescan budget and `degraded` for the whole parse.
     const body = ctx.withEnd(close < 0 ? ctx.end : close, () => {
-        const nodes = ctx.withFlags({ hashes: false, inCfscript: false }, () => parseTemplate(ctx, () => false));
+        const nodes = ctx.withFlags({ hashes: false, inCfscript: false }, () => parseTemplate(ctx));
         const rest = ctx.recover(() => false);
         if (rest) {
             nodes.push(rest);

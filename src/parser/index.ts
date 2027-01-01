@@ -113,7 +113,7 @@ function parseOrThrow(text: string, kind: SourceKind, options: ParseOptions): Pa
         if (text.charCodeAt(0) === 0xfeff) {
             ctx.take("whitespace", 1);
         }
-        const body: TemplateNode[] = parseTemplate(ctx, () => false);
+        const body: TemplateNode[] = parseTemplate(ctx);
         const rest = skipRest(ctx);
         if (rest) {
             body.push(rest);

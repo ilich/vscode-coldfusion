@@ -96,7 +96,6 @@ export interface ContextFlags {
     inComponent: boolean;
     inFunction: boolean;
     inTagAttribute: boolean;
-    inHash: boolean;
     /** Script inside `<cfscript>`: every statement list stops at `</cfscript>`. */
     inCfscript?: boolean;
     /** A script component file (`.cfc`), whose top level holds a component or interface. */
@@ -190,7 +189,6 @@ export class ParserContext {
         inComponent: false,
         inFunction: false,
         inTagAttribute: false,
-        inHash: false,
     };
 
     /**
@@ -674,7 +672,6 @@ export function sameFlags(a: ContextFlags, b: ContextFlags): boolean {
         a.inComponent === b.inComponent &&
         a.inFunction === b.inFunction &&
         a.inTagAttribute === b.inTagAttribute &&
-        a.inHash === b.inHash &&
         a.inCfscript === b.inCfscript &&
         a.componentFile === b.componentFile
     );
