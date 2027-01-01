@@ -4,7 +4,8 @@
 
 import * as assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LineIndex, MAX_DEPTH, parse, type ParseResult, type SourceKind } from "../index";
+import { LineIndex, parse, type ParseResult, type SourceKind } from "../index";
+import { MAX_DEPTH } from "../internal";
 import { LUCEE_TAGS, checkInvariants, count, declarations, fixtures, swallowedFrom } from "./helpers";
 
 /** mulberry32: a small seeded generator of numbers in [0, 1). */
@@ -262,6 +263,39 @@ describe("recovery: regressions", () => {
         const elapsed = performance.now() - next;
         // Quadratic was 1.75 s at this size, against about 55 ms for the baseline.
         assert.ok(elapsed < 10 * baseline + 500, `${elapsed.toFixed(0)} ms, baseline ${baseline.toFixed(0)} ms`);
+    });
+
+    /** How long a parse of `text` takes, in ms, after the checks of `parseChecked()`. */
+    function timed(text: string, kind: SourceKind, what: string): number {
+        const started = performance.now();
+        parseChecked(text, kind, what);
+        return performance.now() - started;
+    }
+
+    it("parses tag islands with strings on one long line in linear time", () => {
+        const unit = "```<cfset a='x'>``` y = 'a'; ";
+        const baseline = timed(`${unit}\n`.repeat(20_000), "script", "one island a line");
+        const text = unit.repeat(20_000);
+        const elapsed = timed(text, "script", "islands on one line");
+        assert.deepEqual(parse(text, "script", { tags: LUCEE_TAGS }).errors, []);
+        // Quadratic was 5.8 s at this size (580 KB), against about 80 ms for the baseline.
+        assert.ok(elapsed < 10 * baseline + 500, `${elapsed.toFixed(0)} ms, baseline ${baseline.toFixed(0)} ms`);
+    });
+
+    it("parses many unclosed block comments in linear time", () => {
+        for (const [kind, unclosed, closed] of [
+            ["template", "<cfset x = 1 /* note >\n", "<cfset x = 1 /* note */>\n"],
+            ["template", "<cfoutput>#x /* #</cfoutput>\n", "<cfoutput>#x /* */#</cfoutput>\n"],
+            ["script", "```<cfset x = 1 /* n>``` y = 1;\n", "```<cfset x = 1 /* n */>``` y = 1;\n"],
+        ] as const) {
+            const baseline = timed(closed.repeat(20_000), kind, closed);
+            const elapsed = timed(unclosed.repeat(20_000), kind, unclosed);
+            // Quadratic was about 6 s for each at this size, against about 50 ms for the baseline.
+            assert.ok(
+                elapsed < 10 * baseline + 500,
+                `${JSON.stringify(unclosed)}: ${elapsed.toFixed(0)} ms, baseline ${baseline.toFixed(0)} ms`,
+            );
+        }
     });
 
     it("parses many distinct free-body tags in linear time", () => {

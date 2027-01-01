@@ -43,7 +43,8 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 
 | Command | What it does |
 | --- | --- |
-| `pnpm run compile` | Compiles `src/` into `out/`. The extension entry point is `out/cfmlMain.js`. |
+| `pnpm run compile` | Compiles `src/` into `out/`. The extension entry point is `out/cfmlMain.js`. It doesn't delete what it compiled before: the `.js` of a deleted or renamed source stays in `out/`. |
+| `pnpm run clean` | Deletes `out/`. Packaging (`vscode:prepublish`) runs it before it compiles, so no stale file ships. |
 | `pnpm run watch` | Incremental compile. The **Launch Extension** debug config starts it automatically. |
 | `pnpm test` | Runs all tests: `test:unit`, `test:parser`, then `test:vscode`. |
 | `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`): the Lucee docs download and sync, the grammar, and the stability check of the Lucee goldens. Fast. The grammar tests use the VS Code copy in `.vscode-test/` and download it on the first run. |
@@ -216,7 +217,7 @@ The docs aren't committed. To sync after the Lucee docs change:
     pnpm run download:lucee-docs
     ```
 
-    It downloads the archive, checks it against the SHA-1 that Lucee publishes next to it ([lucee-docs-json.sha1](https://docs.lucee.org/lucee-docs-json.sha1)), and replaces `vendor/lucee-docs/` with its JSON files. It also downloads Lucee's `core-base.tld` (the core tag library, pinned to a commit in `LUCEE_TLD_URL`) into the same folder, and writes `vendor/lucee-docs/.source.json` with the URL, SHA-1 and `Last-Modified` date of the archive and the URL and SHA-1 of the TLD, which the sync reports. The TLD is data: the sync reads it with `scripts/lucee-tld.mts` and stores per-tag syntax facts for the parser (`tagSyntax`: body content, script form, expression attribute) on the matching tags in the docs file. Tags the TLD doesn't define (extension tags such as `cfmail`) have none. Core tags the TLD marks hidden (`cfadmin`, `cfluceeai` and a few more) aren't in the docs, so the sync doesn't see them; the parser's tag table adds them from `HIDDEN_CORE_TAGS` in `src/parser/tagData.ts`, whose facts come from the same TLD. `--dir <dir>` extracts somewhere else, `--zip <file>` extracts an archive you already have instead of downloading (and then skips the TLD unless you pass `--tld <file>` too).
+    It downloads the archive, checks it against the SHA-1 that Lucee publishes next to it ([lucee-docs-json.sha1](https://docs.lucee.org/lucee-docs-json.sha1)), and replaces `vendor/lucee-docs/` with its JSON files. It also downloads Lucee's `core-base.tld` (the core tag library, pinned to a commit in `LUCEE_TLD_URL`) into the same folder, and writes `vendor/lucee-docs/.source.json` with the URL, SHA-1 and `Last-Modified` date of the archive and the URL and SHA-1 of the TLD, which the sync reports. The TLD is data: the sync reads it with `scripts/lucee-tld.mts` and stores per-tag syntax facts for the parser (`tagSyntax`: body content, script form, expression attribute) on the matching tags in the docs file. Tags the TLD doesn't define (extension tags such as `cfmail`) have none. Core tags the TLD marks hidden (`cfadmin`, `cfluceeai` and a few more) aren't in the docs, so the sync doesn't see them; the parser's tag table adds them from `HIDDEN_CORE_TAGS` in `src/parser/tagData.ts`, whose facts come from the same TLD. `--dir <dir>` extracts somewhere else, `--zip <file>` extracts an archive you already have instead of downloading (and then skips the TLD unless you pass `--tld <file>` too). Without the TLD the sync stops before it writes anything when the docs file is one of its targets, because a docs file without `tagSyntax` makes the parser flag valid code (`<cfif x GT 1>`); pass `--no-tld` to the sync to write it anyway.
 
 2. Run the sync:
 
@@ -284,7 +285,8 @@ Lucee is licensed under the LGPL 2.1 and this extension under MIT. Build the par
 
 | File | What it does |
 | --- | --- |
-| `index.ts` | The public API: `parse(text, kind, options)`, `reparse(previous, changes, options)`, `sourceKindFor(fileName, text)`, `firstErrorPerLine()`, and the re-exports of the modules below. |
+| `index.ts` | The public API, all that editor code may import: `parse(text, kind, options)`, `reparse(previous, changes, options)`, `sourceKindFor(fileName, text)`, `firstErrorPerLine()`, the node, error and token types (with `isTrivia()`), `walk()` and `children()`, `LineIndex`, and `tagTableFromDocs()` with its types. A test in `core.test.ts` pins the list. |
+| `internal.ts` | The internals, for the parser's own tests: `ParserContext`, the sub-parsers (`parseExpression`, `parseScript`, `parseTemplate` …), the incremental bookkeeping, `MAX_DEPTH`, `HIDDEN_CORE_TAGS` and the test hooks (`setParseHookForTesting`, `setReparseHookForTesting`, `setSpliceFaultForTesting`, `setPrescanBudgetForTesting`). Nothing outside `src/parser/` imports it. |
 | `ast.ts` | The node types. |
 | `tokens.ts` | The token kinds. Trivia (whitespace, line breaks, comments) are tokens too. |
 | `errors.ts` | The error codes: `expected`, `unexpected`, `unclosed`, `mismatchedEndTag`, `strayEndTag` and `tooDeep`. |
@@ -307,6 +309,8 @@ Every node has a `kind` and a range (`start`, `end`). Its children are fields, i
 - **Statements:** `Block`, `ExpressionStatement`, `VarStatement`, `If`, the loops, `Switch`, `Try` and `Catch`, `Return`, `Break` and `Continue`, `Import`, `FunctionDeclaration` with its `Parameter`s, `ComponentDeclaration` (components, interfaces, inline components), `StaticBlock`, `ScriptTag` (a tag written in script, such as `lock name="x" { }` or `cflock(name="x")`), `TagIsland` (template code between three backticks) and `EmptyStatement`. Doc comments are `DocComment` nodes on the declaration they document, and type names `TypeName`s.
 - **Expressions:** literals, `StringLiteral` with its `StringText` and `Interpolation` parts, `ArrayLiteral` and `StructLiteral`, `Identifier`, `Member`, `Index`, `Call`, `StaticAccess`, `New`, `Unary`, `Update`, `Binary`, `Assignment`, `VarExpression`, `Conditional`, `FunctionExpression` (closures), `ArrowFunction` and `Paren`.
 - **Recovery:** `Missing` (with what was expected there) and `ErrorNode`.
+
+The tree's height isn't bounded. The depth limit (`MAX_DEPTH`) stops deep nesting of brackets, blocks and tags, but a chain of a left-associative operator (`a & b & c & …`) or of `else if` is as tall as it is long, thousands of nodes for generated code. Code that reads the tree must traverse it with `walk()`, which uses no recursion, and never with a recursive function of its own, which can overflow the call stack.
 
 Tag names and keywords are lower case in the tree, whatever their case in the source (`<CFOUTPUT>`, `FUNCTION`). Identifiers keep their spelling. Operator names are those of Lucee's AST (`04-ast-format.md` §4.4). Where the tree differs from Lucee's on purpose, [`docs/parser/deviations.md`](docs/parser/deviations.md) says so.
 
@@ -358,7 +362,7 @@ The test reads only the committed goldens, so it needs neither Java nor the netw
 
 Two developer scripts check the parser on more than the tests do. Neither runs in `pnpm test` or CI.
 
-**Benchmark.** `pnpm run bench:parser` (`scripts/parser-bench.mts`) generates its inputs from the parser fixtures and from code, so it needs no network: a template, a script component and a tag component of 2,000 and of 20,000 lines, a minified script component on one 1 MB line, a script component with 5,000 tag islands, a template with 10,000 distinct custom tags, and keystroke sessions that type a statement one character at a time and delete it again, calling `reparse()` after each keystroke, near the top, in the middle and near the end of a 20,000-line script component and template. It prints the median and 95th percentile of each case against the design's targets: under 20 ms for a 2,000-line file, under 200 ms for a 20,000-line file (and for the 1 MB line and the two stress files, which are as large), under 5 ms for a keystroke. It exits with 1 when a gated median misses its target. `--runs <n>` sets the runs a case (default 30, twice that for the 2,000-line files).
+**Benchmark.** `pnpm run bench:parser` (`scripts/parser-bench.mts`) generates its inputs from the parser fixtures and from code, so it needs no network: a template, a script component and a tag component of 2,000 and of 20,000 lines, a minified script component on one 1 MB line, a script component with 5,000 tag islands, a script of tag islands and strings on one 1 MB line, a template with 10,000 distinct custom tags, and keystroke sessions that type a statement one character at a time and delete it again, calling `reparse()` after each keystroke, near the top, in the middle and near the end of a 20,000-line script component and template. It prints the median and 95th percentile of each case against the design's targets: under 20 ms for a 2,000-line file, under 200 ms for a 20,000-line file (and for the two 1 MB lines and the two stress files, which are as large), under 5 ms for a keystroke. It exits with 1 when a gated median misses its target. `--runs <n>` sets the runs a case (default 30, twice that for the 2,000-line files).
 
 The keystroke cases are printed but **not gated** by default: their rows say "not gated" when they miss the target, and they don't change the exit code. `pnpm run bench:parser --gate-incremental` (or `PARSER_BENCH_GATE_INCREMENTAL=1 pnpm run bench:parser`) gates them. For each file the benchmark adds a `worst` row, the position whose median is slowest, and only that row is gated: it must be under 5 ms. The worst position is usually near the top of the file, because an incremental re-parse shifts the offsets of everything after the edit. To check keystroke speed, run the gated benchmark and read the `worst` rows; the other keystroke rows show how the cost depends on where the edit is. Profile a slow case with `node --cpu-prof scripts/parser-bench.mts` after `pnpm run compile`.
 
@@ -373,7 +377,7 @@ pnpm run package          # builds coldfusion-<version>.vsix
 code --install-extension coldfusion-<version>.vsix
 ```
 
-`.vscodeignore` controls what goes into the package. Only the compiled extension (`out/` without tests and source maps), `resources/snippets/`, the grammar, the language configuration and the top-level docs ship. `vsce package` uses `--no-dependencies`, because vsce's dependency scan calls `npm list`, which doesn't understand pnpm's `node_modules` layout. The extension has no runtime dependencies.
+`vsce` runs `vscode:prepublish` first, which deletes `out/` and compiles it again, so the package holds only what the current sources compile to. `.vscodeignore` controls what goes into the package. Only the compiled extension (`out/` without tests and source maps), `resources/snippets/`, the grammar, the language configuration and the top-level docs ship. `vsce package` uses `--no-dependencies`, because vsce's dependency scan calls `npm list`, which doesn't understand pnpm's `node_modules` layout. The extension has no runtime dependencies.
 
 To publish to the Marketplace:
 

@@ -466,7 +466,9 @@ function parseCandidate(
         }
         // The tree keeps at most MAX_DEPTH nested tags: the tags around must stay under it. Only
         // the tags whose body holds this one count: the free-body tags before it in `open` close
-        // implicitly, and their bodies become siblings, with no height of their own.
+        // implicitly, and their bodies become siblings, with no height of their own. The `+ 1` is
+        // one level conservative: a region at exactly the limit falls back to a full parse, which
+        // is always right, rather than risk a tree one level off from it.
         if (tag.height + candidate.depth + 1 > MAX_DEPTH) {
             return "full";
         }
@@ -521,6 +523,7 @@ function splice(
     // From here on `previous` is being changed: it can't be reparsed again (a second reparse of
     // it, or one after this splice throws, is a full parse of its text, which stays as it was).
     parseData.delete(previous);
+    previous.superseded = true;
     replaceChild(candidate.parent, old, region.node);
     if (delta !== 0) {
         shiftTree(previous.root, region.node, start, end, delta);

@@ -250,7 +250,7 @@ function atTagClose(ctx: ParserContext): boolean {
  */
 function parseHashed(ctx: ParserContext, tagEnd: boolean): Expression {
     ctx.take("hash", 1);
-    const expression = ctx.withFlags({ inHash: true }, () => parseExpression(ctx, { hashEnd: true, tagEnd }));
+    const expression = parseExpression(ctx, { hashEnd: true, tagEnd });
     // Whitespace, line breaks included, and comments may come before the closing `#` (03 §6.1).
     const mark = ctx.mark();
     ctx.skipTrivia("script");
@@ -272,7 +272,9 @@ const nextQuotes = new WeakMap<ParserContext, Record<'"' | "'", { from: number; 
 /**
  * True when no `quote` follows `at` in the region, so a string opened at `at` can't close. The
  * last answer is kept, so the many region ends of a file of tag islands don't each rescan the
- * text, and a re-parse of a small region doesn't scan the rest of the file first.
+ * text, and a re-parse of a small region doesn't scan the rest of the file first. It stays linear
+ * only because the questions go forward, as the cursor does: a question before the last one
+ * scans again from there.
  */
 function noQuoteAfter(ctx: ParserContext, at: number, quote: '"' | "'"): boolean {
     let found = nextQuotes.get(ctx);
@@ -634,25 +636,12 @@ function addImport(ctx: ParserContext, tag: Tag): void {
 }
 
 /**
- * Parses template nodes until `until(ctx)` is true or the region ends. Tags still open then are
- * closed: a free-body tag implicitly (its body becomes its siblings), any other with an error.
- *
- * `until` is asked at each offset from the cursor on, once, before anything is parsed: the
- * template ends at the first offset where it holds, wherever that is (in text, inside a tag, a
- * string, a comment or a cfscript body), so nothing reads past it.
+ * Parses template nodes to the end of the region (a tag island narrows it with `withEnd()`). Tags
+ * still open then are closed: a free-body tag implicitly (its body becomes its siblings), any
+ * other with an error.
  */
-export function parseTemplate(ctx: ParserContext, until: (ctx: ParserContext) => boolean): TemplateNode[] {
-    const start = ctx.pos;
-    let limit = start;
-    while (limit < ctx.end) {
-        ctx.pos = limit;
-        if (until(ctx)) {
-            break;
-        }
-        limit++;
-    }
-    ctx.pos = start;
-    return ctx.withEnd(limit, () => parseRegion(ctx));
+export function parseTemplate(ctx: ParserContext): TemplateNode[] {
+    return parseRegion(ctx);
 }
 
 /** Parses template nodes to the end of the region. */

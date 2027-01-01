@@ -698,37 +698,47 @@ class Adapter {
     }
 
     /**
-     * `property string name;`, `param numeric x = 1;`: the implicit words are the type and the
-     * name (two words) or the name (one word), as 02 §4.15 and §4.16 say; Lucee's synthetic
-     * values have no position. Lucee's order (probed, 04 §9): for `property`, the named
-     * attributes in source order, then `name` and `type`; for `param`, `name`, `type` and the
-     * `= default`, then the named attributes in reverse source order.
+     * `property string name;`, `param numeric x = 1;`: each implicit word gives the name or the
+     * type, as its `role` says (02 §4.15, §4.16); Lucee's synthetic values have no position.
+     * Lucee's order (probed, 04 §9): the words before the named attributes come first (for
+     * `param`, `name`, `type` and the `= default`; for `property`, a dotted type), then the named
+     * attributes (in source order for `property`, in reverse for `param`), then the other words
+     * as `name` and `type` (`property string name;`, `param name="x" numeric;`).
      */
     shorthandAttributes(tag: "param" | "property", attributes: readonly Attribute[]): LuceeNode[] {
-        const implicit = attributes.filter((a) => a.implicit);
-        const shorthand: LuceeNode[] = [];
-        if (implicit.length > 0) {
-            const nameWord = implicit[implicit.length - 1];
-            shorthand.push({ type: "Attribute", name: "name", separator: "=", value: stringLiteral(nameWord.name) });
-            if (implicit.length > 1) {
-                shorthand.push({
-                    type: "Attribute",
-                    name: "type",
-                    separator: "=",
-                    value: stringLiteral(implicit[0].name),
-                });
+        const shorthand = (words: readonly Attribute[]): LuceeNode[] => {
+            const result: LuceeNode[] = [];
+            const nameWord = words.find((a) => a.role === "name");
+            const typeWord = words.find((a) => a.role === "type");
+            if (nameWord) {
+                result.push({ type: "Attribute", name: "name", separator: "=", value: stringLiteral(nameWord.name) });
             }
-            if (nameWord.value !== undefined) {
-                shorthand.push({
+            if (typeWord) {
+                result.push({ type: "Attribute", name: "type", separator: "=", value: stringLiteral(typeWord.name) });
+            }
+            if (nameWord?.value !== undefined) {
+                result.push({
                     type: "Attribute",
                     name: "default",
                     separator: "=",
                     value: this.attributeValue(nameWord.value),
                 });
             }
+            return result;
+        };
+        let lead = 0;
+        if (tag === "param") {
+            while (lead < attributes.length && attributes[lead].role !== undefined) {
+                lead++;
+            }
+        } else if (attributes[0]?.role === "type" && attributes[0].name.includes(".")) {
+            lead = 1;
         }
-        const named = attributes.filter((a) => !a.implicit).map((a) => this.attribute(a));
-        return tag === "property" ? [...named, ...shorthand] : [...shorthand, ...named.reverse()];
+        const head = shorthand(attributes.slice(0, lead));
+        const rest = attributes.slice(lead);
+        const named = rest.filter((a) => a.role === undefined).map((a) => this.attribute(a));
+        const tail = shorthand(rest.filter((a) => a.role !== undefined));
+        return tag === "property" ? [...head, ...named, ...tail] : [...head, ...named.reverse(), ...tail];
     }
 
     /** A call-form tag's argument as an attribute: `cflock(name="x")`, or `cflock(readonly)`. */

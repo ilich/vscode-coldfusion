@@ -3,9 +3,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, it } from "node:test";
 import type { DocsFile } from "../../docs/docsFile";
+import * as publicApi from "../index";
 import {
     LineIndex,
-    ParserContext,
     children,
     firstErrorPerLine,
     reparse,
@@ -17,6 +17,7 @@ import {
     type ParseOptions,
     type ParseResult,
 } from "../index";
+import { ParserContext } from "../internal";
 import { TEST_TAGS, checkInvariants, dump, moduleReferences, parseText, type ModuleReference } from "./helpers";
 
 const OPTIONS: Required<ParseOptions> = { tags: TEST_TAGS, unquotedAttributeAsString: true };
@@ -302,6 +303,16 @@ describe("ParserContext", () => {
         assert.equal(ctx.errors.filter((e) => e.code === "tooDeep").length, 1);
     });
 
+    it("commentClose() finds what indexOf() finds, whatever order it is asked in", () => {
+        const text = "a */ b /* c **/ d * / e */x/*";
+        const ctx = context(text);
+        // Forward, backward and repeated questions, as a parse's look-aheads and resets ask them.
+        const order = [0, 3, 5, 20, 2, 14, 13, 1, 24, 25, 29, 30, 7, 7, 26, 0, 29];
+        for (const i of order) {
+            assert.equal(ctx.commentClose(i), text.indexOf("*/", i), `at ${i}`);
+        }
+    });
+
     it("withFlags() restores the flags", () => {
         const ctx = context("");
         assert.equal(ctx.flags.hashes, false);
@@ -527,6 +538,22 @@ describe("walk and the test helpers", () => {
             children(fn).map((n) => n.kind),
             ["DocComment", "TypeName", "Identifier", "Block"],
         );
+    });
+});
+
+describe("public API", () => {
+    it("exports only what an editor consumer needs; the internals are in internal.ts", () => {
+        assert.deepEqual(Object.keys(publicApi).sort(), [
+            "LineIndex",
+            "children",
+            "firstErrorPerLine",
+            "isTrivia",
+            "parse",
+            "reparse",
+            "sourceKindFor",
+            "tagTableFromDocs",
+            "walk",
+        ]);
     });
 });
 

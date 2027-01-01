@@ -9,18 +9,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, it } from "node:test";
 import type { DocsFile } from "../../docs/docsFile";
-import {
-    MAX_DEPTH,
-    ParserContext,
-    parse,
-    parseTemplate,
-    tagTableFromDocs,
-    walk,
-    type Node,
-    type ParseResult,
-    type Tag,
-    type TemplateFile,
-} from "../index";
+import { parse, tagTableFromDocs, walk, type Node, type ParseResult, type Tag, type TemplateFile } from "../index";
+import { MAX_DEPTH, ParserContext, parseTemplate } from "../internal";
 import { TEST_TAGS, checkInvariants, dump, parseText } from "./helpers";
 
 /** The dumps of the root's body, one per node. */
@@ -525,10 +515,10 @@ describe("bodies", () => {
 });
 
 describe("parseTemplate", () => {
-    it("stops where `until` says, in text or between tags, and closes the open tags", () => {
+    it("stops at the region end, in text or between tags, and closes the open tags", () => {
         const text = 'a<cfoutput>#x#<cfhttp url="u">b```c';
         const ctx = new ParserContext(text, { tags: TEST_TAGS, unquotedAttributeAsString: true });
-        const nodes = parseTemplate(ctx, (c) => c.at("```"));
+        const nodes = ctx.withEnd(text.indexOf("```"), () => parseTemplate(ctx));
         assert.equal(ctx.pos, text.indexOf("```"));
         assert.deepEqual(
             nodes.map((n) => dump(n, text)),
@@ -543,14 +533,14 @@ describe("parseTemplate", () => {
         );
     });
 
-    /** Parses `text` as a tag island would: up to three backticks. */
+    /** Parses `text` as a tag island would: in a region that ends at three backticks. */
     function island(text: string): { ctx: ParserContext; nodes: string[] } {
         const ctx = new ParserContext(text, { tags: TEST_TAGS, unquotedAttributeAsString: true });
-        const nodes = parseTemplate(ctx, (c) => c.at("```")).map((n) => dump(n, text));
+        const nodes = ctx.withEnd(text.indexOf("```"), () => parseTemplate(ctx)).map((n) => dump(n, text));
         return { ctx, nodes };
     }
 
-    it("doesn't read past `until` inside a tag, a string or a body", () => {
+    it("doesn't read past the region end inside a tag, a string or a body", () => {
         for (const text of [
             '<cfset x = "```; y = "a";',
             '<cfhttp url="x```" method="get">',
@@ -570,7 +560,7 @@ describe("parseTemplate", () => {
         }
     });
 
-    it("stops skipping junk in a start tag at `until`", () => {
+    it("stops skipping junk in a start tag at the region end", () => {
         // Two errors: the junk, then the start tag that isn't closed. Task 7: with the real
         // expression parser, `<cfif a GT` gives one.
         for (const text of ["<cfhttp & ```>", "<cfif a GT ```>"]) {
@@ -579,7 +569,7 @@ describe("parseTemplate", () => {
         }
     });
 
-    it("reports a tag left unclosed right before `until` once", () => {
+    it("reports a tag left unclosed right before the region end once", () => {
         const { ctx, nodes } = island('<cfoutput><cfset x = 1>```"');
         assert.deepEqual(
             ctx.errors.map((e) => e.code),

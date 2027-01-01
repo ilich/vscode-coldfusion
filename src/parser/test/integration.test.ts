@@ -4,7 +4,8 @@
 
 import * as assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parse, setParseHookForTesting, sourceKindFor, type ParseResult, type SourceKind } from "../index";
+import { parse, sourceKindFor, type ParseResult, type SourceKind } from "../index";
+import { setParseHookForTesting } from "../internal";
 import { LUCEE_TAGS, TEST_TAGS, checkInvariants, dump, fixtures, parseText } from "./helpers";
 
 /** Parses with the real tag table and checks the invariants. */

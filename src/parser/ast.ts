@@ -3,6 +3,11 @@
 // keywords are lower case; identifiers keep their spelling. Operator names are Lucee's AST
 // operator names (docs/parser/lucee-behaviour/04-ast-format.md §4.4), so the conformance adapter
 // maps them one to one.
+//
+// The tree's height isn't bounded by the nesting limit (MAX_DEPTH): that limits brackets, blocks
+// and tags, but a long chain of a left-associative operator (`a & b & c & …`, thousands long)
+// or of `else if` is as tall as it is long. Consumers must traverse with `walk()` (walk.ts), which
+// uses no recursion, never with a recursive function of their own.
 
 /** The fields every node has. */
 export interface NodeBase {
@@ -83,8 +88,18 @@ export interface Attribute extends NodeBase {
     nameEnd: number;
     /** Absent for a valueless attribute. */
     value?: Expression | UnquotedValue;
-    /** A shorthand name without `=`, such as `property name;` or `param x;`. */
+    /**
+     * Written without `name=`: a shorthand word of `property` or `param` (`property string name;`,
+     * `param x;`), or the value of a tag's default attribute written alone (`abort "why";`,
+     * `<cfflush "yes">`), whose attribute `name` gives.
+     */
     implicit: boolean;
+    /**
+     * What a shorthand word of `property` or `param` gives: the `name` or the `type` (02 §4.15,
+     * §4.16). `param x;` has one implicit word, the name; `param name="x" numeric;` has one too,
+     * the type. Set on exactly those words, and absent on every other attribute.
+     */
+    role?: "name" | "type";
 }
 
 /** An attribute value without quotes, `a=value`. */

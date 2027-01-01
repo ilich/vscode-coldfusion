@@ -7,6 +7,22 @@ import type { ParseOptions } from "./index";
 import type { TagSyntaxTable } from "./tagData";
 import { isTrivia, type Token, type TokenKind } from "./tokens";
 
+let parseHook: ((ctx: ParserContext) => void) | undefined;
+
+/**
+ * Runs `hook` at the start of every `parse()`, inside its safety net; `undefined` removes it. For
+ * the tests of the fallback only (a hook that throws).
+ * @internal
+ */
+export function setParseHookForTesting(hook: ((ctx: ParserContext) => void) | undefined): void {
+    parseHook = hook;
+}
+
+/** Runs the hook of `setParseHookForTesting()`, if any. For `parse()`. @internal */
+export function runParseHookForTesting(ctx: ParserContext): void {
+    parseHook?.(ctx);
+}
+
 /** How deep `nest()` goes before it gives up (Review focus: 10,000 nested brackets or tags). */
 export const MAX_DEPTH = 500;
 
@@ -80,7 +96,6 @@ export interface ContextFlags {
     inComponent: boolean;
     inFunction: boolean;
     inTagAttribute: boolean;
-    inHash: boolean;
     /** Script inside `<cfscript>`: every statement list stops at `</cfscript>`. */
     inCfscript?: boolean;
     /** A script component file (`.cfc`), whose top level holds a component or interface. */
@@ -174,7 +189,6 @@ export class ParserContext {
         inComponent: false,
         inFunction: false,
         inTagAttribute: false,
-        inHash: false,
     };
 
     /**
@@ -211,6 +225,12 @@ export class ParserContext {
      * @internal
      */
     readonly scans: number[] = [];
+
+    /**
+     * The last `commentClose()` search: the first block comment closer that starts at or after
+     * `from` starts at `at` (-1 for none).
+     */
+    private closeSearch = { from: -1, at: -1 };
 
     private suppressed = false;
     private tooDeepReported = false;
@@ -350,7 +370,7 @@ export class ParserContext {
                 this.take("lineComment", i - this.pos);
             } else if (script && c === 47 && this.peek(1) === "*") {
                 const start = this.pos;
-                const close = this.text.indexOf("*/", start + 2);
+                const close = this.commentClose(start + 2);
                 const kind = this.peek(2) === "*" ? "docComment" : "blockComment";
                 if (close < 0 || close + 2 > this.end) {
                     this.take(kind, this.end - start);
@@ -608,6 +628,34 @@ export class ParserContext {
         }
     }
 
+    /**
+     * Where the first block comment closer (star, slash) at or after `i` starts in the whole
+     * text, or -1: the end of a block comment opened before `i`. Callers clamp it to the region. The last answer is kept, and a
+     * question before it scans only up to where it started, so the many unclosed comments of a
+     * garbage file, and the look-aheads and resets over them, don't each scan to the end.
+     */
+    commentClose(i: number): number {
+        const last = this.closeSearch;
+        if (last.from >= 0 && i >= last.from && (last.at < 0 || i <= last.at)) {
+            return last.at;
+        }
+        let at: number;
+        if (last.from >= 0 && i < last.from) {
+            // A closer that starts before `last.from`, or else the one found from there.
+            at = last.at;
+            for (let j = i; j < last.from; j++) {
+                if (this.text.charCodeAt(j) === 42 && this.text.charCodeAt(j + 1) === 47) {
+                    at = j;
+                    break;
+                }
+            }
+        } else {
+            at = this.text.indexOf("*/", i);
+        }
+        this.closeSearch = { from: i, at };
+        return at;
+    }
+
     private push(code: ErrorCode, message: string, start: number, end: number): void {
         const length = this.text.length;
         const s = Math.max(0, Math.min(start, length));
@@ -624,7 +672,6 @@ export function sameFlags(a: ContextFlags, b: ContextFlags): boolean {
         a.inComponent === b.inComponent &&
         a.inFunction === b.inFunction &&
         a.inTagAttribute === b.inTagAttribute &&
-        a.inHash === b.inHash &&
         a.inCfscript === b.inCfscript &&
         a.componentFile === b.componentFile
     );
