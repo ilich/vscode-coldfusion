@@ -274,7 +274,7 @@ How Lucee docs entries become snippets (`scripts/lucee-docs.mts`):
 - **It is lossless.** Every character of the text belongs to exactly one token, comments and whitespace included, so joining the tokens gives back the text.
 - **Offsets are UTF-16 code units** (JavaScript string indices), and every range is `[start, end)`. `LineIndex` converts offsets to LSP lines and characters; `\r\n`, `\n` and `\r` are each one line break.
 - **It follows Lucee 7.** It accepts the newest Lucee syntax in every file and has no version option.
-- **It runs outside VS Code.** Nothing in `src/parser/` imports `vscode` or a Node built-in; the only import from outside the folder is `import type` from `src/docs/docsFile.ts`. A test in `core.test.ts` checks this.
+- **It runs outside VS Code.** Nothing in `src/parser/` imports `vscode` or a Node built-in; the only import from outside the folder is `import type` from `src/docs/docsFile.ts`. A test in `core.test.ts` checks every `src/parser/*.ts` file: it fails on any `import` or `export … from` (side-effect imports and both quote styles included) of anything but the folder's own `./` modules and `import type` from the docs file, and on any `import(…)` or `require(…)`.
 
 ### The clean-room rule
 
@@ -304,7 +304,7 @@ Lucee is licensed under the LGPL 2.1 and this extension under MIT. Build the par
 Every node has a `kind` and a range (`start`, `end`). Its children are fields, in source order, and lie inside its range. The root is a `TemplateFile` (a template, or a `.cfc` written with tags) or a `ScriptFile` (a script component or a `.cfs` file). The main groups, all in `ast.ts`:
 
 - **Templates:** `Text`, `Comment` (`<!--- --->`), `Output` (`#…#` in text), `Tag` (with its `Attribute`s, an `expression` for tags such as `cfset` and `cfif`, a `body` of template nodes or the `script` of a `cfscript`, and its `EndTag`), and `UnquotedValue`.
-- **Statements:** `Block`, `ExpressionStatement`, `VarStatement`, `If`, the loops, `Switch`, `Try` and `Catch`, `Return`, `Break` and `Continue`, `Import`, `FunctionDeclaration` with its `Parameter`s, `ComponentDeclaration` (components, interfaces, inline components), `StaticBlock`, `ScriptTag` (a tag written in script, such as `lock name="x" { }` or `cflock(name="x")`) `TagIsland` (template code between three backticks) and `EmptyStatement`. Doc comments are `DocComment` nodes on the declaration they document, and type names `TypeName`s.
+- **Statements:** `Block`, `ExpressionStatement`, `VarStatement`, `If`, the loops, `Switch`, `Try` and `Catch`, `Return`, `Break` and `Continue`, `Import`, `FunctionDeclaration` with its `Parameter`s, `ComponentDeclaration` (components, interfaces, inline components), `StaticBlock`, `ScriptTag` (a tag written in script, such as `lock name="x" { }` or `cflock(name="x")`), `TagIsland` (template code between three backticks) and `EmptyStatement`. Doc comments are `DocComment` nodes on the declaration they document, and type names `TypeName`s.
 - **Expressions:** literals, `StringLiteral` with its `StringText` and `Interpolation` parts, `ArrayLiteral` and `StructLiteral`, `Identifier`, `Member`, `Index`, `Call`, `StaticAccess`, `New`, `Unary`, `Update`, `Binary`, `Assignment`, `VarExpression`, `Conditional`, `FunctionExpression` (closures), `ArrowFunction` and `Paren`.
 - **Recovery:** `Missing` (with what was expected there) and `ErrorNode`.
 
