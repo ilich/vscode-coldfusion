@@ -638,9 +638,11 @@ describe("template recovery", () => {
     });
 
     it("doesn't close a tag with whitespace after `<` or `</`, as Lucee", () => {
-        for (const text of ["<cfif x>a< /cfif>", "<cfif x>a</ cfif>", "<cfscript>x = 1;</ cfscript>"]) {
+        for (const text of ["<cfif x>a< /cfif>", "<cfif x>a</ cfif>"]) {
             assert.deepEqual(codes(parseText(text)), ["unclosed"], text);
         }
+        // Inside cfscript, `</` is script: Lucee reports "invalid construct" there, then the body is unclosed.
+        assert.deepEqual(codes(parseText("<cfscript>x = 1;</ cfscript>")), ["unexpected", "unclosed"]);
     });
 
     it("reports an end tag that isn't closed", () => {

@@ -107,7 +107,19 @@ export interface Block extends NodeBase {
 
 export interface ExpressionStatement extends NodeBase {
     kind: "ExpressionStatement";
+    /** Lower case: "public", "private", "package" (a member modifier in a component or static body). */
+    access?: string;
+    /** Lower case: "final" (a member modifier in a component or static body). */
+    modifiers?: string[];
     expression: Expression;
+}
+
+/**
+ * `;` where one statement is required (`if (a);`, `else;`). A `;` between statements gives no
+ * node.
+ */
+export interface EmptyStatement extends NodeBase {
+    kind: "EmptyStatement";
 }
 
 /** `var target = value`. */
@@ -233,6 +245,8 @@ export interface Parameter extends NodeBase {
     kind: "Parameter";
     name: Identifier | Missing;
     required: boolean;
+    /** Written with `final`. */
+    final?: boolean;
     type?: TypeName;
     default?: Expression;
     attributes: Attribute[];
@@ -519,6 +533,7 @@ export type TemplateNode = Text | Comment | Output | Tag | ErrorNode;
 export type Statement =
     | Block
     | ExpressionStatement
+    | EmptyStatement
     | VarStatement
     | If
     | While
