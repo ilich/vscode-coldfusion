@@ -8,7 +8,7 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, it } from "node:test";
-import { parse, sourceKindFor } from "../index";
+import { parse, sourceKindFor, walk, type ParseResult } from "../index";
 import { LUCEE_TAGS, checkInvariants } from "./helpers";
 import { differences, normalise, toLuceeShape, type NormaliseOptions } from "./luceeShape";
 
@@ -60,7 +60,47 @@ function compare(name: string, options: NormaliseOptions): void {
     assert.deepEqual(found, [], `${found.length} difference(s) from Lucee`);
 }
 
+/** The differences of a fixture, after `mutate` has changed our tree. */
+function mutated(name: string, mutate: (result: ParseResult) => void): number {
+    const text = fs.readFileSync(path.join(DIR, name), "utf8");
+    const golden = JSON.parse(fs.readFileSync(path.join(DIR, `${name}.lucee.json`), "utf8")) as Golden;
+    const result = parse(text, sourceKindFor(name, text), { tags: LUCEE_TAGS });
+    mutate(result);
+    const options: NormaliseOptions = { positions: "none" };
+    return differences(normalise(toLuceeShape(result), options), normalise(golden.ast, options), text).length;
+}
+
 describe("conformance with Lucee's astFromString", () => {
+    it("notices a wrong tree: the comparison is not blind to what it is meant to check", () => {
+        // Function attributes (`output=false cache:true`) are compared.
+        assert.ok(
+            mutated("function-attributes.cfc", (result) =>
+                walk(result.root, (node) => {
+                    if (node.kind === "FunctionDeclaration") {
+                        node.attributes = [];
+                    }
+                }),
+            ) > 0,
+        );
+        // The expression of a `cfreturn` is compared as written: a string is not the number 1.
+        assert.ok(
+            mutated("tag-component.cfc", (result) =>
+                walk(result.root, (node) => {
+                    if (node.kind === "Tag" && node.name === "cfreturn" && node.expression !== undefined) {
+                        const { start, end } = node.expression;
+                        node.expression = {
+                            kind: "StringLiteral",
+                            start,
+                            end,
+                            quote: '"',
+                            parts: [{ kind: "StringText", start, end, value: "1" }],
+                        };
+                    }
+                }),
+            ) > 0,
+        );
+    });
+
     it("has the goldens of the pinned Lucee version", () => {
         assert.equal(fs.readFileSync(path.join(DIR, "LUCEE_VERSION"), "utf8").trim(), "7.1.2.195");
         for (const name of fixtures) {

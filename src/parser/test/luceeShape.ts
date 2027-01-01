@@ -39,6 +39,32 @@ function identifier(name: string): LuceeNode {
     return { type: "Identifier", name };
 }
 
+/** Function attributes that Lucee gives a key of their own (04 §4.6), by lower-case name. */
+const FUNCTION_KEYS: { readonly [name: string]: string } = {
+    returnformat: "returnFormat",
+    cachedwithin: "cachedWithin",
+    output: "output",
+    bufferoutput: "bufferOutput",
+    displayname: "displayName",
+    description: "description",
+    securejson: "secureJson",
+    verifyclient: "verifyClient",
+    localmode: "localMode",
+};
+
+/**
+ * The parameter hints of a doc comment: `@name text` lines (02 §6), by lower-case name; the first
+ * line of the text only, as Lucee keeps tag values single-line.
+ */
+function docHints(text: string | undefined): Map<string, string> {
+    const hints = new Map<string, string>();
+    for (const match of (text ?? "").matchAll(/@([\w$]+)[ \t]+([^\r\n]*)/g)) {
+        const value = match[2].replace(/\s*\*\/\s*$/, "").trim();
+        hints.set(match[1].toLowerCase(), value);
+    }
+    return hints;
+}
+
 /** A literal that is never null: a string without `#…#`, a number or a boolean. */
 function isConstant(node: Expression): boolean {
     return (
@@ -521,18 +547,28 @@ class Adapter {
                     ? { type: "StringLiteral", value: "any" }
                     : { type: "StringLiteral", value: "any", explicit: true };
         }
+        // Lucee's default `output` is true, for closures and lambdas too (probed).
+        node.output = { type: "BooleanLiteral", value: true };
+        const metadata: LuceeNode = {};
         for (const attribute of attributes) {
             const name = attribute.name.toLowerCase();
-            if (attribute.value === undefined) {
+            const key = FUNCTION_KEYS[name];
+            if (name === "access" || name === "returntype") {
                 continue;
             }
-            if (name === "returnformat") {
-                node.returnFormat = this.attributeValue(attribute.value);
-            } else if (name === "cachedwithin") {
-                node.cachedWithin = this.attributeValue(attribute.value);
+            if (key === undefined || attribute.value === undefined) {
+                metadata[attribute.name] = this.metadataValue(attribute);
+            } else if (key === "output") {
+                node.output = this.booleanValue(attribute.value);
+            } else {
+                node[key] = this.attributeValue(attribute.value);
             }
         }
-        node.params = fn.params.map((p) => this.parameter(p));
+        if (Object.keys(metadata).length > 0) {
+            node.metadata = metadata;
+        }
+        const hints = fn.kind === "FunctionDeclaration" ? docHints(fn.docComment?.text) : new Map<string, string>();
+        node.params = fn.params.map((p) => this.parameter(p, hints));
         if (fn.kind === "ArrowFunction" && fn.body.kind !== "Block") {
             node.body = {
                 type: "BlockStatement",
@@ -548,7 +584,54 @@ class Adapter {
         return at(node, fn.start, fn.end);
     }
 
-    parameter(parameter: Parameter): LuceeNode {
+    /**
+     * The text Lucee keeps in `metadata` for a custom function attribute (probed): a constant as
+     * written, a variable's name upper case (`k=y` and `q="#y#"` give `Y`), `true` without a value,
+     * and the empty string for a name with a colon and no value (`cache:true`).
+     */
+    metadataValue(attribute: Attribute): unknown {
+        let value = attribute.value;
+        if (value === undefined) {
+            return attribute.name.includes(":") ? "" : "true";
+        }
+        if (value.kind === "StringLiteral" && value.parts.length === 1 && value.parts[0].kind === "Interpolation") {
+            value = value.parts[0].expression;
+        }
+        if (value.kind === "Identifier") {
+            return value.name.toUpperCase();
+        }
+        if (value.kind === "NumberLiteral") {
+            return value.raw;
+        }
+        if (value.kind === "BooleanLiteral") {
+            return String(value.value);
+        }
+        return this.constant(value) ?? this.attributeValue(value);
+    }
+
+    /** `output="yes"`: a constant cast to a boolean, as Lucee folds it (probed). */
+    booleanValue(value: Expression | UnquotedValue): LuceeNode {
+        if (value.kind === "BooleanLiteral") {
+            return { type: "BooleanLiteral", value: value.value };
+        }
+        const text = value.kind === "NumberLiteral" ? value.raw : this.constant(value);
+        if (text !== undefined) {
+            const lower = text.trim().toLowerCase();
+            if (
+                lower === "yes" ||
+                lower === "true" ||
+                (lower !== "" && !Number.isNaN(Number(lower)) && Number(lower) !== 0)
+            ) {
+                return { type: "BooleanLiteral", value: true };
+            }
+            if (lower === "no" || lower === "false" || (lower !== "" && Number(lower) === 0)) {
+                return { type: "BooleanLiteral", value: false };
+            }
+        }
+        return this.attributeValue(value);
+    }
+
+    parameter(parameter: Parameter, hints: ReadonlyMap<string, string>): LuceeNode {
         const node: LuceeNode = {
             name: stringLiteral(parameter.name.kind === "Identifier" ? parameter.name.name : ""),
             type:
@@ -559,6 +642,16 @@ class Adapter {
         };
         if (parameter.default !== undefined) {
             node.defaultValue = this.expression(parameter.default);
+        }
+        const hintAttribute = parameter.attributes.find((a) => a.name.toLowerCase() === "hint");
+        const hint =
+            hintAttribute?.value !== undefined
+                ? this.constant(hintAttribute.value)
+                : parameter.name.kind === "Identifier"
+                  ? hints.get(parameter.name.name.toLowerCase())
+                  : undefined;
+        if (hint !== undefined) {
+            node.hint = stringLiteral(hint);
         }
         return node;
     }
@@ -996,21 +1089,11 @@ export interface NormaliseOptions {
  */
 const POSITIONED = new Set(["Identifier", "StringLiteral", "NumberLiteral", "BooleanLiteral", "NullLiteral"]);
 
-/** Keys that carry nothing the parser decides (04 §8.3), dropped on both sides. */
-const DROPPED = new Set([
-    "start",
-    "end",
-    "isBuiltIn",
-    "docblock",
-    "annotations",
-    "metadata",
-    "output",
-    "displayName",
-    "description",
-    "hint",
-    "dotNotationUpperCase",
-    "handleUnquotedAttrValueAsString",
-]);
+/** Keys that carry nothing the parser decides (04 §8.3), dropped from every node on both sides. */
+const DROPPED = new Set(["start", "end", "isBuiltIn", "dotNotationUpperCase", "handleUnquotedAttrValueAsString"]);
+
+/** Keys of a `component` tag or a function that the adapter doesn't compare: doc comment text (04 §8.3). */
+const DOC_KEYS = new Set(["docblock", "annotations"]);
 
 function isObject(value: unknown): value is LuceeNode {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -1072,7 +1155,11 @@ function normaliseBody(body: unknown[], options: NormaliseOptions, script: boole
     return out;
 }
 
-/** A literal attribute value as text: the tag library's casts (`from="1"` is a number) don't matter. */
+/**
+ * A literal attribute value of a tag in template code as text: the tag library's casts
+ * (`from="1"` is a number) don't matter there. Not for the expression of `cfset`, `cfif`,
+ * `cfreturn` … (`<cfreturn 1>` and `<cfreturn "1">` differ), nor for tags in script.
+ */
 function attributeLiteral(value: unknown, options: NormaliseOptions): LuceeNode | undefined {
     if (!isObject(value)) {
         return undefined;
@@ -1108,10 +1195,19 @@ function normaliseFunction(node: LuceeNode, options: NormaliseOptions): LuceeNod
     if (isObject(node.returnType)) {
         out.returnType = { value: node.returnType.value, explicit: node.returnType.explicit === true };
     }
-    for (const key of ["returnFormat", "cachedWithin"]) {
-        if (node[key] !== undefined && node[key] !== null) {
-            out[key] = normaliseValue(node[key], options, true);
+    for (const key of Object.values(FUNCTION_KEYS)) {
+        const value = node[key];
+        if (value === undefined || value === null) {
+            continue;
         }
+        if (key === "displayName" && isObject(value) && value.value === "") {
+            // Lucee's default display name.
+            continue;
+        }
+        out[key] = normaliseValue(value, options, true);
+    }
+    if (isObject(node.metadata)) {
+        out.metadata = normaliseValue(node.metadata, options, true);
     }
     out.params = (Array.isArray(node.params) ? node.params : []).map((p: unknown) => {
         const param = p as LuceeNode;
@@ -1124,6 +1220,13 @@ function normaliseFunction(node: LuceeNode, options: NormaliseOptions): LuceeNod
         if (param.defaultValue !== undefined && param.defaultValue !== null) {
             normalised.defaultValue = normaliseValue(param.defaultValue, options, true);
         }
+        // Lucee's default hint and display name are "".
+        for (const key of ["hint", "displayName"]) {
+            const value = param[key];
+            if (isObject(value) && value.value !== "") {
+                normalised[key] = value.value;
+            }
+        }
         return normalised;
     });
     if (node.body !== undefined && node.body !== null) {
@@ -1131,6 +1234,9 @@ function normaliseFunction(node: LuceeNode, options: NormaliseOptions): LuceeNod
     }
     return out;
 }
+
+/** Tags whose one attribute is an expression (`noname`, `condition`, `expr`, `label`). */
+const EXPRESSION_TAGS = new Set(["set", "if", "elseif", "return", "break", "continue"]);
 
 const FUNCTIONS = new Set(["FunctionDeclaration", "ClosureDeclaration", "LambdaDeclaration"]);
 
@@ -1158,6 +1264,9 @@ function normaliseValue(value: unknown, options: NormaliseOptions, script: boole
         if (child === null || child === undefined || DROPPED.has(key)) {
             continue;
         }
+        if (type === "CFMLTag" && DOC_KEYS.has(key)) {
+            continue;
+        }
         if (key === "raw" && value.type !== "NumberLiteral") {
             continue;
         }
@@ -1167,8 +1276,14 @@ function normaliseValue(value: unknown, options: NormaliseOptions, script: boole
         }
         if (key === "body" && Array.isArray(child)) {
             out.body = normaliseBody(child, options, childScript);
-        } else if (key === "value" && value.type === "Attribute") {
-            out.value = attributeLiteral(child, options) ?? normaliseValue(child, options, childScript);
+        } else if (key === "attributes" && type === "CFMLTag" && Array.isArray(child)) {
+            const castable = !script && !EXPRESSION_TAGS.has(value.name as string);
+            out.attributes = child.map((attribute: unknown) => {
+                const normalised = normaliseValue(attribute, options, childScript) as LuceeNode;
+                const literal =
+                    castable && isObject(attribute) ? attributeLiteral(attribute.value, options) : undefined;
+                return literal === undefined ? normalised : { ...normalised, value: literal };
+            });
         } else {
             out[key] = normaliseValue(child, options, childScript);
         }

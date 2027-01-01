@@ -158,8 +158,11 @@ Tree shapes (the conformance adapter maps these to Lucee's):
 - **`param` and `property` attributes** are in source order. Lucee reorders them (04 §9: `param` puts the
   shorthand words first and the named attributes in reverse order, `property` the named attributes first).
 - **A function without a body** (abstract, or an interface member) has no `body`; Lucee gives an empty block.
-  An `access="…"` or `returntype="…"` attribute stays an attribute; Lucee fills `access` and `returnType` from it
-  (without `accessExplicit` or `explicit`).
+  A function's attributes stay attributes; Lucee fills `access` and `returnType` from them (without
+  `accessExplicit` or `explicit`), folds `output` to a boolean, gives `returnFormat`, `cachedWithin`,
+  `displayName`, `description` … keys of their own and keeps the rest as text in `metadata` (a value-less name
+  is `"true"`, or `""` when it has a colon). Parameter hints from a doc comment's `@name` lines are only in
+  Lucee's tree.
 - **Bodies that aren't blocks** (`if (a) x = 1;`, `while (c) i++;`) stay single statements; Lucee wraps them in a
   `BlockStatement`.
 
