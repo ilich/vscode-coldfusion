@@ -4117,7 +4117,7 @@
     {
         "prefix": "websocketInfo",
         "body": "websocketInfo()",
-        "documentation": "This funcitons give me information about the current websocket server instance.\n\n[Lucee documentation](https://docs.lucee.org/reference/functions/websocketinfo.html)\n\n**USAGE:**\n*struct websocketInfo( [addRaw])*\n\n**PARAMETERS:**\n\n*addRaw (boolean)* - in the session array add the raw Session object.\n"
+        "documentation": "Returns information about the websocket server of the current web context, including the open sessions (instances), newest first.\n\n[Lucee documentation](https://docs.lucee.org/reference/functions/websocketinfo.html)\n\n**USAGE:**\n*struct websocketInfo( [addRaw] [, component])*\n\n**PARAMETERS:**\n\n*addRaw (boolean)* - in the session array add the raw Session object.\n\n*component (string)* - name of the listener component to return the instances for. By default, when called from within a listener component, only the instances of that component are returned, otherwise all instances of the current web context. Use \"*\" to get all instances of the current web context. Instances are always ordered newest first.\n"
     },
     {
         "prefix": "week",

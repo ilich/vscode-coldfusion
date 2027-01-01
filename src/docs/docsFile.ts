@@ -17,6 +17,20 @@ export interface DocParam {
     deprecatedSince?: string;
 }
 
+/** From Lucee's core-base.tld. Only on tags defined there. */
+export interface TagSyntax {
+    /** <body-content>: empty, free, must or tagdependent. */
+    bodyContent: "empty" | "free" | "must" | "tagdependent";
+    /** <script><type>: how the tag can be written in CFScript. Omitted when it can't. */
+    script?: "single" | "multiple";
+    /** For script "single": the attribute the single value fills, e.g. "template" for include. */
+    scriptAttribute?: string;
+    /** The body is CFScript (cfscript). */
+    scriptBody?: boolean;
+    /** The tag's attribute is one expression (cfset, cfif, cfreturn …), not name=value pairs. */
+    expressionAttribute?: boolean;
+}
+
 export interface DocEntry {
     /** Functions: functionName() camelCase. Tags: lower-case with the cf prefix, e.g. "cfquery". */
     name: string;
@@ -37,6 +51,8 @@ export interface DocEntry {
     url: string;
     /** Tags only. */
     body?: "required" | "optional" | "none";
+    /** Tags only: syntax facts from core-base.tld. Omitted for tags it doesn't define (extension tags). */
+    tagSyntax?: TagSyntax;
 }
 
 export interface DocsFile {
