@@ -309,6 +309,30 @@ describe("integration: tags with the real expression and script parsers", () => 
     });
 });
 
+describe("integration: quote recovery", () => {
+    it("reads a multi-line value followed directly by the next attribute, as Lucee", () => {
+        assert.equal(clean('<cfparam name="x\ny"default="z">').length, 1);
+        assert.equal(clean('param name="x\ny"default="z";', "script").length, 1);
+    });
+
+    it("keeps a string to its line when a quote is missing", () => {
+        const script = parseText('x = "abc;\ny = "def";\nz = 1;', "script");
+        assert.deepEqual(
+            script.errors.map((e) => [e.code, e.start]),
+            [["unclosed", 4]],
+        );
+        assert.equal(script.root.body.length, 3);
+        const tag = parseText(
+            '<cfproperty name="cache" type="struct>\n\n<cffunction name="init"><cfreturn 1></cffunction>',
+        );
+        assert.deepEqual(
+            tag.errors.map((e) => e.code),
+            ["unclosed"],
+        );
+        assert.match(dump(tag.root), /\(Tag cffunction .*\(EndTag cffunction\)\)\)$/);
+    });
+});
+
 describe("integration: the parse as a whole", () => {
     it("reports degraded through parse() when the budget is spent inside a tag island", () => {
         let seed = 1;
@@ -332,7 +356,11 @@ describe("integration: the parse as a whole", () => {
             assert.equal(result.crashed, "boom");
             assert.deepEqual(result.tokens, [{ kind: "error", start: 0, end: text.length }]);
             assert.equal(dump(result.root, text), `(TemplateFile (ErrorNode ${JSON.stringify(text)}))`);
-            assert.equal(result.errors.length, 1);
+            assert.deepEqual(
+                result.errors.map((e) => [e.start, e.end]),
+                [[0, 13]],
+                "the error covers the first line",
+            );
             assert.equal(result.degraded, true);
             assert.throws(() => checkInvariants(result), /the parser threw: boom/);
             assert.equal(parse("", "script", { tags: TEST_TAGS }).tokens.length, 0);

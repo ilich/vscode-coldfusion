@@ -5,6 +5,7 @@ import {
     LineIndex,
     ParserContext,
     children,
+    firstErrorPerLine,
     reparse,
     sourceKindFor,
     tagTableFromDocs,
@@ -199,18 +200,15 @@ describe("ParserContext", () => {
         assert.equal(ctx.errors.length, 2);
     });
 
-    it("reports at most one error per line", () => {
+    it("keeps every error in the context; parse() shows the first per line", () => {
         const ctx = context("x y ;\r\nz w");
         ctx.forceError("unexpected", "a", 0, 1);
         ctx.forceError("unexpected", "b", 2, 3);
-        assert.deepEqual(
-            ctx.errors.map((e) => e.message),
-            ["a"],
-        );
         ctx.forceError("unexpected", "c", 7, 8);
         ctx.forceError("unexpected", "d", 9, 10);
+        assert.equal(ctx.errors.length, 4, "parse decisions see the true count");
         assert.deepEqual(
-            ctx.errors.map((e) => e.message),
+            firstErrorPerLine(ctx.errors, new LineIndex(ctx.text)).map((e) => e.message),
             ["a", "c"],
         );
     });

@@ -1680,6 +1680,57 @@ function tryComponent(ctx: ParserContext, doc: DocComment | undefined): Componen
 }
 
 /**
+ * True when `line` is `name=value` pairs, then `{` and nothing else: names of word characters,
+ * `.`, `:` and `-`; values quoted or words. A single left-to-right scan.
+ */
+function attributesThenBrace(line: string): boolean {
+    const isName = (c: string): boolean => /[\w.:-]/.test(c);
+    const isSpace = (c: string | undefined): boolean => c === " " || c === "\t";
+    let i = 0;
+    for (;;) {
+        while (isSpace(line[i])) {
+            i++;
+        }
+        if (line[i] === "{") {
+            return i === line.length - 1;
+        }
+        const nameStart = i;
+        while (i < line.length && isName(line[i])) {
+            i++;
+        }
+        if (i === nameStart) {
+            return false;
+        }
+        while (isSpace(line[i])) {
+            i++;
+        }
+        if (line[i] !== "=") {
+            return false;
+        }
+        i++;
+        while (isSpace(line[i])) {
+            i++;
+        }
+        const c = line[i];
+        if (c === '"' || c === "'") {
+            const close = line.indexOf(c, i + 1);
+            if (close < 0) {
+                return false;
+            }
+            i = close + 1;
+        } else {
+            const valueStart = i;
+            while (i < line.length && /[\w.]/.test(line[i])) {
+                i++;
+            }
+            if (i === valueStart) {
+                return false;
+            }
+        }
+    }
+}
+
+/**
  * Recovery in a script component file, at the top level: a line `word attributes… {` where the
  * component keyword should be (a misspelled `component`) is read as a component, with one error,
  * so its members stay members. Top-level statements aren't valid in such a file anyway.
@@ -1701,8 +1752,7 @@ function tryMisspelledComponent(
     while (lineEnd < ctx.end && !isLineBreak(code(ctx, lineEnd))) {
         lineEnd++;
     }
-    const line = ctx.text.slice(after, lineEnd).trim();
-    if (!line.endsWith("{") || !/^([\w.:-]+\s*=\s*("[^"]*"|'[^']*'|[\w.]+)\s*)*\{$/.test(line)) {
+    if (!attributesThenBrace(ctx.text.slice(after, lineEnd).trim())) {
         return undefined;
     }
     const start = doc?.start ?? ctx.pos;

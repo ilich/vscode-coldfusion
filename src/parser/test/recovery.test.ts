@@ -54,6 +54,9 @@ describe("recovery: cut fixtures", () => {
     });
 });
 
+// "At most 3 errors per edit" is a sampled property: this test checks a seeded sample of
+// deletions. An exhaustive scan of every single-character deletion of the fixtures exceeds it, or
+// loses a declaration, in about 0.35 % of cases (71 of 20,281 on 2027-01-01).
 describe("recovery: one deleted character", () => {
     const SEED = 7002;
     const PER_FILE = 40;
@@ -114,6 +117,7 @@ describe("recovery: deep nesting", () => {
     it("handles 10,000 levels that mix statements, tags and expressions", () => {
         const mixed: [string, string, SourceKind][] = [
             ["if and parens", `${"if (a) { x = (".repeat(N)}1${");}".repeat(N)}`, "script"],
+            ["if with double parens", `${"if ((a)) {".repeat(N)}${"}".repeat(N)}`, "script"],
             [
                 "cfif around cfscript",
                 `${"<cfif a><cfscript>if (b) {".repeat(N)}${"}</cfscript></cfif>".repeat(N)}`,
@@ -165,7 +169,7 @@ describe("recovery: garbage", () => {
                     text += ALPHABET[Math.floor(next() * ALPHABET.length)];
                 }
             }
-            const kind: SourceKind = k % 2 === 0 ? "template" : "script";
+            const kind: SourceKind = (["template", "script", "component"] as const)[k % 3];
             const result = parseChecked(text, kind, `random string ${k} (${kind}, seed ${SEED})`);
             assert.equal(result.tokens.map((t) => text.slice(t.start, t.end)).join(""), text);
         }
@@ -184,7 +188,42 @@ describe("recovery: garbage", () => {
             tag.errors.map((e) => e.code),
             ["unclosed"],
         );
+        // A quoted attribute value with no closing quote anywhere ends at its line end (one
+        // error), and the start tag is then not closed; the next line is text, but its start
+        // tag's error may be a second one. Two is the honest bound.
         const attribute = parseChecked(`<cfhttp url="${lines}`, "template", "attribute string");
         assert.ok(attribute.errors.length <= 2, attribute.errors.map((e) => e.message).join("; "));
+    });
+});
+
+describe("recovery: regressions", () => {
+    it("sizes the prescan budget on the whole file, even when the first prescan is in a tag island", () => {
+        const body = 'x = "a" & f("b", (c) => c + 1);\n'.repeat(20_000);
+        // The island's string makes the first prescan run inside the island's narrowed region.
+        for (const text of [`\`\`\`<cfset z = "q">\`\`\`\n${body}`, body]) {
+            const result = parseChecked(text, "script", "island first");
+            assert.deepEqual(result.errors, []);
+            assert.equal(result.degraded, undefined);
+        }
+    });
+
+    it("reads a misspelled component header in linear time", () => {
+        const started = Date.now();
+        for (const kind of ["component", "script", "template"] as const) {
+            const text = `foo x=${"aaaaaaaaaa=".repeat(2000)}b!{\n}`;
+            parseChecked(text, kind, kind);
+        }
+        assert.ok(Date.now() - started < 2000, `took ${Date.now() - started} ms`);
+    });
+
+    it("doesn't count free-body tags without end tags toward the depth limit", () => {
+        const text = '<cfparam name="a" default="1">\n'.repeat(2000) + '<cfquery name="q">x'.repeat(1000);
+        assert.deepEqual(parseChecked(text, "template", "sequential free tags").errors, []);
+        // Real nesting past the limit is still too deep.
+        const nested = '<cfquery name="q">'.repeat(600) + "x" + "</cfquery>".repeat(600);
+        assert.deepEqual(
+            parseChecked(nested, "template", "nested free tags").errors.map((e) => e.code),
+            ["tooDeep"],
+        );
     });
 });

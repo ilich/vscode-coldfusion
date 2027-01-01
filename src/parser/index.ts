@@ -85,12 +85,22 @@ export function parse(text: string, kind: SourceKind, options: ParseOptions): Pa
             kind,
             root,
             tokens: text.length > 0 ? [{ kind: "error", start: 0, end: text.length }] : [],
-            errors: [{ code: "unexpected", message: "the parser failed on this file", start: 0, end: 0 }],
+            errors: [
+                { code: "unexpected", message: "the parser failed on this file", start: 0, end: firstLineEnd(text) },
+            ],
             lineIndex: new LineIndex(text),
             degraded: true,
             crashed: error instanceof Error ? error.message : String(error),
         };
     }
+}
+
+/** The end of the first line of `text` (before its line break). */
+function firstLineEnd(text: string): number {
+    const lf = text.indexOf("\n");
+    const cr = text.indexOf("\r");
+    const end = lf < 0 ? cr : cr < 0 ? lf : Math.min(lf, cr);
+    return end < 0 ? text.length : end;
 }
 
 function parseOrThrow(text: string, kind: SourceKind, options: ParseOptions): ParseResult {
@@ -122,18 +132,39 @@ function parseOrThrow(text: string, kind: SourceKind, options: ParseOptions): Pa
         }
         root = { kind: "ScriptFile", start: 0, end: text.length, body };
     }
+    const lineIndex = new LineIndex(text);
     const result: ParseResult = {
         text,
         kind,
         root,
         tokens: ctx.tokens,
-        errors: ctx.errors,
-        lineIndex: new LineIndex(text),
+        errors: firstErrorPerLine(ctx.errors, lineIndex),
+        lineIndex,
     };
     if (ctx.degraded) {
         result.degraded = true;
     }
     return result;
+}
+
+/**
+ * The errors to show, in the order they were reported: an error that starts on the same line as
+ * the last one kept is dropped, as the second error on a line is almost always a consequence of
+ * the first. The first `tooDeep` is always kept. A pass over the finished list, after parsing,
+ * so no parse decision depends on it; an incremental reparse applies it again to the merged list.
+ */
+export function firstErrorPerLine(errors: readonly SyntaxError[], lineIndex: LineIndex): SyntaxError[] {
+    const kept: SyntaxError[] = [];
+    let lastLine = -1;
+    for (const error of errors) {
+        const line = lineIndex.positionAt(error.start).line;
+        if (error.code !== "tooDeep" && line === lastLine) {
+            continue;
+        }
+        kept.push(error);
+        lastLine = line;
+    }
+    return kept;
 }
 
 /** A safety net: whatever a sub-parser left becomes one error node, so no text is lost. */

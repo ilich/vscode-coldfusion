@@ -6,9 +6,15 @@ everything about recovery is ours and isn't listed here unless it changes how va
 
 Two rules hold for every part of the parser:
 
-- **At most one error per line.** An error that starts on the same line as the error before it is dropped (the
-  first `tooDeep` excepted): the second error on a line is almost always a consequence of the first. On a
+- **One error per recovery, and at most one shown per line.** Inside the parser each recovery reports one error
+  (`ParserContext`: after an error, further ones are dropped until a significant token is read), and every error a
+  recovery reports is kept, so no parse decision depends on what else is on the line. `parse()` then shows only
+  the first error of each line (`firstErrorPerLine`, the first `tooDeep` always kept): the second error on a line
+  is almost always a consequence of the first. An incremental reparse applies it again to the merged list. On a
   minified one-line file only the first error shows.
+- **At most 3 errors per edit is sampled, not guaranteed.** The recovery test checks a seeded sample of single-
+  character deletions of the fixture files. An exhaustive scan of every such deletion exceeds 3 errors, or loses a
+  declaration the deletion didn't touch, in about 0.35 % of cases (71 of 20,281, 2027-01-01).
 - **A parser that throws** (a bug) gives a fallback result: one `ErrorNode` and one `error` token over the whole
   text, one error, `degraded` and `crashed` set. The tests fail whenever it is taken.
 
@@ -54,9 +60,10 @@ Two rules hold for every part of the parser:
   range, with no node. A quoted attribute value with no quote of its kind anywhere after it ends at the end of its
   line. Past 500 open tags, the rest of a tag is skipped as one error node, with one `tooDeep` error.
 - **Recovery from a missing quote in a start tag (ours):** a quoted value that runs onto a later line and closes
-  right before a name (`type="struct>⏎<cffunction name="init">`: the close is the quote before `init`), or that
-  starts right after an error, ends at the end of its line. Valid markup with a multi-line value followed by an
-  attribute with no space (`a="x⏎y"b="z"`) is then misread, with an error.
+  right before a name that runs into another quote of its kind (`type="struct>⏎<cffunction name="init">`: the
+  close is the quote before `init"`), or that starts right after an error, ends at the end of its line. A valid
+  multi-line value followed directly by the next attribute (`<cfparam name="x⏎y"default="z">`, probed) is read as
+  Lucee does, because `default=` follows, not a quote.
 - **`<cfscript` without its `>`** starts its script right after the name, with one error, when what follows
   doesn't read as attributes. **A `<cf…` or `</cf…` tag inside a cfscript body** ends the body with an `unclosed`
   error (a damaged `</cfscript>`), and the template goes on from that tag; Lucee rejects a tag there anyway.
@@ -187,9 +194,9 @@ Lucee stops at the first error; the parser recovers (one error per recovery):
 - A ternary without `:` gets a `Missing` alternate with `expected: ":"`.
 - **A missing or extra quote** swaps what is string and what is code for the rest of the file. A
   string that closes on a later line is kept to its own line (one `unclosed` error) when it starts
-  right after an error, or when a name follows its closing quote with no space (`"abc;⏎y = "def"`:
-  the close is the quote before `def`). Valid code does neither, except a multi-line value of a
-  tag in script directly followed by the next attribute (`a="x⏎y"b=1`), which is then misread.
+  right after an error, or when its closing quote is followed, with no space, by a name and another
+  quote of its kind (`"abc;⏎y = "def";`: the close is the quote before `def"`). Valid code does
+  neither: `param name="x⏎y"default="z";` (probed) has `default=` after the close.
 - **Lists:** a missing `,` at the start of a line, after an error or before a statement word (`var`,
   `return`, `if`, `for`, `while`, `switch`, `try`, `throw`) or a function declaration, ends the list
   as unclosed instead. An unclosed bracket also ends before a line that starts a function

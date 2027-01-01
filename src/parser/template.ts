@@ -256,9 +256,10 @@ function noQuoteAfter(ctx: ParserContext, at: number, quote: '"' | "'"): boolean
 }
 
 /**
- * True when the value opened at `start` closes on a later line, right before a name (an
- * attribute's value, once a quote is missing: `a="x>⏎<cftag b="y"`). Valid markup doesn't do
- * that. Only what lies before the value's line end and its close is read.
+ * True when the value opened at `start` closes on a later line, right before a name that runs
+ * into another quote of its kind (an attribute's value, once a quote is missing:
+ * `type="struct>⏎<cffunction name="init">` closes before `init"`). Valid markup doesn't do that:
+ * `a="x⏎y"b="z"` is followed by `b=`.
  */
 function quoteSwapped(ctx: ParserContext, start: number, quote: string): boolean {
     const { text } = ctx;
@@ -282,7 +283,14 @@ function quoteSwapped(ctx: ParserContext, start: number, quote: string): boolean
         return false;
     }
     const close = text.indexOf(quote, i);
-    return close >= 0 && close + 1 < ctx.end && isTagNamePart(text.charCodeAt(close + 1));
+    if (close < 0) {
+        return false;
+    }
+    let j = close + 1;
+    while (j < ctx.end && isTagNamePart(text.charCodeAt(j))) {
+        j++;
+    }
+    return j > close + 1 && j < ctx.end && text[j] === quote;
 }
 
 /**
@@ -574,6 +582,26 @@ function parseRawBody(ctx: ParserContext, tag: Tag): void {
     }
 }
 
+/** Per parse: the lower-case text, and the last `</name` before a region end, by end and name. */
+const endTagCaches = new WeakMap<ParserContext, { lower: string; last: Map<string, number> }>();
+
+/** True when `</name` (any case) comes after the cursor in the region. Linear over a parse. */
+function endTagAhead(ctx: ParserContext, name: string): boolean {
+    let cache = endTagCaches.get(ctx);
+    if (cache === undefined) {
+        cache = { lower: ctx.text.toLowerCase(), last: new Map() };
+        endTagCaches.set(ctx, cache);
+    }
+    const key = `${ctx.end}:${name}`;
+    let last = cache.last.get(key);
+    if (last === undefined) {
+        const needle = `</${name}`;
+        last = cache.lower.lastIndexOf(needle, ctx.end - needle.length);
+        cache.last.set(key, last);
+    }
+    return last >= ctx.pos;
+}
+
 /** Where the tag `name`, whose body starts at `from`, ends: after its matching end tag. */
 function matchingEnd(ctx: ParserContext, from: number, name: string): number {
     const { text, end } = ctx;
@@ -762,6 +790,13 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
         if (OUTPUT_TAGS.has(tag.name)) {
             const output = constantValue(attribute(tag, "output")?.value)?.trim().toLowerCase();
             hashes = output === "true" || output === "yes";
+        }
+        // A free-body tag with no end tag of its name anywhere after it closes implicitly, so it
+        // needs no frame: the tree is the same, and tags left open only in case an end tag comes
+        // don't count toward the depth limit (600 `<cfparam>` in a row are not nesting).
+        if (info.body !== "must" && (!hashes || flags.hashes) && !endTagAhead(ctx, tag.name)) {
+            tag.implicitEnd = true;
+            return;
         }
         if (hashes && !flags.hashes) {
             ctx.flags = { ...flags, hashes: true };

@@ -221,7 +221,8 @@ const prescans = new WeakMap<ParserContext, Prescans>();
 function prescan(ctx: ParserContext): Prescans {
     let p = prescans.get(ctx);
     if (!p) {
-        p = { byEnd: new Map(), budget: 8 * (ctx.end - ctx.start) + 10000 };
+        // Sized on the whole region, even when the first prescan runs inside a narrowed one.
+        p = { byEnd: new Map(), budget: 8 * (ctx.fullEnd - ctx.start) + 10000 };
         prescans.set(ctx, p);
     }
     return p;
@@ -922,6 +923,15 @@ function parseNumber(ctx: ParserContext): Expression {
     return { kind: "NumberLiteral", start, end: ctx.pos, raw: ctx.text.slice(start, ctx.pos) };
 }
 
+/** True when a name starts at `i` and a `quote` (a char code) follows it directly. */
+function nameThenQuote(ctx: ParserContext, i: number, quote: number): boolean {
+    let j = i;
+    while (j < ctx.end && isIdentifierPart(ctx.text.charCodeAt(j))) {
+        j++;
+    }
+    return j > i && code(ctx, j) === quote;
+}
+
 /** The last line found by `lineEndAt()`: `[from, to)` has no line break. */
 const lines = new WeakMap<ParserContext, { from: number; to: number; end: number }>();
 
@@ -991,9 +1001,10 @@ function parseString(ctx: ParserContext, flags: number): StringLiteral {
     const lineEnd = lineEndAt(ctx, start);
     // Recovery from a missing or extra quote, which swaps what is string and what is code for
     // the rest of the file: a string that goes past its line is kept to its line when it starts
-    // right after an error, or when a name follows its closing quote with no space (code that
-    // was inside a string). Valid code does neither (docs/parser/deviations.md).
-    const cascade = close > lineEnd && (ctx.errorPending || isIdentifierPart(code(ctx, close + 1)));
+    // right after an error, or when its closing quote is followed, with no space, by a name and
+    // another quote of its kind (`"abc;⏎y = "def";`: text that was inside a string). Valid code
+    // does neither (docs/parser/deviations.md).
+    const cascade = close > lineEnd && (ctx.errorPending || nameThenQuote(ctx, close + 1, quote));
     if (cascade) {
         closed = false;
     }

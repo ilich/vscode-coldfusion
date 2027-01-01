@@ -4,7 +4,6 @@
 import type { ErrorNode, Missing } from "./ast";
 import type { ErrorCode, SyntaxError } from "./errors";
 import type { ParseOptions } from "./index";
-import { LineIndex } from "./lineIndex";
 import type { TagSyntaxTable } from "./tagData";
 import { isTrivia, type Token, type TokenKind } from "./tokens";
 
@@ -136,6 +135,9 @@ export class ParserContext {
 
     private regionEnd: number;
 
+    /** Where the region ends as constructed, before any `withEnd()`: for sizes that cover the whole parse. */
+    readonly fullEnd: number;
+
     /**
      * True once a sub-parser fell back to a cheaper, less exact reading to stay linear on
      * garbage (the expression prescans' budget, 03-expressions). The result then depends on text
@@ -147,8 +149,6 @@ export class ParserContext {
     private suppressed = false;
     private tooDeepReported = false;
     private missingAt = -1;
-    /** Built on the first error, to tell whether two errors are on one line. */
-    private lines: LineIndex | undefined;
     private depth = 0;
 
     constructor(text: string, options: Required<ParseOptions>, start = 0, end = text.length) {
@@ -157,6 +157,7 @@ export class ParserContext {
         this.tags = options.tags;
         this.start = Math.max(0, Math.min(start, text.length));
         this.regionEnd = Math.max(this.start, Math.min(end, text.length));
+        this.fullEnd = this.regionEnd;
         this.pos = this.start;
     }
 
@@ -497,24 +498,12 @@ export class ParserContext {
         }
     }
 
-    /**
-     * Records an error, unless the previous error starts on the same line: a second error on a
-     * line is almost always a consequence of the first, so each line reports at most one (the
-     * first overflow of `nest()` excepted, which is always reported).
-     */
     private push(code: ErrorCode, message: string, start: number, end: number): void {
         const length = this.text.length;
         const s = Math.max(0, Math.min(start, length));
         const e = Math.max(s, Math.min(end, length));
-        this.suppressed = true;
-        const previous = this.errors[this.errors.length - 1];
-        if (previous !== undefined && code !== "tooDeep" && previous.code !== "tooDeep") {
-            this.lines ??= new LineIndex(this.text);
-            if (this.lines.positionAt(previous.start).line === this.lines.positionAt(s).line) {
-                return;
-            }
-        }
         this.errors.push({ code, message, start: s, end: e });
+        this.suppressed = true;
     }
 }
 
