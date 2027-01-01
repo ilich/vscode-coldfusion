@@ -3,6 +3,7 @@
 import type { SourceFile, Statement, TemplateNode } from "./ast";
 import { ParserContext } from "./context";
 import type { SyntaxError } from "./errors";
+import { rememberParse, reparseIncrementally } from "./incremental";
 import { LineIndex } from "./lineIndex";
 import { parseScript } from "./statements";
 import type { TagSyntaxTable } from "./tagData";
@@ -13,6 +14,7 @@ export * from "./ast";
 export * from "./context";
 export * from "./errors";
 export * from "./expressions";
+export { setReparseHookForTesting, type ReparseInfo } from "./incremental";
 export * from "./lineIndex";
 export * from "./statements";
 export * from "./tagData";
@@ -145,6 +147,7 @@ function parseOrThrow(text: string, kind: SourceKind, options: ParseOptions): Pa
     if (ctx.degraded) {
         result.degraded = true;
     }
+    rememberParse(result, ctx);
     return result;
 }
 
@@ -192,17 +195,18 @@ export interface TextChange {
 
 /**
  * Applies `changes` (non-overlapping ranges of the previous text, in any order) and parses the
- * new text. For now this is a full parse.
+ * new text. Only the smallest block or tag around the changes is parsed again when that gives
+ * exactly the result of a full parse (incremental.ts); otherwise the whole text is.
+ *
+ * `previous` is used up: the new result shares its tree, tokens and errors, whose offsets after
+ * the changes are updated in place, so nodes outside the re-parsed region keep their identity.
+ * Don't use `previous` afterwards.
  */
 export function reparse(previous: ParseResult, changes: readonly TextChange[], options: ParseOptions): ParseResult {
-    const sorted = [...changes].sort((a, b) => b.start - a.start);
-    let text = previous.text;
-    for (const change of sorted) {
-        const start = Math.max(0, Math.min(change.start, text.length));
-        const end = Math.max(start, Math.min(change.end, text.length));
-        text = text.slice(0, start) + change.text + text.slice(end);
-    }
-    return parse(text, previous.kind, options);
+    return reparseIncrementally(previous, changes, options, {
+        full: (text) => parse(text, previous.kind, options),
+        filter: firstErrorPerLine,
+    });
 }
 
 /**

@@ -676,20 +676,36 @@ function parseStatementList(ctx: ParserContext, where: Where, mode: ListMode): S
     return body;
 }
 
+/**
+ * Parses `{ … }` at the cursor in the statement context `where` (a `Where`), as the block parser
+ * does everywhere. For incremental.ts, which reads a block again from its `RegionState`.
+ * @internal
+ */
+export function reparseBlock(ctx: ParserContext, where: string): Block {
+    return parseBlockIn(ctx, where as Where);
+}
+
 function parseBlockIn(ctx: ParserContext, where: Where): Block {
     const start = ctx.pos;
     if (ctx.peek() !== "{") {
         ctx.missing('"{"');
         return { kind: "Block", start, end: start, body: [] };
     }
+    const entry = ctx.regionEntry();
     ctx.take("punctuation", 1);
     const body = parseStatementList(ctx, where, "block");
-    if (ctx.peek() === "}") {
+    const closed = ctx.peek() === "}";
+    if (closed) {
         ctx.take("punctuation", 1);
     } else {
         ctx.error("unclosed", "unclosed {", start, start + 1);
     }
-    return { kind: "Block", start, end: ctx.pos, body };
+    const block: Block = { kind: "Block", start, end: ctx.pos, body };
+    if (closed) {
+        // Only a block closed by its own `}` can be read again alone.
+        ctx.regionExit(block, entry, where);
+    }
+    return block;
 }
 
 /** One statement where the grammar requires one (the body of if, while, for …). */
