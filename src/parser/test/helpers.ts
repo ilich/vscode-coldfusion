@@ -102,7 +102,7 @@ function describeNode(node: Node): string {
 }
 
 /**
- * Throws an `AssertionError` unless: the parser didn't throw (`crashed`); the tokens cover the text from 0 to its end without gaps or
+ * Throws an `AssertionError` unless: the parser didn't throw (`crashed`); the errors are sorted by position; the tokens cover the text from 0 to its end without gaps or
  * empty tokens; the root covers the whole text; every node lies inside its parent and after its
  * previous sibling, in the field order of `children()` (which never sorts by offset, so swapped
  * or overlapping fields are caught); every `Missing` is zero width; every error lies inside the
@@ -112,6 +112,9 @@ export function checkInvariants(result: ParseResult): void {
     const { text, tokens, errors, root } = result;
     // The fallback for a parser that threw must never hide a bug in a test.
     assert.ok(result.crashed === undefined, `the parser threw: ${result.crashed}`);
+    for (let k = 1; k < result.errors.length; k++) {
+        assert.ok(result.errors[k - 1].start <= result.errors[k].start, "errors are sorted by position");
+    }
     let pos = 0;
     for (const token of tokens) {
         assert.ok(token.start === pos, `token ${token.kind} [${token.start}, ${token.end}) should start at ${pos}`);

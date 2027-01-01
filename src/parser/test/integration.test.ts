@@ -297,7 +297,8 @@ describe("integration: tags with the real expression and script parsers", () => 
 
     it("gives one error for the two half-typed island ends", () => {
         assert.deepEqual(codesOf("```<cfif a GT ```", "script"), ["expected"]);
-        assert.deepEqual(codesOf("```<cfhttp & ```", "script"), ["unexpected"]);
+        // The start tag isn't closed (at its name) and `&` is unexpected: one line, so the first shows.
+        assert.deepEqual(codesOf("```<cfhttp & ```", "script"), ["unclosed"]);
     });
 
     it("keeps backticks inside a tag's string in an island, as Lucee; six stay literal", () => {

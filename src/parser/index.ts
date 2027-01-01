@@ -39,6 +39,7 @@ export interface ParseResult {
     root: SourceFile;
     /** Every character of `text`, in order, without gaps. */
     tokens: Token[];
+    /** The errors to show, sorted by position, at most one starting on each line (`firstErrorPerLine`). */
     errors: SyntaxError[];
     lineIndex: LineIndex;
     /**
@@ -148,21 +149,31 @@ function parseOrThrow(text: string, kind: SourceKind, options: ParseOptions): Pa
 }
 
 /**
- * The errors to show, in the order they were reported: an error that starts on the same line as
- * the last one kept is dropped, as the second error on a line is almost always a consequence of
- * the first. The first `tooDeep` is always kept. A pass over the finished list, after parsing,
- * so no parse decision depends on it; an incremental reparse applies it again to the merged list.
+ * The errors to show, sorted by position (start, then end, then code; a stable sort, so the result
+ * doesn't depend on the order the parser reported them in). Of the errors that start on one line
+ * only the first is kept, as the second error on a line is almost always a consequence of the
+ * first. Position alone decides: an `unclosed` at a construct's start wins its line when it is
+ * the earliest there, like any other error, and no code has priority. A `tooDeep` is always kept
+ * and doesn't take its line from another error (a parse reports at most one). A pass over the
+ * finished list, after parsing, so no parse decision depends on it; an incremental reparse
+ * applies it again to the merged list and gets the same result.
  */
 export function firstErrorPerLine(errors: readonly SyntaxError[], lineIndex: LineIndex): SyntaxError[] {
+    const sorted = [...errors].sort(
+        (a, b) => a.start - b.start || a.end - b.end || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0),
+    );
     const kept: SyntaxError[] = [];
     let lastLine = -1;
-    for (const error of errors) {
-        const line = lineIndex.positionAt(error.start).line;
-        if (error.code !== "tooDeep" && line === lastLine) {
+    for (const error of sorted) {
+        if (error.code === "tooDeep") {
+            kept.push(error);
             continue;
         }
-        kept.push(error);
-        lastLine = line;
+        const line = lineIndex.positionAt(error.start).line;
+        if (line !== lastLine) {
+            kept.push(error);
+            lastLine = line;
+        }
     }
     return kept;
 }

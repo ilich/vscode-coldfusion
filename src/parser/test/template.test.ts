@@ -652,9 +652,10 @@ describe("template recovery", () => {
             assert.deepEqual(codes(parseText(text)), ["unclosed"], text);
         }
         // Inside cfscript, `</` is script: Lucee reports "invalid construct" there, then the body is unclosed.
-        assert.deepEqual(codes(parseText("<cfscript>x = 1;\n</ cfscript>")), ["unexpected", "unclosed"]);
-        // One error per line: on one line, the second is a consequence of the first.
-        assert.deepEqual(codes(parseText("<cfscript>x = 1;</ cfscript>")), ["unexpected"]);
+        // Errors are shown by position.
+        assert.deepEqual(codes(parseText("<cfscript>x = 1;\n</ cfscript>")), ["unclosed", "unexpected"]);
+        // One error per line: the first by position shows.
+        assert.deepEqual(codes(parseText("<cfscript>x = 1;</ cfscript>")), ["unclosed"]);
     });
 
     it("reports an end tag that isn't closed", () => {

@@ -1,7 +1,9 @@
 // Templates: text, tags and `#…#` output (docs/parser/lucee-behaviour/01-tags.md).
 //
 // The open tags are an explicit stack, not recursion, so deep nesting can't overflow the call
-// stack; past `MAX_DEPTH` open tags the rest of a tag is skipped with one `tooDeep` error.
+// stack, and any number of open tags parses: free-body tags left open only in case an end tag
+// comes cost nothing. The limit is on the tree: a tag that would hold more than `MAX_DEPTH`
+// nested tags, once closed, keeps its body as one error node, with one `tooDeep` error.
 
 import type {
     Attribute,
@@ -55,7 +57,14 @@ const DEFAULT_ATTRIBUTES: ReadonlyMap<string, string> = new Map([
 interface Frame {
     /** Undefined for the root. */
     tag: Tag | undefined;
+    /**
+     * Shared by every frame of a region: a frame's body is `body.slice(from)`, as its nodes come
+     * after those of the frames below it. An implicit close leaves them there, as siblings.
+     */
     body: TemplateNode[];
+    from: number;
+    /** The height of the tallest tag in the body, in tags; 0 with none. */
+    height: number;
     rule: "must" | "free";
     /** Where the start tag ends: the end of an implicitly closed tag. */
     startTagEnd: number;
@@ -241,18 +250,39 @@ function parseHashed(ctx: ParserContext, tagEnd: boolean): Expression {
     return expression;
 }
 
-/** The offset of the last `"` and of the last `'` before the region's end, found once per end. */
-const lastQuotes = new WeakMap<ParserContext, { end: number; '"': number; "'": number }>();
+/** Per parse: the offsets of every `"` and of every `'` in the text, in order, found once. */
+const quoteOffsets = new WeakMap<ParserContext, { '"': number[]; "'": number[] }>();
 
-/** True when no `quote` follows `at` in the region, so a string opened at `at` can't close. */
+/**
+ * True when no `quote` follows `at` in the region, so a string opened at `at` can't close. A
+ * binary search, so the many region ends of a file of tag islands don't each rescan the text.
+ */
 function noQuoteAfter(ctx: ParserContext, at: number, quote: '"' | "'"): boolean {
-    let last = lastQuotes.get(ctx);
-    if (last === undefined || last.end !== ctx.end) {
-        const from = ctx.end - 1;
-        last = { end: ctx.end, '"': ctx.text.lastIndexOf('"', from), "'": ctx.text.lastIndexOf("'", from) };
-        lastQuotes.set(ctx, last);
+    let offsets = quoteOffsets.get(ctx);
+    if (offsets === undefined) {
+        offsets = { '"': [], "'": [] };
+        const { text } = ctx;
+        for (let i = 0; i < text.length; i++) {
+            const c = text[i];
+            if (c === '"' || c === "'") {
+                offsets[c].push(i);
+            }
+        }
+        quoteOffsets.set(ctx, offsets);
     }
-    return last[quote] <= at;
+    // The first offset after `at`.
+    const list = offsets[quote];
+    let low = 0;
+    let high = list.length;
+    while (low < high) {
+        const mid = (low + high) >>> 1;
+        if (list[mid] <= at) {
+            low = mid + 1;
+        } else {
+            high = mid;
+        }
+    }
+    return low === list.length || list[low] >= ctx.end;
 }
 
 /**
@@ -582,55 +612,6 @@ function parseRawBody(ctx: ParserContext, tag: Tag): void {
     }
 }
 
-/** Per parse: the lower-case text, and the last `</name` before a region end, by end and name. */
-const endTagCaches = new WeakMap<ParserContext, { lower: string; last: Map<string, number> }>();
-
-/** True when `</name` (any case) comes after the cursor in the region. Linear over a parse. */
-function endTagAhead(ctx: ParserContext, name: string): boolean {
-    let cache = endTagCaches.get(ctx);
-    if (cache === undefined) {
-        cache = { lower: ctx.text.toLowerCase(), last: new Map() };
-        endTagCaches.set(ctx, cache);
-    }
-    const key = `${ctx.end}:${name}`;
-    let last = cache.last.get(key);
-    if (last === undefined) {
-        const needle = `</${name}`;
-        last = cache.lower.lastIndexOf(needle, ctx.end - needle.length);
-        cache.last.set(key, last);
-    }
-    return last >= ctx.pos;
-}
-
-/** Where the tag `name`, whose body starts at `from`, ends: after its matching end tag. */
-function matchingEnd(ctx: ParserContext, from: number, name: string): number {
-    const { text, end } = ctx;
-    let depth = 1;
-    let p = from;
-    while (p < end) {
-        const lt = text.indexOf("<", p);
-        if (lt < 0 || lt >= end) {
-            return end;
-        }
-        const markup = markupAt(ctx, lt);
-        if (markup !== undefined && markup.type !== "comment" && markup.tagName.name === name) {
-            if (markup.type === "end") {
-                depth--;
-                if (depth === 0) {
-                    const gt = text.indexOf(">", markup.tagName.nameEnd);
-                    return gt < 0 || gt >= end ? end : gt + 1;
-                }
-            } else {
-                depth++;
-            }
-            p = markup.tagName.nameEnd;
-        } else {
-            p = lt + 1;
-        }
-    }
-    return end;
-}
-
 /** `<cfimport prefix="p" taglib="…">` makes `<p:name>` a custom tag for the rest of the file. */
 function addImport(ctx: ParserContext, tag: Tag): void {
     const prefix = constantValue(attribute(tag, "prefix")?.value);
@@ -671,6 +652,8 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
     const root: Frame = {
         tag: undefined,
         body: [],
+        from: 0,
+        height: 0,
         rule: "free",
         startTagEnd: ctx.pos,
         flags: ctx.flags,
@@ -678,6 +661,8 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
     };
     const stack: Frame[] = [root];
     const top = (): Frame => stack[stack.length - 1];
+    /** The stack indexes of the open tags, by name, innermost last. */
+    const open = new Map<string, number[]>();
 
     /** Takes the pending text, from the cursor to `i`, as one Text node. */
     const flushText = (i: number): void => {
@@ -696,25 +681,36 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
     const closeTop = (endTag: EndTag | undefined, report?: (tag: Tag) => void): void => {
         const frame = stack.pop()!;
         const tag = frame.tag!;
+        open.get(tag.name)!.pop();
         ctx.flags = frame.flags;
         const parent = top();
-        if (endTag) {
-            tag.body = frame.body;
-            tag.endTag = endTag;
-            tag.end = endTag.end;
-        } else if (frame.rule === "free") {
+        if (!endTag && frame.rule === "free") {
             tag.implicitEnd = true;
             tag.end = frame.startTagEnd;
-            for (const node of frame.body) {
-                parent.body.push(node);
-            }
+            parent.height = Math.max(parent.height, frame.height);
+            return;
+        }
+        const bodyEnd = endTag ? endTag.start : ctx.pos;
+        tag.body = frame.body.splice(frame.from);
+        if (endTag) {
+            tag.endTag = endTag;
+            tag.end = endTag.end;
         } else {
             if (!frame.reported) {
                 report?.(tag);
             }
-            tag.body = frame.body;
             tag.end = Math.max(frame.startTagEnd, ctx.pos);
         }
+        let height = frame.height + 1;
+        if (height > MAX_DEPTH) {
+            // The stack is explicit, so any depth parses; the tree, which others walk
+            // recursively, keeps at most MAX_DEPTH nested tags: this body becomes one error node.
+            ctx.reportTooDeep(tag.start, tag.nameEnd);
+            const skipped: ErrorNode = { kind: "ErrorNode", start: frame.startTagEnd, end: bodyEnd };
+            tag.body = bodyEnd > frame.startTagEnd ? [skipped] : [];
+            height = 1;
+        }
+        parent.height = Math.max(parent.height, height);
     };
 
     const parseStartTag = (tagName: TagName): void => {
@@ -733,6 +729,7 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
             implicitEnd: false,
         };
         top().body.push(tag);
+        top().height = Math.max(top().height, 1);
         let info = tagInfo(ctx, tagName);
         if (info.expression) {
             parseExpressionAttribute(ctx, tag);
@@ -777,33 +774,26 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
             tag.end = ctx.pos;
             return;
         }
-        if (stack.length > MAX_DEPTH) {
-            ctx.reportTooDeep(tag.start, tag.nameEnd);
-            const skipTo = matchingEnd(ctx, ctx.pos, tag.name);
-            const skipped: ErrorNode | undefined = ctx.recover((c) => c.pos >= skipTo);
-            tag.body = skipped ? [skipped] : [];
-            tag.end = ctx.pos;
-            return;
-        }
         const flags = ctx.flags;
         let hashes = info.hashes;
         if (OUTPUT_TAGS.has(tag.name)) {
             const output = constantValue(attribute(tag, "output")?.value)?.trim().toLowerCase();
             hashes = output === "true" || output === "yes";
         }
-        // A free-body tag with no end tag of its name anywhere after it closes implicitly, so it
-        // needs no frame: the tree is the same, and tags left open only in case an end tag comes
-        // don't count toward the depth limit (600 `<cfparam>` in a row are not nesting).
-        if (info.body !== "must" && (!hashes || flags.hashes) && !endTagAhead(ctx, tag.name)) {
-            tag.implicitEnd = true;
-            return;
-        }
         if (hashes && !flags.hashes) {
             ctx.flags = { ...flags, hashes: true };
         }
+        let indexes = open.get(tag.name);
+        if (indexes === undefined) {
+            indexes = [];
+            open.set(tag.name, indexes);
+        }
+        indexes.push(stack.length);
         stack.push({
             tag,
-            body: [],
+            body: root.body,
+            from: root.body.length,
+            height: 0,
             rule: info.body === "must" ? "must" : "free",
             startTagEnd: ctx.pos,
             flags,
@@ -832,12 +822,8 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
 
     /** The index in the stack of the innermost open tag called `name`, or -1. */
     const openIndex = (name: string): number => {
-        for (let k = stack.length - 1; k > 0; k--) {
-            if (stack[k].tag!.name === name) {
-                return k;
-            }
-        }
-        return -1;
+        const indexes = open.get(name);
+        return indexes !== undefined && indexes.length > 0 ? indexes[indexes.length - 1] : -1;
     };
 
     // The cursor stays at the start of the pending text while `i` scans ahead.

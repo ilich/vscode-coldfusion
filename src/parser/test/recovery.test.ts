@@ -56,7 +56,7 @@ describe("recovery: cut fixtures", () => {
 
 // "At most 3 errors per edit" is a sampled property: this test checks a seeded sample of
 // deletions. An exhaustive scan of every single-character deletion of the fixtures exceeds it, or
-// loses a declaration, in about 0.35 % of cases (71 of 20,281 on 2027-01-01).
+// loses a declaration, in about 0.33 % of cases (66 of 20,281 on 2027-01-01).
 describe("recovery: one deleted character", () => {
     const SEED = 7002;
     const PER_FILE = 40;
@@ -216,14 +216,64 @@ describe("recovery: regressions", () => {
         assert.ok(Date.now() - started < 2000, `took ${Date.now() - started} ms`);
     });
 
-    it("doesn't count free-body tags without end tags toward the depth limit", () => {
-        const text = '<cfparam name="a" default="1">\n'.repeat(2000) + '<cfquery name="q">x'.repeat(1000);
-        assert.deepEqual(parseChecked(text, "template", "sequential free tags").errors, []);
-        // Real nesting past the limit is still too deep.
-        const nested = '<cfquery name="q">'.repeat(600) + "x" + "</cfquery>".repeat(600);
+    it("doesn't count free-body tags left open toward the depth limit", () => {
+        const param = '<cfparam name="a" default="1">\n';
+        const valid: [string, string][] = [
+            ["600 then an end tag", `${param.repeat(600)}</cfparam>`],
+            ["2,000 then an end tag", `${param.repeat(2000)}</cfparam>`],
+            ["an end tag in a comment", `${param.repeat(600)}<!--- </cfparam> --->`],
+            ["a longer end tag name", `${param.repeat(600)}<cfparamx></cfparamx>`],
+            ["then a closed one", `${'<cfhttp url="u">\n'.repeat(600)}<cfhttp url="v">x</cfhttp>`],
+            ["inside cfoutput", `<cfoutput>${param.repeat(700)}</cfparam></cfoutput>`],
+            ["free tags, then unclosed ones", `${param.repeat(2000)}${'<cfquery name="q">x'.repeat(1000)}`],
+        ];
+        for (const [label, text] of valid) {
+            assert.deepEqual(parseChecked(text, "template", label).errors, [], label);
+        }
+        // Lucee rejects `</cfparam>` once cfoutput closed the cfparams: the stray end tag is the only error.
+        const stray = parseChecked(`<cfoutput>${param.repeat(700)}</cfoutput></cfparam>`, "template", "stray");
         assert.deepEqual(
-            parseChecked(nested, "template", "nested free tags").errors.map((e) => e.code),
-            ["tooDeep"],
+            stray.errors.map((e) => e.code),
+            ["strayEndTag"],
         );
+        // Real nesting past the limit is still too deep, once.
+        for (const [open, close] of [
+            ['<cfquery name="q">', "</cfquery>"],
+            ["<cfoutput>", "</cfoutput>"],
+            ["<cfif x>", "</cfif>"],
+        ]) {
+            const nested = `${open.repeat(600)}x${close.repeat(600)}`;
+            assert.deepEqual(
+                parseChecked(nested, "template", open).errors.map((e) => e.code),
+                ["tooDeep"],
+                open,
+            );
+        }
+    });
+
+    it("parses a script of many tag islands with attributes in linear time", () => {
+        const islands = (tag: string): string =>
+            Array.from({ length: 16_000 }, (_, i) => `x${i} = 1;\n\`\`\`${tag}\`\`\``).join("\n");
+        const started = performance.now();
+        parseChecked(islands("<cfset a = 1>"), "script", "cfset islands");
+        const baseline = performance.now() - started;
+        const next = performance.now();
+        parseChecked(islands('<cfparam name="a" default="1"/>'), "script", "cfparam islands");
+        const elapsed = performance.now() - next;
+        // Quadratic was 1.75 s at this size, against about 55 ms for the baseline.
+        assert.ok(elapsed < 10 * baseline + 500, `${elapsed.toFixed(0)} ms, baseline ${baseline.toFixed(0)} ms`);
+    });
+
+    it("parses many distinct free-body tags in linear time", () => {
+        const n = 40_000;
+        const time = (text: string): number => {
+            const started = performance.now();
+            parseChecked(text, "template", "distinct names");
+            return performance.now() - started;
+        };
+        const baseline = time('<cf_x a="1">\n'.repeat(n));
+        const distinct = time(Array.from({ length: n }, (_, i) => `<cf_x${i} a="1">`).join("\n"));
+        // Quadratic was 7.9 s at this size, against about 60 ms for the baseline.
+        assert.ok(distinct < 10 * baseline + 500, `${distinct.toFixed(0)} ms, baseline ${baseline.toFixed(0)} ms`);
     });
 });

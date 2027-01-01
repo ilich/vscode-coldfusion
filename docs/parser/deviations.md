@@ -8,13 +8,15 @@ Two rules hold for every part of the parser:
 
 - **One error per recovery, and at most one shown per line.** Inside the parser each recovery reports one error
   (`ParserContext`: after an error, further ones are dropped until a significant token is read), and every error a
-  recovery reports is kept, so no parse decision depends on what else is on the line. `parse()` then shows only
-  the first error of each line (`firstErrorPerLine`, the first `tooDeep` always kept): the second error on a line
-  is almost always a consequence of the first. An incremental reparse applies it again to the merged list. On a
-  minified one-line file only the first error shows.
+  recovery reports is kept, so no parse decision depends on what else is on the line. `parse()` then sorts the
+  errors by position (start, end, code) and shows only the first that starts on each line (`firstErrorPerLine`):
+  the second error on a line is almost always a consequence of the first. Position alone decides, whatever order
+  the errors were reported in, so an `unclosed` at a construct's start wins its line only when it comes first
+  there; an incremental reparse gets the same result from the merged list. A `tooDeep` (at most one a parse) is
+  always shown and doesn't take its line. On a minified one-line file only the first error shows.
 - **At most 3 errors per edit is sampled, not guaranteed.** The recovery test checks a seeded sample of single-
   character deletions of the fixture files. An exhaustive scan of every such deletion exceeds 3 errors, or loses a
-  declaration the deletion didn't touch, in about 0.35 % of cases (71 of 20,281, 2027-01-01).
+  declaration the deletion didn't touch, in about 0.33 % of cases (66 of 20,281, 2027-01-01).
 - **A parser that throws** (a bug) gives a fallback result: one `ErrorNode` and one `error` token over the whole
   text, one error, `degraded` and `crashed` set. The tests fail whenever it is taken.
 
@@ -58,7 +60,9 @@ Two rules hold for every part of the parser:
 - **Recovery (ours):** a start tag that isn't closed ends where its attributes end, with one error, and its body is
   read as if it were closed. Text the parser can't read inside a start tag becomes error tokens inside the tag's
   range, with no node. A quoted attribute value with no quote of its kind anywhere after it ends at the end of its
-  line. Past 500 open tags, the rest of a tag is skipped as one error node, with one `tooDeep` error.
+  line. Any number of open tags parses (free-body tags left open in case an end tag follows cost nothing); a tag
+  that, once closed, would hold more than 500 nested tags keeps its body as one error node, with one `tooDeep`
+  error.
 - **Recovery from a missing quote in a start tag (ours):** a quoted value that runs onto a later line and closes
   right before a name that runs into another quote of its kind (`type="struct>⏎<cffunction name="init">`: the
   close is the quote before `init"`), or that starts right after an error, ends at the end of its line. A valid
