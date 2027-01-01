@@ -29,7 +29,7 @@ It is a living document. Phases are listed in the order we plan to work on them,
 Everything a CFML developer needs, in one free extension:
 
 - **Write code** with completion, documentation, navigation and refactoring that understand your components, functions, variables and scopes.
-- **Catch problems early** with diagnostics, linting and security analysis as you type, reported by the same Lucee engine that runs your code.
+- **Catch problems early** with diagnostics, linting and security analysis as you type, following the CFML language as Lucee defines it.
 - **Run, debug and test** against a Lucee server from inside VS Code: start the server, set breakpoints, step through code, inspect variables, run TestBox specs and see the results in the Test Explorer.
 - **Understand performance** with per-line timings, slow-query reports and thread and memory diagnostics from Lucee.
 - **Work with the whole application:** datasources, mappings, REST services, logs, packages and deployment.
@@ -37,9 +37,9 @@ Everything a CFML developer needs, in one free extension:
 ## Principles
 
 1. **Lucee first.** Lucee is the reference engine: its documentation, its language features (such as `static`, sub-components, Java in CFML and `.cfs` script files) and its tools (CFConfig, the step debugger, ExecutionLog, Java Flight Recorder). Code written for other CFML engines keeps working wherever the language is the same.
-2. **Lucee understands the code.** Code intelligence (completion, navigation, diagnostics, refactoring) comes from the language server built into Lucee 6.1 and newer, so the editor understands CFML exactly as the engine does. The extension starts a local development server with the language server enabled, or connects to one you already run. Syntax highlighting, snippets, comments and docblocks keep working without a server.
+2. **Code intelligence without a server.** Completion, navigation, diagnostics and refactoring come from a CFML language server written in TypeScript that ships with the extension, so they work as soon as you open a file, with no Java and no running Lucee server. It follows Lucee's language through the Lucee docs and tag definitions, and our tests check its parser against Lucee's own. Running, debugging, testing and profiling use a Lucee server.
 3. **Standard protocols.** Code intelligence through the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/), debugging through the [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/), tests through the VS Code Testing API, results through [SARIF](https://sarifweb.azurewebsites.net/). Every part can be reused by other editors.
-4. **Build on the open-source ecosystem.** Integrate CommandBox, TestBox, the Lucee language server, the Lucee step debugger and the Lucee docs rather than reinvent them. Credit every project we learn from.
+4. **Build on the open-source ecosystem.** Integrate CommandBox, TestBox, the Lucee step debugger and the Lucee docs rather than reinvent them. Credit every project we learn from.
 5. **Open and secure.** MIT-licensed, developed in public. No telemetry. Server credentials are kept in VS Code's secret storage, never in settings files. Anything the extension deploys to a server is opt-in and development-only.
 6. **Fast on large codebases.** Clear limits and progress reporting, so a project with tens of thousands of templates stays responsive.
 7. **Quality gates.** Every feature ships with tests, documentation in the README and an entry in the CHANGELOG.
@@ -70,25 +70,25 @@ The target architecture has four parts. Each phase below adds to one or more of 
 │  Log viewer · Datasource explorer · Profiling views · Commands and settings    │
 └───────┬─────────────────────┬──────────────────────┬───────────────────────────┘
         │ LSP                 │ DAP                  │ HTTP / CLI
-┌───────▼─────────────────────▼──────────────────────▼───────────────────────────┐
-│ Lucee server (6.1 and newer), started by CommandBox, Docker or Lucee itself    │
-│ ┌────────────────────┐ ┌─────────────────────┐ ┌─────────────────────────────┐ │
-│ │ Language server    │ │ Step debugger       │ │ Server tooling: CFConfig,   │ │
-│ │ (LSPEndpoint.cfc)  │ │ (Lucee extension)   │ │ logs, opt-in dev helper     │ │
-│ └────────────────────┘ └─────────────────────┘ └─────────────────────────────┘ │
-└────────────────────────────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────┐
-│ Language data: Lucee docs, per version           │
+┌───────▼──────────────┐ ┌────▼──────────────────────▼───────────────────────────┐
+│ CFML language server │ │ Lucee server, started by CommandBox, Docker or Lucee  │
+│ (TypeScript, Node)   │ │ ┌─────────────────────┐ ┌───────────────────────────┐ │
+│ Parser · Index ·     │ │ │ Step debugger       │ │ Server tooling: CFConfig, │ │
+│ Language features    │ │ │ (Lucee extension)   │ │ logs, opt-in dev helper   │ │
+└───────┬──────────────┘ │ └─────────────────────┘ └───────────────────────────┘ │
+        │                └───────────────────────────────────────────────────────┘
+┌───────▼──────────────────────────────────────────┐
+│ Language data: Lucee docs and tag definitions,   │
+│ per version                                      │
 └──────────────────────────────────────────────────┘
 ```
 
-- **Lucee language server.** The [language server built into Lucee](https://docs.lucee.org/recipes/language-server.html) 6.1 and newer (experimental), enabled with `LUCEE_LSP_ENABLED` and reached over a local port (`LUCEE_LSP_PORT`, 2089 by default). Lucee parses and compiles the code, so completion, navigation and diagnostics match the engine exactly. Its features are written in CFML (`LSPEndpoint.cfc`); where it lacks something we need, we contribute it to Lucee rather than build a second implementation.
+- **CFML language server.** Written in TypeScript and shipped with the extension, running in its own Node process. It parses tag markup and CFScript into one syntax tree, indexes the workspace and provides completion, navigation and diagnostics over the Language Server Protocol, without a Lucee server. Its parser is tested against Lucee's `astFromString()` so it reads code the way Lucee does. Lucee's own language server bridge has no language features yet (see [Phase 2](#phase-2-language-server-and-code-intelligence)).
 - **Lucee step debugger.** Lucee's own Debug Adapter Protocol server ([lucee/extension-debugger](https://github.com/lucee/extension-debugger)). The extension provides the configuration, path mapping and server setup around it.
 - **Lucee server tooling.** Starting, stopping and configuring servers through CommandBox, Docker or a local Lucee installation, and reading logs, datasources and mappings through `.CFConfig.json` and an opt-in development helper.
-- **Language data.** Function, tag, member-function and `Application.cfc` setting definitions for snippets and highlighting, generated from the [Lucee docs](https://github.com/lucee/lucee-docs), tagged with the Lucee version that introduced each item, and marked when the docs say it is deprecated.
+- **Language data.** Function, tag, member-function and `Application.cfc` setting definitions for snippets, highlighting and the language server, generated from the [Lucee docs](https://github.com/lucee/lucee-docs) and Lucee's tag definitions, tagged with the Lucee version that introduced each item, and marked when the docs say it is deprecated.
 
-The language server needs a running Lucee server. Without one, the extension still provides syntax highlighting, snippets, comments and docblocks.
+The language server and everything built on it work without a Lucee server. Running, debugging, testing and profiling need one.
 
 ## Capability map
 
@@ -119,7 +119,7 @@ The full set of capabilities, grouped by area, with the phase that delivers each
 | Servers | Open the current file in a browser, run scripts, REPL | 4 |
 | Servers | `.CFConfig.json` editing, Lucee extensions, log viewer | 4 |
 | Debugging | Breakpoints, stepping, variables, watch, debug console | 5 |
-| Debugging | Conditional, function and exception breakpoints, logpoints | 5 |
+| Debugging | Conditional, function and exception breakpoints | 5 |
 | Debugging | Attach to local, Docker and remote servers with path mapping | 5 |
 | Testing | TestBox specs in the Test Explorer: run, debug, results, coverage | 6 |
 | Refactoring | Rename across the project with preview | 7 |
@@ -148,21 +148,35 @@ Prepare the codebase, the language data and the grammar for everything that foll
 
 ## Phase 2: Language server and code intelligence
 
-Replace text matching with a real understanding of CFML code, provided by the Lucee language server.
+Replace text matching with a real understanding of CFML code, provided by a CFML language server written in TypeScript that ships inside the extension. It works as soon as a file is opened: no Java, no running server and no setup.
 
-### Connecting to Lucee
+### Why our own language server
 
-Four steps, in this order: find out what Lucee's language server can do, connect to it, make it easy to turn on, then add what's missing to Lucee itself. The editing features below build on them.
+Lucee does not have a working language server yet. Lucee core contains only a TCP JSON-RPC bridge (`LUCEE_LSP_ENABLED`, `LUCEE_LSP_PORT`, `LUCEE_LSP_COMPONENT`, `LUCEE_LSP_STATELESS`, since 6.1.2.13) that hands each message to a handler component, `LSPEndpoint.cfc`, which does not exist. No language features are built in. [lucee/extension-lsp](https://github.com/lucee/extension-lsp) contains the same bridge and is unreleased, and the language server recipe was withdrawn from the Lucee docs as premature ([lucee-docs#1690](https://github.com/lucee/lucee-docs/pull/1690), [discussion](https://dev.lucee.org/t/lucee-lsp-support/17996)).
 
-- [ ] **Evaluate the Lucee language server:** list the LSP methods `LSPEndpoint.cfc` handles in each Lucee version, and test it on large real-world projects.
-- [ ] **Language client** that connects to the language server of a local Lucee server over `LUCEE_LSP_PORT`, reconnects when the server restarts, and shows the connection state in the status bar.
-- [ ] **Server setup:** start a CommandBox development server with `LUCEE_LSP_ENABLED=true`, or show how to enable it on an existing server. Check that the Lucee version is 6.1 or newer.
-- [ ] **Upstream contributions:** add the features below to Lucee's `LSPEndpoint.cfc` where they are missing, including mapping resolution through `this.mappings` and `box.json` install paths.
+We considered two other routes:
+
+- **Write the handler in CFML for Lucee's bridge.** Every feature below would still have to be written, in CFML, and code intelligence would need a running Lucee 7 server with the bridge enabled.
+- **Use the [BoxLang language server](https://github.com/ortus-boxlang/boxlang-lsp).** It is mature and reads CFML, but it understands CFML the way BoxLang does, with BoxLang's built-in functions, and it needs Java 21 and the BoxLang runtime.
+
+A TypeScript language server has no runtime requirements, follows Lucee's language through the Lucee docs and tag definitions, and is checked against Lucee's own parser in our tests. If Lucee ships language features later, we will look at using them where they are more accurate than ours.
+
+### Foundations
+
+The editing features below build on these, in this order.
+
+- [ ] **CFML parser** in TypeScript: tag markup, CFScript and expressions in one syntax tree with source positions. It is tolerant of errors and incomplete code while you type, and re-parses only what changed. It covers every syntax feature in the grammar tests, including `static`, sub-components, Java imports, tags in script, closures and `.cfs` files.
+- [ ] **Lucee tag definitions:** extend `pnpm run sync:lucee-docs` to record, for every tag, whether it takes a body or needs an end tag, whether and how it can be written in script, and whether its body is parsed differently (as with `cfscript` or `cfquery`), from Lucee's tag library definitions and the docs export.
+- [ ] **Conformance with Lucee:** a test suite that parses a corpus of CFML (our fixtures and open-source CFML projects) with both our parser and Lucee's `astFromString()` and fails when they disagree on the structure. It runs in CI with Java and a Lucee 7 jar; users need neither.
+- [ ] **Language server** built on `vscode-languageserver`, running in its own Node process started by the extension, so parsing never blocks the editor. It speaks the standard Language Server Protocol, so other editors can use it too (Phase 10).
+- [ ] **Workspace index** of components, interfaces, functions, properties and custom tags, kept up to date as files change, with progress reporting and limits for projects with tens of thousands of templates.
+- [ ] **Path resolution:** component dot paths from the workspace root, literal `this.mappings` and `this.customTagPaths` in `Application.cfc`, mappings in `.CFConfig.json`, and `box.json` install paths.
+- [ ] **Type inference,** enough for completion after `.`: `new` and `createObject("component", …)`, typed properties and arguments, function `returntype`, literals, and the return types of built-in functions from the Lucee docs.
 
 ### Editing features
 
-- [ ] **Completion:** built-in functions and member functions (filtered by the inferred type), tags and attributes, enumerated attribute values, scopes (`variables`, `local`, `arguments`, `this`, `request`, `session`, …), user-defined functions and their arguments, component dot paths, component methods and properties after `.`, `Application.cfc` settings and lifecycle methods, custom tags, query columns, and Java classes for `createObject("java", …)` and `import`.
-- [ ] **Hover:** signatures, hints and docblocks for user-defined functions and components. The Phase 1 hover for built-ins stays as the fallback when no server is connected.
+- [ ] **Completion:** built-in functions and member functions (filtered by the inferred type), tags and attributes, enumerated attribute values, scopes (`variables`, `local`, `arguments`, `this`, `request`, `session`, …), user-defined functions and their arguments, component dot paths, component methods and properties after `.`, `Application.cfc` settings and lifecycle methods, custom tags, and query columns from the select list of the query's SQL.
+- [ ] **Hover:** signatures, hints and docblocks for user-defined functions and components. The Phase 1 hover for built-ins moves into the language server.
 - [ ] **Signature help** for built-in functions, member functions and user-defined functions, including named arguments.
 - [ ] **Inlay hints:** argument names for positional arguments, inferred types (configurable).
 - [ ] **Navigation:** go to definition, type definition and implementation; find references; document highlights; call hierarchy; type hierarchy across `extends` and `implements`.
@@ -174,11 +188,20 @@ Four steps, in this order: find out what Lucee's language server can do, connect
 - [ ] **Embedded languages:** delegate completion, hover and validation in HTML, CSS and JavaScript regions to VS Code's built-in language services, and SQL in `<cfquery>` and `queryExecute()` to an SQL-aware provider. Emmet in tag markup without extra settings.
 - [ ] **Commands:** copy the component dot path of a file, open the governing `Application.cfc`, toggle between a view and its controller.
 
+### Known limits
+
+The language server reads source files; it does not run them. So it cannot know:
+
+- **Dynamic code:** `evaluate()`, `invoke()`, `obj[name]()`, dynamic `cfinclude` paths, and objects created by a framework's dependency injection (framework support is Phase 10).
+- **Configuration that exists only on a server:** mappings, custom tag paths and datasources set in the Lucee Administrator or computed at runtime.
+- **Java classes:** completion for `createObject("java", …)` and `import` needs a JVM and the server's class path, and is not part of this phase.
+- **Every edge case of Lucee's parser:** the conformance tests keep ours close, but the two can still disagree on unusual code.
+
 ## Phase 3: Diagnostics, formatting and code generation
 
 ### Diagnostics and linting
 
-- [ ] **Syntax errors** as you type, as the Lucee compiler reports them.
+- [ ] **Syntax errors** as you type, from our parser, with the conformance tests keeping them in line with what the Lucee compiler reports.
 - [ ] **Semantic checks:** unknown functions and components, wrong argument counts and names, missing required arguments, unscoped or undeclared variables in functions, unreachable code, duplicate function names, invalid attribute values, functions and tags deprecated or removed in the target Lucee version.
 - [ ] **Lint rules** with severities, organised in groups (correctness, best practice, style, complexity, naming, modern syntax) and configurable per project.
 - [ ] **CFLint compatibility:** read `.cflintrc` and honour `cflint ignore` comments, so teams can move from [CFLint](https://github.com/cflint/CFLint) without rewriting configuration. Optionally run an installed CFLint and show its results too.
@@ -231,12 +254,16 @@ Bring the Lucee server into the editor.
 
 ## Phase 5: Debugging
 
-Step debugging through Lucee's own debugger ([recipe](https://docs.lucee.org/recipes/step-debugger.html)), which supports two modes: a Lucee extension (Lucee 7.1 and newer, no JDK needed, no overhead when no debugger is attached) and a Java agent (Lucee 6.2 and newer).
+Step debugging through Lucee's own debugger, [lucee/extension-debugger](https://github.com/lucee/extension-debugger) ([recipe](https://docs.lucee.org/recipes/step-debugger.html)), formerly luceedebug by David Rogers. It is a Debug Adapter Protocol server inside Lucee, reached over TCP (`LUCEE_DAP_PORT`, 10000 by default), so the extension does not need a debug adapter of its own: it contributes the `cfml` debug type and connects to the server with VS Code's built-in TCP adapter. The debugger has two modes:
 
-- [ ] **Debug configuration provider:** generate `launch.json` entries for the associated server, and validate the host, port, secret and path mappings before connecting.
-- [ ] **One-click setup:** add the debugger extension and environment variables (`LUCEE_DAP_SECRET`, `LUCEE_DAP_PORT`, `LUCEE_DAP_HOST`) to `server.json`, Docker Compose or `.CFConfig.json`. Generate a random secret and keep it in secret storage.
-- [ ] **Automatic path mapping** between workspace paths and server paths, worked out from `server.json`, Docker volume mounts and the server profile.
-- [ ] **Breakpoints:** line, conditional, hit-count, function and exception breakpoints; logpoints; and `breakpoint()` calls in code (Lucee 7.1 and newer).
+- **Lucee extension** (Lucee 7.1 and newer): installed with `LUCEE_EXTENSIONS=org.lucee:debugger-extension`, enabled by `LUCEE_DAP_SECRET`, which the client must send when it attaches. A JRE is enough, and there is no overhead when no debugger is attached.
+- **Java agent** (Lucee 6.2 and newer): enabled with `-agentlib:jdwp` and `-javaagent` JVM arguments, needs a JDK, and has no secret. It lacks function and exception breakpoints, setting variable values, console completion and output streaming.
+
+- [ ] **Debug configuration provider:** contribute the `cfml` debug type and `launch.json` snippets, generate entries for the associated server, and validate the host, port, secret and path mappings before connecting. `launch.json` files written for luceedebug keep working.
+- [ ] **Coexistence with luceedebug:** the luceedebug extension registers the same `cfml` debug type. Detect it when it is installed and explain how to keep only one of the two.
+- [ ] **One-click setup:** add the debugger extension and environment variables (`LUCEE_DAP_SECRET`, `LUCEE_DAP_PORT`, `LUCEE_DAP_HOST`, which must be `0.0.0.0` inside Docker) to `server.json`, Docker Compose or `.CFConfig.json`. Generate a random secret and keep it in secret storage. For Lucee 6.2 to 7.0, set up the Java agent instead.
+- [ ] **Automatic path mapping** between workspace paths and server paths (the debugger's `pathTransforms`), worked out from `server.json`, Docker volume mounts and the server profile.
+- [ ] **Breakpoints:** line, conditional, function and exception breakpoints, and `breakpoint()` calls in code (Lucee 7.1 and newer). The debugger does not document logpoints, hit-count breakpoints or `.cfs` files: we will test them and contribute what is missing to Lucee.
 - [ ] **Inspection:** call stack, variables by scope, watch expressions, hover evaluation, setting variable values, and a debug console with completion.
 - [ ] **Output:** stream the server's console output to the Debug Console.
 - [ ] **Debug from anywhere:** start debugging from the server explorer, from a TestBox spec, or with "Debug current page", which attaches and then opens the page in a browser.
@@ -325,15 +352,15 @@ Features that go further than a traditional CFML IDE.
 
 - [ ] **Framework support:** ColdBox and WireBox (injection DSLs, handlers, events, routes), FW/1 (controllers, views, layouts) and other popular frameworks as optional add-ons.
 - [ ] **Lucee upgrade assistant:** scan a project for breaking changes between the Lucee version in use and a target version (removed functions, changed defaults, features moved to extensions) and offer fixes.
-- [ ] **AI tooling:** Language Model Tools and an MCP server that give AI assistants accurate CFML context from the language server (symbols, definitions, diagnostics, documentation), plus agent tools to run tests and read logs.
+- [ ] **AI tooling:** Language Model Tools and an MCP server that give AI assistants accurate CFML context from our language server (symbols, definitions, diagnostics, documentation), plus agent tools to run tests and read logs.
 - [ ] **Code map and metrics:** dependency graphs between components, complexity and size metrics, unused-code reports.
-- [ ] **Other editors:** document how to connect Neovim, Sublime Text, Zed and other LSP clients to the Lucee language server.
+- [ ] **Other editors:** publish the CFML language server on its own and document how to connect Neovim, Sublime Text, Zed and other LSP clients to it.
 - [ ] **Localisation** of the extension's user interface.
 
 ## Supported Lucee versions
 
 - **Highlighting, snippets and hover documentation** work without a server. Snippets and hover documentation follow the Lucee version in `server.json`, or the latest Lucee when there isn't one.
-- **Code intelligence** (Phases 2, 3 and 7) needs Lucee 6.1 or newer, the first release with the built-in language server.
+- **Code intelligence** (Phases 2, 3 and 7) works without a server. Like snippets, it follows the Lucee version in `server.json`.
 - **Server features** target the Lucee releases that are supported when each phase ships, starting with Lucee 6.2 (LTS) and 7.x. Features that depend on a specific release say so in the documentation: for example, the extension-based step debugger needs Lucee 7.1 or newer, and the Java-agent debugger needs 6.2 or newer.
 - Lucee versions that have reached end of life are supported on a best-effort basis.
 
