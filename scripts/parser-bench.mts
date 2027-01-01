@@ -9,8 +9,9 @@
 // Every input is generated here, from the parser test fixtures (resources/test/parser/files) or
 // from code, so the benchmark needs no network. It prints the median and 95th percentile of each
 // case and exits with 1 when a gated median misses its target. The keystroke cases are printed
-// but not gated unless `--gate-incremental` is given (or PARSER_BENCH_GATE_INCREMENTAL=1 is set),
-// because `reparse()` is a full parse until incremental re-parsing lands.
+// but not gated unless `--gate-incremental` is given (or PARSER_BENCH_GATE_INCREMENTAL=1 is set):
+// an incremental re-parse re-parses only the block or tag around the edit, but shifts the offsets
+// of everything after it, so its time depends on the machine more than a full parse's does.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
@@ -146,6 +147,21 @@ function tagIslandsOf(lines: number): string {
     return out.join("");
 }
 
+/**
+ * A script on one line of at least `size` characters: tag islands with strings, and strings
+ * between them (each island narrows the region, which a line-end cache must survive).
+ */
+function islandsOnOneLineOf(size: number): string {
+    const out: string[] = [];
+    let length = 0;
+    for (let i = 0; length < size; i++) {
+        const part = `\`\`\`<cfset a${i} = 'x'>\`\`\` y${i} = 'a'; `;
+        out.push(part);
+        length += part.length;
+    }
+    return out.join("");
+}
+
 /** A template that calls `lines / 2` distinct custom tags, each with a body. */
 function customTagsOf(lines: number): string {
     const out = ['<cfimport prefix="ui" taglib="/tags">\n'];
@@ -205,7 +221,7 @@ function benchParse(c: Case, runs: number): Row {
     const lines = lineCount(c.text);
     return {
         name: c.name,
-        size: `${lines.toLocaleString("en")} lines, ${Math.round(c.text.length / 1024).toLocaleString("en")} KB`,
+        size: `${lines.toLocaleString("en")} ${lines === 1 ? "line" : "lines"}, ${Math.round(c.text.length / 1024).toLocaleString("en")} KB`,
         errors: result?.errors.length ?? 0,
         stats: stats(samples),
         target: c.target,
@@ -271,6 +287,7 @@ function main(): void {
         // No target of its own: a 1 MB file is the size of a 20,000-line one.
         { name: "minified script, one line", text: minifiedOf(1024 * 1024), kind: "component", target: 200 },
         { name: "tag islands in script", text: tagIslandsOf(20_000), kind: "component", target: 200 },
+        { name: "tag islands in script, one line", text: islandsOnOneLineOf(1024 * 1024), kind: "script", target: 200 },
         { name: "distinct custom tags", text: customTagsOf(20_000), kind: "template", target: 200 },
     ];
     const rows: Row[] = [];
