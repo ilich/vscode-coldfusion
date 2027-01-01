@@ -245,6 +245,20 @@ How Lucee docs entries become snippets (`scripts/lucee-docs.mts`):
 - **Documentation:** each snippet's documentation is Markdown. It has the description, a link to the page on docs.lucee.org, a usage line, and one line per parameter with its type, description, default value and aliases. Lucee writes `"default": false` (a boolean) for every tag attribute that has no default, so a boolean `false` is treated as "no default". A string `"false"` is a real default.
 - **Coverage:** the export has only what Lucee supports. Tags and functions that exist only in Adobe ColdFusion (such as `cfgrid` or `spreadsheetNew()`) have no snippets and no entry in the grammar's tag-name list.
 
+## Lucee parse trees
+
+The CFML parser in `src/parser` is checked against Lucee's own parse trees, and `docs/parser/lucee-behaviour/` describes what Lucee does. `scripts/lucee-ast.mts` records those trees. It runs Lucee's `astFromString()` in a one-off JVM (`scripts/lucee-ast/AstDump.java`). It never touches CommandBox, starts no server and opens no port. Only developers run it, and the tests never need it.
+
+It needs a JDK (`java` and `javac`, Java 17 or newer). The first run downloads about 25 MB into `vendor/lucee/` (git-ignored): the Lucee 7.1.2.195 light jar, checked against a fixed SHA-256, and three Jakarta API jars, checked against Maven Central's `.sha1`. It compiles `AstDump.java` into `vendor/lucee/classes/`, and Lucee deploys its server folder into `vendor/lucee/base`, which takes a minute or two the first time. Later runs take about a second.
+
+```sh
+pnpm run lucee:probe "x = 1 + 2;" --mode script   # print the AST JSON of some code (--mode tag is the default, --pretty indents)
+pnpm run conformance:goldens                         # record resources/test/parser/conformance/**/*.lucee.json
+node scripts/lucee-ast.mts --goldens <dir>           # the same for another directory
+```
+
+`--goldens` writes `<file>.lucee.json` next to every `*.cfm`, `*.cfc` and `*.cfs` under the directory, as `{"ast": …}` or `{"error": "…"}` when Lucee rejects the file, and a `LUCEE_VERSION` file. Files are read as UTF-8. A `.cfs` file is parsed in script mode. A `.cfc` file is parsed in script mode when it starts, after whitespace and comments, with `component`, `interface`, `abstract` or `final`, and in tag mode otherwise. Everything else is parsed in tag mode.
+
 ## Packaging and publishing
 
 ```sh
