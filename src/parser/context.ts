@@ -101,8 +101,13 @@ export class ParserContext {
     readonly text: string;
     /** Where the region starts. */
     readonly start: number;
-    /** Where the region ends; nothing at or after it is read as the current character. */
-    readonly end: number;
+    /**
+     * Where the region ends; nothing at or after it is read as the current character. `withEnd()`
+     * narrows it for a while.
+     */
+    get end(): number {
+        return this.regionEnd;
+    }
     readonly tags: TagSyntaxTable;
     readonly options: Required<ParseOptions>;
     readonly tokens: Token[] = [];
@@ -117,6 +122,13 @@ export class ParserContext {
         inHash: false,
     };
 
+    /**
+     * The tag prefixes `cfimport` added so far in this parse, lower case, in the order they were
+     * added (docs/parser/lucee-behaviour/01-tags.md §4.14). An empty prefix is allowed.
+     */
+    readonly tagPrefixes: string[] = [];
+
+    private regionEnd: number;
     private suppressed = false;
     private tooDeepReported = false;
     private depth = 0;
@@ -126,7 +138,7 @@ export class ParserContext {
         this.options = options;
         this.tags = options.tags;
         this.start = Math.max(0, Math.min(start, text.length));
-        this.end = Math.max(this.start, Math.min(end, text.length));
+        this.regionEnd = Math.max(this.start, Math.min(end, text.length));
         this.pos = this.start;
     }
 
@@ -301,6 +313,26 @@ export class ParserContext {
         this.push(code, message, start, end);
     }
 
+    /**
+     * Reports an error even when one is pending. For the rare construct that must report several
+     * problems at once (each tag a mismatched end tag leaves unclosed). Errors are suppressed
+     * afterwards, as after `error()`.
+     */
+    forceError(code: ErrorCode, message: string, start: number, end: number): void {
+        this.push(code, message, start, end);
+    }
+
+    /**
+     * Reports `tooDeep` as an overflowing `nest()` does: only the first time in a parse. For
+     * parsers that keep their own stack instead of recursing (the template parser's open tags).
+     */
+    reportTooDeep(start: number, end: number): void {
+        if (!this.tooDeepReported) {
+            this.tooDeepReported = true;
+            this.push("tooDeep", "nesting is too deep", start, end);
+        }
+    }
+
     /** A zero-width `Missing` node at the cursor, with an "expected <x>" error. */
     missing(expected: string): Missing {
         this.error("expected", `expected ${expected}`, this.pos, this.pos);
@@ -364,6 +396,21 @@ export class ParserContext {
             return parse();
         } finally {
             this.depth--;
+        }
+    }
+
+    /**
+     * Runs `parse` with the region ending at `end` (never later than it ends now, never before the
+     * cursor), and restores the end after. Everything `parse` calls stops there, as at the end of
+     * the text: a template region that ends at the three backticks of a tag island, for example.
+     */
+    withEnd<T>(end: number, parse: () => T): T {
+        const saved = this.regionEnd;
+        this.regionEnd = Math.max(this.pos, Math.min(end, saved));
+        try {
+            return parse();
+        } finally {
+            this.regionEnd = saved;
         }
     }
 

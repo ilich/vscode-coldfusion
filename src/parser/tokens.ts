@@ -19,6 +19,7 @@ export type TokenKind =
     | "operator"
     | "punctuation"
     | "tagOpen"
+    | "tagName"
     | "tagClose"
     | "attributeName"
     | "unquotedValue"
