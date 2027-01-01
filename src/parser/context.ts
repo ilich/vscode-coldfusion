@@ -117,6 +117,12 @@ export class ParserContext {
         inHash: false,
     };
 
+    /**
+     * The tag prefixes `cfimport` added so far in this parse, lower case, in the order they were
+     * added (docs/parser/lucee-behaviour/01-tags.md §4.14). An empty prefix is allowed.
+     */
+    readonly tagPrefixes: string[] = [];
+
     private suppressed = false;
     private tooDeepReported = false;
     private depth = 0;
@@ -299,6 +305,26 @@ export class ParserContext {
             return;
         }
         this.push(code, message, start, end);
+    }
+
+    /**
+     * Reports an error even when one is pending. For the rare construct that must report several
+     * problems at once (each tag a mismatched end tag leaves unclosed). Errors are suppressed
+     * afterwards, as after `error()`.
+     */
+    forceError(code: ErrorCode, message: string, start: number, end: number): void {
+        this.push(code, message, start, end);
+    }
+
+    /**
+     * Reports `tooDeep` as an overflowing `nest()` does: only the first time in a parse. For
+     * parsers that keep their own stack instead of recursing (the template parser's open tags).
+     */
+    reportTooDeep(start: number, end: number): void {
+        if (!this.tooDeepReported) {
+            this.tooDeepReported = true;
+            this.push("tooDeep", "nesting is too deep", start, end);
+        }
     }
 
     /** A zero-width `Missing` node at the cursor, with an "expected <x>" error. */
