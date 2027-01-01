@@ -1,0 +1,3 @@
+q = queryExecute("select 1", {}, {datasource: "x"});
+if (isDefined("url.a")) { x = 1; }
+throw(message="boom", type="my.Type");

@@ -1,0 +1,2 @@
+q = new Query():function(result, error) { r = result; };
+c = new app.Service():onDone;

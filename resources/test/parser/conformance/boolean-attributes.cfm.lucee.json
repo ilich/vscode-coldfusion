@@ -1,0 +1,163 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 3,
+      "column": 1,
+      "offset": 61
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 7,
+          "offset": 7
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "dump",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cfdump",
+        "attributes": [
+          {
+            "name": "var",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 14,
+                "offset": 14
+              },
+              "end": {
+                "line": 1,
+                "column": 15,
+                "offset": 15
+              },
+              "type": "Identifier",
+              "name": "X"
+            }
+          },
+          {
+            "name": "abort",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "type": "BooleanLiteral",
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 1,
+          "column": 24,
+          "offset": 24
+        },
+        "end": {
+          "line": 2,
+          "column": 1,
+          "offset": 25
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 1,
+            "column": 24,
+            "offset": 24
+          },
+          "end": {
+            "line": 2,
+            "column": 1,
+            "offset": 25
+          },
+          "type": "StringLiteral",
+          "value": "\n",
+          "raw": "\"\n\""
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 25
+        },
+        "end": {
+          "line": 2,
+          "column": 11,
+          "offset": 35
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "setting",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cfsetting",
+        "attributes": [
+          {
+            "name": "enablecfoutputonly",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 2,
+                "column": 31,
+                "offset": 55
+              },
+              "end": {
+                "line": 2,
+                "column": 35,
+                "offset": 59
+              },
+              "type": "BooleanLiteral",
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 36,
+          "offset": 60
+        },
+        "end": {
+          "line": 3,
+          "column": 1,
+          "offset": 61
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 2,
+            "column": 36,
+            "offset": 60
+          },
+          "end": {
+            "line": 3,
+            "column": 1,
+            "offset": 61
+          },
+          "type": "StringLiteral",
+          "value": "\n",
+          "raw": "\"\n\""
+        }
+      }
+    ],
+    "sourceType": "tag",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 3,
+      "column": 1,
+      "offset": 5
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 3,
+          "column": 1,
+          "offset": 5
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 3,
+            "column": 1,
+            "offset": 5
+          },
+          "type": "StringLiteral",
+          "value": "  \n\t\n",
+          "raw": "\"  \n\t\n\""
+        }
+      }
+    ],
+    "sourceType": "tag",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

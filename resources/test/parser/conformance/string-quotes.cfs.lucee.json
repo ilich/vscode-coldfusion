@@ -1,0 +1,207 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 6,
+      "column": 12,
+      "offset": 82
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 12,
+          "offset": 12
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 1,
+            "column": 2,
+            "offset": 2
+          },
+          "type": "Identifier",
+          "name": "A"
+        },
+        "right": {
+          "start": {
+            "line": 1,
+            "column": 4,
+            "offset": 4
+          },
+          "end": {
+            "line": 1,
+            "column": 12,
+            "offset": 12
+          },
+          "type": "StringLiteral",
+          "value": "single",
+          "raw": "\"single\"",
+          "quoteChar": "'"
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 14
+        },
+        "end": {
+          "line": 2,
+          "column": 13,
+          "offset": 26
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 2,
+            "column": 1,
+            "offset": 14
+          },
+          "end": {
+            "line": 2,
+            "column": 3,
+            "offset": 16
+          },
+          "type": "Identifier",
+          "name": "B"
+        },
+        "right": {
+          "start": {
+            "line": 2,
+            "column": 5,
+            "offset": 18
+          },
+          "end": {
+            "line": 2,
+            "column": 13,
+            "offset": 26
+          },
+          "type": "StringLiteral",
+          "value": "double",
+          "raw": "\"double\"",
+          "quoteChar": "\""
+        }
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 7,
+          "offset": 34
+        },
+        "end": {
+          "line": 3,
+          "column": 26,
+          "offset": 53
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "param",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "attributes": [
+          {
+            "name": "default",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 3,
+                "column": 24,
+                "offset": 51
+              },
+              "end": {
+                "line": 3,
+                "column": 25,
+                "offset": 52
+              },
+              "type": "NumberLiteral",
+              "raw": "1",
+              "value": 1
+            }
+          },
+          {
+            "name": "name",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 3,
+                "column": 12,
+                "offset": 39
+              },
+              "end": {
+                "line": 3,
+                "column": 15,
+                "offset": 42
+              },
+              "type": "StringLiteral",
+              "value": "x",
+              "raw": "\"x\"",
+              "quoteChar": "\""
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 4,
+          "column": 7,
+          "offset": 60
+        },
+        "end": {
+          "line": 4,
+          "column": 16,
+          "offset": 69
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "param",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "attributes": [
+          {
+            "name": "name",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "type": "StringLiteral",
+              "value": "e",
+              "raw": "\"e\""
+            }
+          },
+          {
+            "name": "type",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "type": "StringLiteral",
+              "value": "struct",
+              "raw": "\"struct\""
+            }
+          }
+        ]
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

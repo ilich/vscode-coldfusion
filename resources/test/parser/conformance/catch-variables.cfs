@@ -1,0 +1,5 @@
+try { a(); } catch (local.e) { b = 1; }
+try { a(); } catch (any local.e) { b = 2; }
+try { a(); } catch (any var e) { b = 3; }
+try { a(); } catch (app.errors.NotFound var e) { b = 4; }
+try { a(); } catch (a.b.c) { b = 5; }

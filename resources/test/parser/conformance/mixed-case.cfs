@@ -1,0 +1,8 @@
+IF (a) {
+    X = 1;
+} ELSE {
+    Y = 2;
+}
+FUNCTION F() {
+    RETURN A AND B OR NOT C EQ D;
+}

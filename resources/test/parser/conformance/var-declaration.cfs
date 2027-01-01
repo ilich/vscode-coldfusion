@@ -1,0 +1,6 @@
+function f() {
+    var x = 1;
+    for (var i = 1; i < 2; i++) {}
+    for (var k in s) {}
+    local.y = 2;
+}

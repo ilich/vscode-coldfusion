@@ -1,0 +1,335 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 4,
+      "column": 1,
+      "offset": 90
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 2,
+          "column": 1,
+          "offset": 10
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 2,
+            "column": 1,
+            "offset": 10
+          },
+          "type": "StringLiteral",
+          "value": "a ##b## c\n",
+          "raw": "\"a ####b#### c\n\""
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 10
+        },
+        "end": {
+          "line": 2,
+          "column": 43,
+          "offset": 52
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "output",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cfoutput",
+        "attributes": [],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 12,
+                "offset": 21
+              },
+              "end": {
+                "line": 2,
+                "column": 13,
+                "offset": 22
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 2,
+                  "column": 12,
+                  "offset": 21
+                },
+                "end": {
+                  "line": 2,
+                  "column": 13,
+                  "offset": 22
+                },
+                "type": "CastExpression",
+                "typeAnnotation": "string",
+                "argument": {
+                  "start": {
+                    "line": 2,
+                    "column": 12,
+                    "offset": 21
+                  },
+                  "end": {
+                    "line": 2,
+                    "column": 13,
+                    "offset": 22
+                  },
+                  "type": "Identifier",
+                  "name": "X"
+                }
+              }
+            },
+            {
+              "start": {
+                "line": 2,
+                "column": 16,
+                "offset": 25
+              },
+              "end": {
+                "line": 2,
+                "column": 32,
+                "offset": 41
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 2,
+                  "column": 16,
+                  "offset": 25
+                },
+                "end": {
+                  "line": 2,
+                  "column": 32,
+                  "offset": 41
+                },
+                "type": "StringLiteral",
+                "value": " and #y# and \"q\"",
+                "raw": "\" and ##y## and \"\"q\"\"\""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 43,
+          "offset": 52
+        },
+        "end": {
+          "line": 3,
+          "column": 1,
+          "offset": 53
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 2,
+            "column": 43,
+            "offset": 52
+          },
+          "end": {
+            "line": 3,
+            "column": 1,
+            "offset": 53
+          },
+          "type": "StringLiteral",
+          "value": "\n",
+          "raw": "\"\n\""
+        }
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 53
+        },
+        "end": {
+          "line": 3,
+          "column": 19,
+          "offset": 71
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "set",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cfset",
+        "attributes": [
+          {
+            "name": "noname",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 3,
+                "column": 8,
+                "offset": 60
+              },
+              "end": {
+                "line": 3,
+                "column": 18,
+                "offset": 70
+              },
+              "type": "AssignmentExpression",
+              "operator": "ASSIGN",
+              "left": {
+                "start": {
+                  "line": 3,
+                  "column": 8,
+                  "offset": 60
+                },
+                "end": {
+                  "line": 3,
+                  "column": 10,
+                  "offset": 62
+                },
+                "type": "Identifier",
+                "name": "X"
+              },
+              "right": {
+                "start": {
+                  "line": 3,
+                  "column": 12,
+                  "offset": 64
+                },
+                "end": {
+                  "line": 3,
+                  "column": 18,
+                  "offset": 70
+                },
+                "type": "StringLiteral",
+                "value": "Susi",
+                "raw": "\"Susi\"",
+                "quoteChar": "'"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 19,
+          "offset": 71
+        },
+        "end": {
+          "line": 3,
+          "column": 37,
+          "offset": 89
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "set",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cfset",
+        "attributes": [
+          {
+            "name": "noname",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 3,
+                "column": 26,
+                "offset": 78
+              },
+              "end": {
+                "line": 3,
+                "column": 36,
+                "offset": 88
+              },
+              "type": "AssignmentExpression",
+              "operator": "ASSIGN",
+              "left": {
+                "start": {
+                  "line": 3,
+                  "column": 26,
+                  "offset": 78
+                },
+                "end": {
+                  "line": 3,
+                  "column": 28,
+                  "offset": 80
+                },
+                "type": "Identifier",
+                "name": "Y"
+              },
+              "right": {
+                "start": {
+                  "line": 3,
+                  "column": 30,
+                  "offset": 82
+                },
+                "end": {
+                  "line": 3,
+                  "column": 36,
+                  "offset": 88
+                },
+                "type": "StringLiteral",
+                "value": "Susi",
+                "raw": "\"Susi\"",
+                "quoteChar": "\""
+              }
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 37,
+          "offset": 89
+        },
+        "end": {
+          "line": 4,
+          "column": 1,
+          "offset": 90
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 3,
+            "column": 37,
+            "offset": 89
+          },
+          "end": {
+            "line": 4,
+            "column": 1,
+            "offset": 90
+          },
+          "type": "StringLiteral",
+          "value": "\n",
+          "raw": "\"\n\""
+        }
+      }
+    ],
+    "sourceType": "tag",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

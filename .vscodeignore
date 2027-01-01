@@ -2,6 +2,7 @@
 .vscode/**
 .vscode-test/**
 out/test/**
+out/parser/test/**
 out/**/*.map
 src/**
 .gitignore

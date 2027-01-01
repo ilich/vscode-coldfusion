@@ -20,6 +20,7 @@ import {
     tagNamePattern,
     updateGrammarTags,
 } from "./lucee-docs.mts";
+import { tldTagSyntax } from "./lucee-tld.mts";
 import { run } from "./sync-lucee-docs.mts";
 
 // Shaped like the entries in https://docs.lucee.org/lucee-docs-json.zip.
@@ -481,7 +482,8 @@ describe("loadLuceeDocs and the CLI", () => {
     });
 
     test("by default syncs the snippets, the docs file and the grammar", () => {
-        const result = cli();
+        // The fake export has no core-base.tld (sync-lucee-docs.test.mts tests that case).
+        const result = cli("--no-tld");
         assert.deepEqual(
             result.written.map((f) => path.basename(f)),
             ["functions.json", "tags.json", "cfml.tmLanguage", "lucee.json"],
@@ -688,5 +690,79 @@ describe("deprecation", () => {
         assert.equal(file.tags[0].params[0].deprecated, "This attribute has been deprecated and is non-functional.");
         assert.equal(file.tags[0].params[1].deprecatedSince, "7.1.3");
         assert.ok(!("deprecated" in file.tags[0]));
+    });
+});
+
+// A fragment shaped like Lucee's core-base.tld.
+const TLD = `<?xml version="1.0" encoding="ISO-8859-1"?>
+<taglib>
+	<name-space>cf</name-space>
+	<!-- Set -->
+	<tag>
+		<name>set</name>
+		<body-content>empty</body-content>
+		<attribute-type>noName</attribute-type>
+		<attribute><type>any</type><name>noName</name></attribute>
+	</tag>
+	<tag>
+		<name>Include</name>
+		<body-content>empty</body-content>
+		<script><type>single</type><rtexprvalue>true</rtexprvalue></script>
+		<attribute-type>fixed</attribute-type>
+		<attribute><type>object</type><name>cachedWithin</name></attribute>
+		<attribute><type>string</type><name>template</name><script-support>required</script-support></attribute>
+	</tag>
+	<tag>
+		<name>Lock</name>
+		<body-content>must</body-content>
+		<script><type>multiple</type></script>
+		<attribute-type>fixed</attribute-type>
+		<attribute><type>string</type><name>name</name></attribute>
+	</tag>
+	<tag>
+		<name>Script</name>
+		<tdbt-class>lucee.transformer.cfml.script.CFMLScriptTransformer</tdbt-class>
+		<body-content>must</body-content>
+		<attribute-type>fixed</attribute-type>
+	</tag>
+</taglib>`;
+
+describe("tldTagSyntax", () => {
+    test("reads body content, script form and expression attributes per tag", () => {
+        assert.deepEqual(Object.fromEntries(tldTagSyntax(TLD)), {
+            cfset: { bodyContent: "empty", expressionAttribute: true },
+            cfinclude: { bodyContent: "empty", script: "single", scriptAttribute: "template" },
+            cflock: { bodyContent: "must", script: "multiple" },
+            cfscript: { bodyContent: "must", scriptBody: true },
+        });
+    });
+
+    test("maps tagDependent, the bodycontent spelling and a missing body", () => {
+        const map = tldTagSyntax(
+            "<tag><name>a</name><body-content>tagDependent</body-content></tag>" +
+                "<tag><name>b</name><bodycontent>free</bodycontent></tag><tag><name>c</name></tag><tag></tag>",
+        );
+        assert.deepEqual(
+            [...map],
+            [
+                ["cfa", { bodyContent: "tagdependent" }],
+                ["cfb", { bodyContent: "free" }],
+                ["cfc", { bodyContent: "free" }],
+            ],
+        );
+    });
+});
+
+describe("buildDocsFile with a tag library", () => {
+    test("adds tagSyntax to the tags the TLD defines and to no others", () => {
+        const linked = { lucee: { docs: "https://docs.lucee.org/x" } };
+        const tag = (name: string): LuceeDoc => ({ name, type: "tag", description: "", engines: linked });
+        const file = buildDocsFile(
+            { tags: [tag("cfLock"), tag("cfMail")], functions: [] },
+            undefined,
+            tldTagSyntax(TLD),
+        );
+        assert.deepEqual(file.tags[0].tagSyntax, { bodyContent: "must", script: "multiple" });
+        assert.ok(!("tagSyntax" in file.tags[1]));
     });
 });

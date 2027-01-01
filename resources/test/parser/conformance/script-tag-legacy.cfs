@@ -1,0 +1,3 @@
+loop from=1 to=10 index="i" {
+    x = i;
+}

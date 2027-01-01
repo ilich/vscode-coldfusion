@@ -1,7 +1,7 @@
 "use strict";
 import * as vscode from "vscode";
 import { CFML_LANGUAGE_ID } from "../../languages";
-import { ScriptContext } from "../../parser/ScriptContext";
+import { ScriptContext } from "../ScriptContext";
 import { ICommand } from "./ICommand";
 
 const CFML_COMMENT: vscode.CharacterPair = ["<!---", "--->"];

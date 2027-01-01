@@ -1,0 +1,110 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 5,
+      "column": 12,
+      "offset": 61
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 3,
+          "column": 2,
+          "offset": 48
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "interface",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "interface",
+        "attributes": [],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 15,
+                "offset": 26
+              },
+              "end": {
+                "line": 2,
+                "column": 35,
+                "offset": 46
+              },
+              "type": "FunctionDeclaration",
+              "name": {
+                "type": "StringLiteral",
+                "value": "f",
+                "raw": "\"f\""
+              },
+              "access": "PUBLIC",
+              "returnType": {
+                "type": "StringLiteral",
+                "value": "any",
+                "raw": "\"any\""
+              },
+              "output": {
+                "type": "BooleanLiteral",
+                "value": true
+              },
+              "displayName": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              },
+              "params": [
+                {
+                  "type": {
+                    "type": "StringLiteral",
+                    "value": "string",
+                    "raw": "\"string\"",
+                    "explicit": true
+                  },
+                  "name": {
+                    "type": "StringLiteral",
+                    "value": "a",
+                    "raw": "\"a\""
+                  },
+                  "required": {
+                    "type": "BooleanLiteral",
+                    "value": true
+                  },
+                  "displayName": {
+                    "type": "StringLiteral",
+                    "value": "",
+                    "raw": "\"\""
+                  },
+                  "hint": {
+                    "type": "StringLiteral",
+                    "value": "",
+                    "raw": "\"\""
+                  }
+                }
+              ],
+              "body": {
+                "type": "BlockStatement",
+                "body": []
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 7,
+      "column": 12,
+      "offset": 112
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 5,
+          "column": 2,
+          "offset": 99
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "component",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "component",
+        "attributes": [],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 14,
+                "offset": 25
+              },
+              "end": {
+                "line": 2,
+                "column": 38,
+                "offset": 49
+              },
+              "type": "CFMLTag",
+              "isBuiltIn": true,
+              "name": "property",
+              "nameSpace": "cf",
+              "nameSpaceSeparator": "",
+              "attributes": [
+                {
+                  "name": "default",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "start": {
+                      "line": 2,
+                      "column": 34,
+                      "offset": 45
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 37,
+                      "offset": 48
+                    },
+                    "type": "StringLiteral",
+                    "value": "x",
+                    "raw": "\"x\"",
+                    "quoteChar": "\""
+                  }
+                },
+                {
+                  "name": "name",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "type": "StringLiteral",
+                    "value": "name",
+                    "raw": "\"name\""
+                  }
+                },
+                {
+                  "name": "type",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "type": "StringLiteral",
+                    "value": "string",
+                    "raw": "\"string\""
+                  }
+                }
+              ]
+            },
+            {
+              "start": {
+                "line": 3,
+                "column": 14,
+                "offset": 63
+              },
+              "end": {
+                "line": 3,
+                "column": 28,
+                "offset": 77
+              },
+              "type": "CFMLTag",
+              "isBuiltIn": true,
+              "name": "property",
+              "nameSpace": "cf",
+              "nameSpaceSeparator": "",
+              "attributes": [
+                {
+                  "name": "name",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "type": "StringLiteral",
+                    "value": "count",
+                    "raw": "\"count\""
+                  }
+                },
+                {
+                  "name": "type",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "type": "StringLiteral",
+                    "value": "numeric",
+                    "raw": "\"numeric\""
+                  }
+                }
+              ]
+            },
+            {
+              "start": {
+                "line": 4,
+                "column": 14,
+                "offset": 91
+              },
+              "end": {
+                "line": 4,
+                "column": 20,
+                "offset": 97
+              },
+              "type": "CFMLTag",
+              "isBuiltIn": true,
+              "name": "property",
+              "nameSpace": "cf",
+              "nameSpaceSeparator": "",
+              "attributes": [
+                {
+                  "name": "name",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "type": "StringLiteral",
+                    "value": "items",
+                    "raw": "\"items\""
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

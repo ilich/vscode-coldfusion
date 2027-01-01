@@ -1,0 +1,183 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 2,
+      "column": 1,
+      "offset": 80
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 79,
+          "offset": 79
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "query",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cfquery",
+        "attributes": [
+          {
+            "name": "name",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 14,
+                "offset": 14
+              },
+              "end": {
+                "line": 1,
+                "column": 17,
+                "offset": 17
+              },
+              "type": "StringLiteral",
+              "value": "q",
+              "raw": "\"q\"",
+              "quoteChar": "\""
+            }
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 1,
+                "column": 19,
+                "offset": 19
+              },
+              "end": {
+                "line": 1,
+                "column": 45,
+                "offset": 45
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 1,
+                  "column": 19,
+                  "offset": 19
+                },
+                "end": {
+                  "line": 1,
+                  "column": 45,
+                  "offset": 45
+                },
+                "type": "StringLiteral",
+                "value": "select * from t where a = ",
+                "raw": "\"select * from t where a = \""
+              }
+            },
+            {
+              "start": {
+                "line": 1,
+                "column": 45,
+                "offset": 45
+              },
+              "end": {
+                "line": 1,
+                "column": 68,
+                "offset": 68
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 1,
+                  "column": 45,
+                  "offset": 45
+                },
+                "end": {
+                  "line": 1,
+                  "column": 68,
+                  "offset": 68
+                },
+                "type": "CastExpression",
+                "typeAnnotation": "string",
+                "argument": {
+                  "start": {
+                    "line": 1,
+                    "column": 45,
+                    "offset": 45
+                  },
+                  "end": {
+                    "line": 1,
+                    "column": 68,
+                    "offset": 68
+                  },
+                  "type": "CallExpression",
+                  "isBuiltIn": true,
+                  "callee": {
+                    "type": "Identifier",
+                    "name": "PRESERVESINGLEQUOTES"
+                  },
+                  "arguments": [
+                    {
+                      "start": {
+                        "line": 1,
+                        "column": 66,
+                        "offset": 66
+                      },
+                      "end": {
+                        "line": 1,
+                        "column": 67,
+                        "offset": 67
+                      },
+                      "type": "Identifier",
+                      "name": "X"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "start": {
+          "line": 1,
+          "column": 79,
+          "offset": 79
+        },
+        "end": {
+          "line": 2,
+          "column": 1,
+          "offset": 80
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 1,
+            "column": 79,
+            "offset": 79
+          },
+          "end": {
+            "line": 2,
+            "column": 1,
+            "offset": 80
+          },
+          "type": "StringLiteral",
+          "value": "\n",
+          "raw": "\"\n\""
+        }
+      }
+    ],
+    "sourceType": "tag",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

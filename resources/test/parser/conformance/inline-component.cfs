@@ -1,0 +1,3 @@
+x = new component {
+    function f() {}
+};

@@ -1,0 +1,329 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 12,
+      "column": 12,
+      "offset": 142
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 4,
+          "offset": 4
+        },
+        "end": {
+          "line": 10,
+          "column": 1,
+          "offset": 104
+        },
+        "type": "TryStatement",
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 5,
+                "offset": 10
+              },
+              "end": {
+                "line": 2,
+                "column": 10,
+                "offset": 15
+              },
+              "type": "AssignmentExpression",
+              "operator": "ASSIGN",
+              "left": {
+                "start": {
+                  "line": 2,
+                  "column": 5,
+                  "offset": 10
+                },
+                "end": {
+                  "line": 2,
+                  "column": 7,
+                  "offset": 12
+                },
+                "type": "Identifier",
+                "name": "X"
+              },
+              "right": {
+                "start": {
+                  "line": 2,
+                  "column": 9,
+                  "offset": 14
+                },
+                "end": {
+                  "line": 2,
+                  "column": 10,
+                  "offset": 15
+                },
+                "type": "NumberLiteral",
+                "raw": "1",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "handlers": [
+          {
+            "type": "CatchClause",
+            "param": {
+              "type": "my.Type",
+              "name": {
+                "start": {
+                  "line": 3,
+                  "column": 18,
+                  "offset": 34
+                },
+                "end": {
+                  "line": 3,
+                  "column": 19,
+                  "offset": 35
+                },
+                "type": "Identifier",
+                "name": "E"
+              }
+            },
+            "body": {
+              "type": "BlockStatement",
+              "body": [
+                {
+                  "start": {
+                    "line": 4,
+                    "column": 5,
+                    "offset": 43
+                  },
+                  "end": {
+                    "line": 4,
+                    "column": 10,
+                    "offset": 48
+                  },
+                  "type": "AssignmentExpression",
+                  "operator": "ASSIGN",
+                  "left": {
+                    "start": {
+                      "line": 4,
+                      "column": 5,
+                      "offset": 43
+                    },
+                    "end": {
+                      "line": 4,
+                      "column": 7,
+                      "offset": 45
+                    },
+                    "type": "Identifier",
+                    "name": "Y"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 4,
+                      "column": 9,
+                      "offset": 47
+                    },
+                    "end": {
+                      "line": 4,
+                      "column": 10,
+                      "offset": 48
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "1",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "CatchClause",
+            "param": {
+              "type": "any",
+              "name": {
+                "start": {
+                  "line": 5,
+                  "column": 14,
+                  "offset": 63
+                },
+                "end": {
+                  "line": 5,
+                  "column": 15,
+                  "offset": 64
+                },
+                "type": "Identifier",
+                "name": "E"
+              }
+            },
+            "body": {
+              "type": "BlockStatement",
+              "body": [
+                {
+                  "start": {
+                    "line": 6,
+                    "column": 5,
+                    "offset": 72
+                  },
+                  "end": {
+                    "line": 6,
+                    "column": 10,
+                    "offset": 77
+                  },
+                  "type": "AssignmentExpression",
+                  "operator": "ASSIGN",
+                  "left": {
+                    "start": {
+                      "line": 6,
+                      "column": 5,
+                      "offset": 72
+                    },
+                    "end": {
+                      "line": 6,
+                      "column": 7,
+                      "offset": 74
+                    },
+                    "type": "Identifier",
+                    "name": "Y"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 6,
+                      "column": 9,
+                      "offset": 76
+                    },
+                    "end": {
+                      "line": 6,
+                      "column": 10,
+                      "offset": 77
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "2",
+                    "value": 2
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "finalizer": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 8,
+                "column": 5,
+                "offset": 95
+              },
+              "end": {
+                "line": 8,
+                "column": 10,
+                "offset": 100
+              },
+              "type": "AssignmentExpression",
+              "operator": "ASSIGN",
+              "left": {
+                "start": {
+                  "line": 8,
+                  "column": 5,
+                  "offset": 95
+                },
+                "end": {
+                  "line": 8,
+                  "column": 7,
+                  "offset": 97
+                },
+                "type": "Identifier",
+                "name": "Z"
+              },
+              "right": {
+                "start": {
+                  "line": 8,
+                  "column": 9,
+                  "offset": 99
+                },
+                "end": {
+                  "line": 8,
+                  "column": 10,
+                  "offset": 100
+                },
+                "type": "NumberLiteral",
+                "raw": "3",
+                "value": 3
+              }
+            }
+          ]
+        }
+      },
+      {
+        "start": {
+          "line": 10,
+          "column": 5,
+          "offset": 108
+        },
+        "end": {
+          "line": 12,
+          "column": 1,
+          "offset": 131
+        },
+        "type": "TryStatement",
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 10,
+                "column": 7,
+                "offset": 110
+              },
+              "end": {
+                "line": 10,
+                "column": 10,
+                "offset": 113
+              },
+              "type": "CallExpression",
+              "callee": {
+                "type": "Identifier",
+                "name": "A"
+              },
+              "arguments": []
+            }
+          ]
+        },
+        "handlers": [
+          {
+            "type": "CatchClause",
+            "param": {
+              "type": "any",
+              "name": {
+                "start": {
+                  "line": 10,
+                  "column": 21,
+                  "offset": 124
+                },
+                "end": {
+                  "line": 10,
+                  "column": 22,
+                  "offset": 125
+                },
+                "type": "Identifier",
+                "name": "E"
+              }
+            },
+            "body": {
+              "type": "BlockStatement",
+              "body": []
+            }
+          }
+        ]
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

@@ -1,0 +1,4 @@
+for (;;) { break; }
+for (i = 1;;) { break; }
+for (; i < 3;) { i++; }
+for (;; i++) { break; }

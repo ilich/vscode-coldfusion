@@ -37,6 +37,10 @@ describe("sync-lucee-docs docs target", () => {
             path.join(exportDir, "cfabort.json"),
             JSON.stringify({ name: "cfabort", type: "tag", body: "none", description: "Stops.", engines: link }),
         );
+        fs.writeFileSync(
+            path.join(exportDir, "core-base.tld"),
+            "<taglib><tag><name>abort</name><body-content>empty</body-content></tag></taglib>",
+        );
         fs.copyFileSync(
             path.join(import.meta.dirname, "..", "syntaxes", "cfml.tmLanguage"),
             path.join(tmp, "cfml.tmLanguage"),
@@ -62,6 +66,34 @@ describe("sync-lucee-docs docs target", () => {
         assert.ok(result.written.includes(path.join(tmp, "snippets", "tags.json")));
         assert.ok(result.written.includes(path.join(tmp, "lucee.json")));
         assert.match(result.output, /Wrote .*lucee\.json/);
+    });
+
+    test("adds the tag syntax of the TLD to the docs file", () => {
+        const result = sync("--only", "docs");
+        assert.match(result.output, /1 with syntax from core-base\.tld/);
+        const file: DocsFile = JSON.parse(fs.readFileSync(path.join(tmp, "lucee.json"), "utf8"));
+        assert.equal(file.tags[0].tagSyntax?.bodyContent, "empty");
+    });
+
+    test("stops when the TLD is missing, and writes nothing, unless --no-tld is given", () => {
+        const tld = path.join(tmp, "export", "core-base.tld");
+        const saved = fs.readFileSync(tld);
+        fs.rmSync(tld);
+        fs.rmSync(path.join(tmp, "lucee.json"), { force: true });
+        try {
+            fs.rmSync(path.join(tmp, "snippets"), { recursive: true, force: true });
+            assert.throws(() => sync(), /core-base\.tld is missing.*--no-tld/);
+            assert.ok(!fs.existsSync(path.join(tmp, "lucee.json")));
+            assert.ok(!fs.existsSync(path.join(tmp, "snippets")), "nothing is written");
+            // Targets other than docs don't need it.
+            assert.ok(sync("--only", "snippets").written.length > 0);
+            const result = sync("--only", "docs", "--no-tld");
+            assert.deepEqual(result.written, [path.join(tmp, "lucee.json")]);
+            const file: DocsFile = JSON.parse(fs.readFileSync(path.join(tmp, "lucee.json"), "utf8"));
+            assert.equal(file.tags[0].tagSyntax, undefined);
+        } finally {
+            fs.writeFileSync(tld, saved);
+        }
     });
 
     test("rejects an unknown --only", () => {

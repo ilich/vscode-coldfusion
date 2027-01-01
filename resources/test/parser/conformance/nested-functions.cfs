@@ -1,0 +1,6 @@
+function outer() {
+    var inner = function() {
+        return 1;
+    };
+    return inner();
+}

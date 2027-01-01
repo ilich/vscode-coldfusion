@@ -1,0 +1,4 @@
+param x;
+param name="y" numeric;
+param name="z" default=1 numeric min=0;
+param a min=0 numeric;

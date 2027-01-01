@@ -1,0 +1,11 @@
+{
+  "ast": {
+    "start": null,
+    "end": null,
+    "type": "Program",
+    "body": [],
+    "sourceType": "tag",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

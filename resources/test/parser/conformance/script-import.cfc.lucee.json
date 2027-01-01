@@ -1,0 +1,83 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 5,
+      "column": 12,
+      "offset": 40
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 6,
+          "offset": 6
+        },
+        "end": {
+          "line": 1,
+          "column": 13,
+          "offset": 13
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "import",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "import",
+        "attributes": [
+          {
+            "name": "path",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 7,
+                "offset": 7
+              },
+              "end": {
+                "line": 1,
+                "column": 12,
+                "offset": 12
+              },
+              "type": "StringLiteral",
+              "value": "a.b.c",
+              "raw": "\"a.b.c\""
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 14
+        },
+        "end": {
+          "line": 3,
+          "column": 2,
+          "offset": 27
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "component",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "component",
+        "attributes": [],
+        "body": {
+          "type": "BlockStatement",
+          "body": []
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

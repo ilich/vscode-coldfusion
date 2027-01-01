@@ -1,0 +1,5 @@
+arr.each(function(v) {
+    writeOutput(v);
+});
+arr.map((v) => v * 2);
+f(x = () => 1);

@@ -1,0 +1,4 @@
+for (k in s) {
+    writeOutput(k);
+}
+for (var x in [1, 2]) x++;

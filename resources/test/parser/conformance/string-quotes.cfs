@@ -1,0 +1,4 @@
+a = 'single';
+b = "double";
+param name="x" default=1;
+param struct e;

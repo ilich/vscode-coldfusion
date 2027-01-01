@@ -1,0 +1,600 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 7,
+      "column": 12,
+      "offset": 234
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 4,
+          "offset": 4
+        },
+        "end": {
+          "line": 2,
+          "column": 1,
+          "offset": 40
+        },
+        "type": "TryStatement",
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 1,
+                "column": 6,
+                "offset": 6
+              },
+              "end": {
+                "line": 1,
+                "column": 9,
+                "offset": 9
+              },
+              "type": "CallExpression",
+              "callee": {
+                "type": "Identifier",
+                "name": "A"
+              },
+              "arguments": []
+            }
+          ]
+        },
+        "handlers": [
+          {
+            "type": "CatchClause",
+            "param": {
+              "type": "any",
+              "name": {
+                "start": {
+                  "line": 1,
+                  "column": 20,
+                  "offset": 20
+                },
+                "end": {
+                  "line": 1,
+                  "column": 25,
+                  "offset": 25
+                },
+                "type": "MemberExpression",
+                "computed": false,
+                "object": {
+                  "type": "Identifier",
+                  "name": "LOCAL"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "name": "E"
+                }
+              }
+            },
+            "body": {
+              "type": "BlockStatement",
+              "body": [
+                {
+                  "start": {
+                    "line": 1,
+                    "column": 31,
+                    "offset": 31
+                  },
+                  "end": {
+                    "line": 1,
+                    "column": 36,
+                    "offset": 36
+                  },
+                  "type": "AssignmentExpression",
+                  "operator": "ASSIGN",
+                  "left": {
+                    "start": {
+                      "line": 1,
+                      "column": 31,
+                      "offset": 31
+                    },
+                    "end": {
+                      "line": 1,
+                      "column": 33,
+                      "offset": 33
+                    },
+                    "type": "Identifier",
+                    "name": "B"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 1,
+                      "column": 35,
+                      "offset": 35
+                    },
+                    "end": {
+                      "line": 1,
+                      "column": 36,
+                      "offset": 36
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "1",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 5,
+          "offset": 44
+        },
+        "end": {
+          "line": 3,
+          "column": 1,
+          "offset": 84
+        },
+        "type": "TryStatement",
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 7,
+                "offset": 46
+              },
+              "end": {
+                "line": 2,
+                "column": 10,
+                "offset": 49
+              },
+              "type": "CallExpression",
+              "callee": {
+                "type": "Identifier",
+                "name": "A"
+              },
+              "arguments": []
+            }
+          ]
+        },
+        "handlers": [
+          {
+            "type": "CatchClause",
+            "param": {
+              "type": "any",
+              "name": {
+                "start": {
+                  "line": 2,
+                  "column": 25,
+                  "offset": 64
+                },
+                "end": {
+                  "line": 2,
+                  "column": 30,
+                  "offset": 69
+                },
+                "type": "MemberExpression",
+                "computed": false,
+                "object": {
+                  "type": "Identifier",
+                  "name": "LOCAL"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "name": "E"
+                }
+              }
+            },
+            "body": {
+              "type": "BlockStatement",
+              "body": [
+                {
+                  "start": {
+                    "line": 2,
+                    "column": 36,
+                    "offset": 75
+                  },
+                  "end": {
+                    "line": 2,
+                    "column": 41,
+                    "offset": 80
+                  },
+                  "type": "AssignmentExpression",
+                  "operator": "ASSIGN",
+                  "left": {
+                    "start": {
+                      "line": 2,
+                      "column": 36,
+                      "offset": 75
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 38,
+                      "offset": 77
+                    },
+                    "type": "Identifier",
+                    "name": "B"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 2,
+                      "column": 40,
+                      "offset": 79
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 41,
+                      "offset": 80
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "2",
+                    "value": 2
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 5,
+          "offset": 88
+        },
+        "end": {
+          "line": 4,
+          "column": 1,
+          "offset": 126
+        },
+        "type": "TryStatement",
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 3,
+                "column": 7,
+                "offset": 90
+              },
+              "end": {
+                "line": 3,
+                "column": 10,
+                "offset": 93
+              },
+              "type": "CallExpression",
+              "callee": {
+                "type": "Identifier",
+                "name": "A"
+              },
+              "arguments": []
+            }
+          ]
+        },
+        "handlers": [
+          {
+            "type": "CatchClause",
+            "param": {
+              "type": "any",
+              "name": {
+                "start": {
+                  "line": 3,
+                  "column": 25,
+                  "offset": 108
+                },
+                "end": {
+                  "line": 3,
+                  "column": 30,
+                  "offset": 113
+                },
+                "type": "MemberExpression",
+                "origin": "var",
+                "computed": false,
+                "object": {
+                  "type": "Identifier",
+                  "name": "LOCAL"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "name": "E"
+                }
+              }
+            },
+            "body": {
+              "type": "BlockStatement",
+              "body": [
+                {
+                  "start": {
+                    "line": 3,
+                    "column": 34,
+                    "offset": 117
+                  },
+                  "end": {
+                    "line": 3,
+                    "column": 39,
+                    "offset": 122
+                  },
+                  "type": "AssignmentExpression",
+                  "operator": "ASSIGN",
+                  "left": {
+                    "start": {
+                      "line": 3,
+                      "column": 34,
+                      "offset": 117
+                    },
+                    "end": {
+                      "line": 3,
+                      "column": 36,
+                      "offset": 119
+                    },
+                    "type": "Identifier",
+                    "name": "B"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 3,
+                      "column": 38,
+                      "offset": 121
+                    },
+                    "end": {
+                      "line": 3,
+                      "column": 39,
+                      "offset": 122
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "3",
+                    "value": 3
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 4,
+          "column": 5,
+          "offset": 130
+        },
+        "end": {
+          "line": 5,
+          "column": 1,
+          "offset": 184
+        },
+        "type": "TryStatement",
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 4,
+                "column": 7,
+                "offset": 132
+              },
+              "end": {
+                "line": 4,
+                "column": 10,
+                "offset": 135
+              },
+              "type": "CallExpression",
+              "callee": {
+                "type": "Identifier",
+                "name": "A"
+              },
+              "arguments": []
+            }
+          ]
+        },
+        "handlers": [
+          {
+            "type": "CatchClause",
+            "param": {
+              "type": "app.errors.NotFound",
+              "name": {
+                "start": {
+                  "line": 4,
+                  "column": 41,
+                  "offset": 166
+                },
+                "end": {
+                  "line": 4,
+                  "column": 46,
+                  "offset": 171
+                },
+                "type": "MemberExpression",
+                "origin": "var",
+                "computed": false,
+                "object": {
+                  "type": "Identifier",
+                  "name": "LOCAL"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "name": "E"
+                }
+              }
+            },
+            "body": {
+              "type": "BlockStatement",
+              "body": [
+                {
+                  "start": {
+                    "line": 4,
+                    "column": 50,
+                    "offset": 175
+                  },
+                  "end": {
+                    "line": 4,
+                    "column": 55,
+                    "offset": 180
+                  },
+                  "type": "AssignmentExpression",
+                  "operator": "ASSIGN",
+                  "left": {
+                    "start": {
+                      "line": 4,
+                      "column": 50,
+                      "offset": 175
+                    },
+                    "end": {
+                      "line": 4,
+                      "column": 52,
+                      "offset": 177
+                    },
+                    "type": "Identifier",
+                    "name": "B"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 4,
+                      "column": 54,
+                      "offset": 179
+                    },
+                    "end": {
+                      "line": 4,
+                      "column": 55,
+                      "offset": 180
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "4",
+                    "value": 4
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 5,
+          "column": 5,
+          "offset": 188
+        },
+        "end": {
+          "line": 7,
+          "column": 1,
+          "offset": 223
+        },
+        "type": "TryStatement",
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 5,
+                "column": 7,
+                "offset": 190
+              },
+              "end": {
+                "line": 5,
+                "column": 10,
+                "offset": 193
+              },
+              "type": "CallExpression",
+              "callee": {
+                "type": "Identifier",
+                "name": "A"
+              },
+              "arguments": []
+            }
+          ]
+        },
+        "handlers": [
+          {
+            "type": "CatchClause",
+            "param": {
+              "type": "any",
+              "name": {
+                "start": {
+                  "line": 5,
+                  "column": 21,
+                  "offset": 204
+                },
+                "end": {
+                  "line": 5,
+                  "column": 22,
+                  "offset": 205
+                },
+                "type": "MemberExpression",
+                "computed": false,
+                "object": {
+                  "type": "MemberExpression",
+                  "computed": false,
+                  "object": {
+                    "type": "Identifier",
+                    "name": "A"
+                  },
+                  "property": {
+                    "type": "Identifier",
+                    "name": "B"
+                  }
+                },
+                "property": {
+                  "type": "Identifier",
+                  "name": "C"
+                }
+              }
+            },
+            "body": {
+              "type": "BlockStatement",
+              "body": [
+                {
+                  "start": {
+                    "line": 5,
+                    "column": 30,
+                    "offset": 213
+                  },
+                  "end": {
+                    "line": 5,
+                    "column": 35,
+                    "offset": 218
+                  },
+                  "type": "AssignmentExpression",
+                  "operator": "ASSIGN",
+                  "left": {
+                    "start": {
+                      "line": 5,
+                      "column": 30,
+                      "offset": 213
+                    },
+                    "end": {
+                      "line": 5,
+                      "column": 32,
+                      "offset": 215
+                    },
+                    "type": "Identifier",
+                    "name": "B"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 5,
+                      "column": 34,
+                      "offset": 217
+                    },
+                    "end": {
+                      "line": 5,
+                      "column": 35,
+                      "offset": 218
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "5",
+                    "value": 5
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

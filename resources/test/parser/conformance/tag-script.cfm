@@ -1,0 +1,1 @@
+<cfscript>a.b.c=d;</cfscript>

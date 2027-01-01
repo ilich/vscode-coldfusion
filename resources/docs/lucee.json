@@ -1,5 +1,5 @@
 {
-    "source": "lucee-docs-json.zip of Fri, 18 Dec 2026 08:37:38 GMT, SHA-1 90e738c5",
+    "source": "lucee-docs-json.zip of Thu, 24 Dec 2026 10:42:33 GMT, SHA-1 9b6b6566, core-base.tld SHA-1 a41a3c91",
     "functions": [
         {
             "name": "abs",
@@ -23575,14 +23575,20 @@
         },
         {
             "name": "websocketInfo",
-            "syntax": "WebsocketInfo( [boolean addRaw] )",
-            "description": "This funcitons give me information about the current websocket server instance.",
+            "syntax": "WebsocketInfo( [boolean addRaw], [string component] )",
+            "description": "Returns information about the websocket server of the current web context, including the open sessions (instances), newest first.",
             "params": [
                 {
                     "name": "addRaw",
                     "type": "boolean",
                     "required": false,
                     "description": "in the session array add the raw Session object."
+                },
+                {
+                    "name": "component",
+                    "type": "string",
+                    "required": false,
+                    "description": "name of the listener component to return the instances for. By default, when called from within a listener component, only the instances of that component are returned, otherwise all instances of the current web context. Use \"*\" to get all instances of the current web context. Instances are always ordered newest first."
                 }
             ],
             "url": "https://docs.lucee.org/reference/functions/websocketinfo.html",
@@ -24138,7 +24144,12 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/abort.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single",
+                "scriptAttribute": "showError"
+            }
         },
         {
             "name": "cfajaximport",
@@ -24175,7 +24186,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/ajaximport.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfajaxproxy",
@@ -24226,7 +24240,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/ajaxproxy.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfapplication",
@@ -24797,7 +24814,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/application.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfargument",
@@ -24848,7 +24869,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/argument.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfassociate",
@@ -24869,7 +24893,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/associate.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfauthenticate",
@@ -24877,7 +24905,10 @@
             "description": "Authenticates a user, setting a security context for the application.\nFor more information, see the descriptions of IsAuthenticated and AuthenticatedContext.",
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/authenticate.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfbreak",
@@ -24892,7 +24923,13 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/break.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single",
+                "scriptAttribute": "label",
+                "expressionAttribute": true
+            }
         },
         {
             "name": "cfcache",
@@ -25037,7 +25074,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/cache.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfcase",
@@ -25058,7 +25099,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/case.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfcatch",
@@ -25079,7 +25123,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/catch.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfchart",
@@ -25457,7 +25504,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/col.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfcollection",
@@ -25529,7 +25579,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/collection.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfcomponent",
@@ -25658,7 +25712,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/component.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfcontent",
@@ -25710,7 +25768,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/content.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfcontinue",
@@ -25725,7 +25787,13 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/continue.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single",
+                "scriptAttribute": "label",
+                "expressionAttribute": true
+            }
         },
         {
             "name": "cfcookie",
@@ -25802,7 +25870,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/cookie.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfdbinfo",
@@ -25872,7 +25944,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/dbinfo.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfdefaultcase",
@@ -25880,7 +25956,10 @@
             "description": "Defines a default action inside a cfswitch statement, when none of the cfcase condition statements are true.",
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/defaultcase.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfdirectory",
@@ -25991,7 +26070,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/directory.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfdistributedlock",
@@ -26093,7 +26176,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/div.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free"
+            }
         },
         {
             "name": "cfdocument",
@@ -26551,7 +26637,10 @@
             "description": "Used with cfelse and cfelseif, cfif lets you create simple and compound conditional statements\nin CFML. The value in the cfif tag can be any expression.",
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/else.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfelseif",
@@ -26566,7 +26655,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/elseif.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "expressionAttribute": true
+            }
         },
         {
             "name": "cferror",
@@ -26599,7 +26692,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/error.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfexecute",
@@ -26698,7 +26795,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/execute.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfexit",
@@ -26713,7 +26814,12 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/exit.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single",
+                "scriptAttribute": "method"
+            }
         },
         {
             "name": "cffeed",
@@ -26831,7 +26937,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/feed.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cffile",
@@ -26975,7 +27085,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/file.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cffinally",
@@ -26983,7 +27097,10 @@
             "description": "Used inside a cftry tag.\nCode in the cffinally block is processed after the main cftry code and, if an exception occurs, the cfcatch code.\nThe cffinally block code always executes, whether or not there is an exception.",
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/finally.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfflush",
@@ -27004,7 +27121,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/flush.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfform",
@@ -27274,7 +27395,12 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/forward.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single",
+                "scriptAttribute": "template"
+            }
         },
         {
             "name": "cfftp",
@@ -27598,7 +27724,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/function.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfheader",
@@ -27637,7 +27766,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/header.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfhtmlbody",
@@ -27676,7 +27809,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/htmlbody.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfhtmlhead",
@@ -27715,7 +27852,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/htmlhead.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfhttp",
@@ -27972,7 +28113,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/http.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfhttpparam",
@@ -28017,7 +28162,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/httpparam.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfif",
@@ -28032,7 +28181,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/if.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "expressionAttribute": true
+            }
         },
         {
             "name": "cfimage",
@@ -28331,7 +28484,12 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/import.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single",
+                "scriptAttribute": "path"
+            }
         },
         {
             "name": "cfinclude",
@@ -28358,7 +28516,12 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/include.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single",
+                "scriptAttribute": "template"
+            }
         },
         {
             "name": "cfindex",
@@ -28506,7 +28669,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/index.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfinput",
@@ -29095,7 +29262,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/insert.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfinterface",
@@ -29128,7 +29299,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/interface.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfinvoke",
@@ -29209,7 +29384,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/invoke.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfinvokeargument",
@@ -29236,7 +29415,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/invokeargument.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cflayout",
@@ -29514,7 +29697,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/ldap.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cflocation",
@@ -29555,7 +29742,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/location.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cflock",
@@ -29600,7 +29791,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/lock.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cflog",
@@ -29678,7 +29873,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/log.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cflogin",
@@ -29705,7 +29904,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/login.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfloginuser",
@@ -29732,7 +29935,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/loginuser.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cflogout",
@@ -29740,7 +29947,11 @@
             "description": "Logs the current user out. Removes knowledge of the user ID, password, and roles from the server.\nIf you do not use this tag, the user is automatically logged out when the session ends.",
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/logout.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single"
+            }
         },
         {
             "name": "cfloop",
@@ -29893,7 +30104,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/loop.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfmail",
@@ -30372,7 +30587,11 @@
             "description": "Invokes a custom tag for use in cfml templates. The cfmodule tag can help deal with\ncustom tag name conflicts. Use the template attribute to name a template that contains the custom\ntag definition, including its path..",
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/module.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfobject",
@@ -30477,7 +30696,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/object.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfobjectcache",
@@ -30516,7 +30738,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/objectcache.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfoutput",
@@ -30567,7 +30793,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/output.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfpageencoding",
@@ -30582,7 +30811,12 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/pageencoding.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "single",
+                "scriptAttribute": "charset"
+            }
         },
         {
             "name": "cfparam",
@@ -30633,7 +30867,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/param.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfpdf",
@@ -31084,7 +31322,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/processingdirective.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfprocparam",
@@ -31149,7 +31391,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/procparam.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfprocresult",
@@ -31176,7 +31422,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/procresult.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfproperty",
@@ -31239,7 +31489,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/property.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfquery",
@@ -31447,7 +31700,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/query.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfqueryparam",
@@ -31512,7 +31769,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/queryparam.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfregistry",
@@ -31569,7 +31830,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/registry.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfrethrow",
@@ -31577,7 +31841,11 @@
             "description": "Rethrows the currently active exception. Preserves the exception's cfcatch.type and cfcatch.\nagContext information.",
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/rethrow.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single"
+            }
         },
         {
             "name": "cfretry",
@@ -31585,7 +31853,11 @@
             "description": "used to jump from a catch block, back to the beginning of the try block.",
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/retry.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single"
+            }
         },
         {
             "name": "cfreturn",
@@ -31600,7 +31872,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/return.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "expressionAttribute": true
+            }
         },
         {
             "name": "cfsavecontent",
@@ -31627,7 +31903,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/savecontent.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfschedule",
@@ -31811,7 +32091,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/schedule.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfscript",
@@ -31825,7 +32109,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/script.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "tagdependent",
+                "scriptBody": true
+            }
         },
         {
             "name": "cfsearch",
@@ -31949,7 +32237,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/search.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfselect",
@@ -32272,7 +32564,10 @@
             ],
             "url": "https://docs.lucee.org/reference/tags/servlet.html",
             "deprecated": "This tag has been deprecated and is non-functional.",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfservletparam",
@@ -32310,7 +32605,10 @@
             ],
             "url": "https://docs.lucee.org/reference/tags/servletparam.html",
             "deprecated": "This tag has been deprecated and is non-functional.",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty"
+            }
         },
         {
             "name": "cfset",
@@ -32325,7 +32623,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/set.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "expressionAttribute": true
+            }
         },
         {
             "name": "cfsetting",
@@ -32389,7 +32691,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/setting.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfsilent",
@@ -32404,7 +32710,12 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/silent.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "single",
+                "scriptAttribute": "bufferOutput"
+            }
         },
         {
             "name": "cfsleep",
@@ -32419,7 +32730,12 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/sleep.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single",
+                "scriptAttribute": "time"
+            }
         },
         {
             "name": "cfslider",
@@ -32599,7 +32915,10 @@
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/static.html",
             "since": "5.0.0.0",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfstopwatch",
@@ -32620,7 +32939,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/stopwatch.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfstoredproc",
@@ -32702,7 +33025,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/storedproc.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfswitch",
@@ -32717,7 +33044,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/switch.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cftable",
@@ -32774,7 +33104,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/table.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfthread",
@@ -32839,7 +33172,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/thread.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfthrow",
@@ -32891,7 +33228,12 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/throw.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "single",
+                "scriptAttribute": "message"
+            }
         },
         {
             "name": "cftimeout",
@@ -32925,7 +33267,11 @@
             ],
             "url": "https://docs.lucee.org/reference/tags/timeout.html",
             "since": "6.0.0.192",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cftimer",
@@ -32960,7 +33306,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/timer.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cftrace",
@@ -33011,7 +33361,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/trace.html",
-            "body": "optional"
+            "body": "optional",
+            "tagSyntax": {
+                "bodyContent": "free",
+                "script": "multiple"
+            }
         },
         {
             "name": "cftransaction",
@@ -33032,7 +33386,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/transaction.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cftry",
@@ -33040,7 +33398,10 @@
             "description": "Used with one or more cfcatch tags, the cftry tag lets you catch and process exceptions in CFML pages.",
             "params": [],
             "url": "https://docs.lucee.org/reference/tags/try.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfupdate",
@@ -33098,7 +33459,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/update.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfwddx",
@@ -33149,7 +33514,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/wddx.html",
-            "body": "none"
+            "body": "none",
+            "tagSyntax": {
+                "bodyContent": "empty",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfwhile",
@@ -33170,7 +33539,10 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/while.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must"
+            }
         },
         {
             "name": "cfwindow",
@@ -33298,7 +33670,11 @@
                 }
             ],
             "url": "https://docs.lucee.org/reference/tags/xml.html",
-            "body": "required"
+            "body": "required",
+            "tagSyntax": {
+                "bodyContent": "must",
+                "script": "multiple"
+            }
         },
         {
             "name": "cfzip",

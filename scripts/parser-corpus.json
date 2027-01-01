@@ -1,0 +1,132 @@
+{
+    "$comment": "Open-source CFML projects for `pnpm run corpus:parser`. Each is pinned to a commit so runs are repeatable; `paths` limits a sparse checkout. Fetched into the git-ignored vendor/corpus/ and never committed or used by the unit tests. Licences as checked with `gh repo view` and the repository's licence file on 2027-01-01.",
+    "repositories": [
+        {
+            "name": "lucee-tests",
+            "repo": "lucee/Lucee",
+            "commit": "9276b4487bb16f2d8743f16e4cc470e66ed19ba1",
+            "paths": ["test"],
+            "license": "LGPL-2.1"
+        },
+        {
+            "name": "lucee-docs",
+            "repo": "lucee/lucee-docs",
+            "commit": "413ac8cc5f7ff1e08060ad0eaf866ada2b3a97b0",
+            "license": "CC-BY-NC-SA-3.0"
+        },
+        {
+            "name": "coldbox",
+            "repo": "ColdBox/coldbox-platform",
+            "commit": "36a5ee3f07b7222510804abf2f3992af2756c471",
+            "license": "Apache-2.0"
+        },
+        {
+            "name": "testbox",
+            "repo": "Ortus-Solutions/TestBox",
+            "commit": "4cc10816409e07f92d9ca5c803008e13a5cb6d75",
+            "license": "Apache-2.0"
+        },
+        {
+            "name": "commandbox",
+            "repo": "Ortus-Solutions/commandbox",
+            "commit": "4471d2b8d4aa3fd76c36ecb8d001a1df47392ee4",
+            "license": "Apache-2.0"
+        },
+        {
+            "name": "docbox",
+            "repo": "Ortus-Solutions/DocBox",
+            "commit": "6651b21b761091fc2a181389af56fd5b328e5a55",
+            "license": "Apache-2.0 (readme)"
+        },
+        {
+            "name": "fw1",
+            "repo": "framework-one/fw1",
+            "commit": "12e248856b91d872eaa9dce5559bdc0e0ecbead2",
+            "license": "Apache-2.0"
+        },
+        {
+            "name": "wheels",
+            "repo": "wheels-dev/wheels",
+            "commit": "c7dd6e00a958c3f952293c1303cc34c6ff9ac03e",
+            "license": "Apache-2.0"
+        },
+        {
+            "name": "cfdocs",
+            "repo": "foundeo/cfdocs",
+            "commit": "62354db284b00c6afbb3640290c036743213d111",
+            "license": "MIT"
+        },
+        {
+            "name": "contentbox",
+            "repo": "Ortus-Solutions/ContentBox",
+            "commit": "4cc0d0085842a0b00ebdd3dab3a9556e66a5d477",
+            "license": "Apache-2.0"
+        },
+        {
+            "name": "qb",
+            "repo": "coldbox-modules/qb",
+            "commit": "a729accf4fd9007cba572ffaa89bc3fab408d7e5",
+            "license": "MIT"
+        },
+        {
+            "name": "cborm",
+            "repo": "coldbox-modules/cborm",
+            "commit": "3cbc844e3eb08899502e27b98a77f9408ec2feb7",
+            "license": "Apache-2.0 (readme)"
+        },
+        {
+            "name": "hyper",
+            "repo": "coldbox-modules/hyper",
+            "commit": "d430d10655ee911d538e319ae501557ba036efe0",
+            "license": "MIT"
+        },
+        {
+            "name": "taffy",
+            "repo": "atuttle/Taffy",
+            "commit": "977b8be45cb87a09de21d4f9ad1bec6f4141ed0f",
+            "license": "MIT"
+        },
+        {
+            "name": "spreadsheet-cfml",
+            "repo": "cfsimplicity/spreadsheet-cfml",
+            "commit": "b23e4a726c50095cf2404c5155f2d87e6ec242bb",
+            "license": "MIT"
+        },
+        {
+            "name": "mxunit",
+            "repo": "mxunit/mxunit",
+            "commit": "5abb373366d80c5d250683a4bcc3686a1d0b0704",
+            "license": "MIT"
+        },
+        {
+            "name": "masacms",
+            "repo": "MasaCMS/MasaCMS",
+            "commit": "25eb067e5fabcb5df82c27f58196e7036bbd1c92",
+            "license": "GPL-2.0"
+        },
+        {
+            "name": "preside",
+            "repo": "pixl8/Preside-CMS",
+            "commit": "fb39ba9766e23f9915485795f4cba069f8d802ab",
+            "license": "GPL-2.0"
+        },
+        {
+            "name": "aws-cfml",
+            "repo": "jcberquist/aws-cfml",
+            "commit": "f47471bafef016b17e89cc3fce37e0488aae9806",
+            "license": "MIT"
+        },
+        {
+            "name": "farcry",
+            "repo": "farcrycore/core",
+            "commit": "fa63721d727e28832b55ea4b2baf8f2f8a128942",
+            "license": "GPL-3.0"
+        },
+        {
+            "name": "fusebox",
+            "repo": "fusebox-framework/Fusebox-ColdFusion",
+            "commit": "5c2ad6745ff3519bdf84286740c5eed7a3c984e0",
+            "license": "Apache-2.0"
+        }
+    ]
+}

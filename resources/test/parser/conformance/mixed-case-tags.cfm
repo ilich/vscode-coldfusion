@@ -1,0 +1,1 @@
+<CFSET x = 1><CfIf x EQ 1>a<CFELSE>b</CfIf><CFOUTPUT>#X#</CFOUTPUT>

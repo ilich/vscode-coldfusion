@@ -1,0 +1,288 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 13,
+      "column": 12,
+      "offset": 256
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 11,
+          "column": 2,
+          "offset": 243
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "component",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "component",
+        "attributes": [],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 15,
+                "offset": 26
+              },
+              "end": {
+                "line": 3,
+                "column": 6,
+                "offset": 121
+              },
+              "type": "FunctionDeclaration",
+              "name": {
+                "type": "StringLiteral",
+                "value": "f",
+                "raw": "\"f\""
+              },
+              "access": "PUBLIC",
+              "returnType": {
+                "type": "StringLiteral",
+                "value": "any",
+                "raw": "\"any\""
+              },
+              "output": {
+                "start": {
+                  "line": 2,
+                  "column": 25,
+                  "offset": 36
+                },
+                "end": {
+                  "line": 2,
+                  "column": 30,
+                  "offset": 41
+                },
+                "type": "BooleanLiteral",
+                "value": true
+              },
+              "displayName": {
+                "start": {
+                  "line": 2,
+                  "column": 68,
+                  "offset": 79
+                },
+                "end": {
+                  "line": 2,
+                  "column": 71,
+                  "offset": 82
+                },
+                "type": "StringLiteral",
+                "value": "d",
+                "raw": "\"d\"",
+                "quoteChar": "\""
+              },
+              "description": {
+                "start": {
+                  "line": 2,
+                  "column": 84,
+                  "offset": 95
+                },
+                "end": {
+                  "line": 2,
+                  "column": 88,
+                  "offset": 99
+                },
+                "type": "StringLiteral",
+                "value": "ds",
+                "raw": "\"ds\"",
+                "quoteChar": "\""
+              },
+              "metadata": {
+                "hint": "h",
+                "q": "Y",
+                "foo": "bar",
+                "baz": "1",
+                "naked": "true"
+              },
+              "params": [],
+              "body": {
+                "type": "BlockStatement",
+                "body": []
+              }
+            },
+            {
+              "start": {
+                "line": 4,
+                "column": 15,
+                "offset": 136
+              },
+              "end": {
+                "line": 5,
+                "column": 6,
+                "offset": 165
+              },
+              "type": "FunctionDeclaration",
+              "name": {
+                "type": "StringLiteral",
+                "value": "g",
+                "raw": "\"g\""
+              },
+              "access": "PUBLIC",
+              "returnType": {
+                "type": "StringLiteral",
+                "value": "any",
+                "raw": "\"any\""
+              },
+              "output": {
+                "start": {
+                  "line": 4,
+                  "column": 25,
+                  "offset": 146
+                },
+                "end": {
+                  "line": 4,
+                  "column": 27,
+                  "offset": 148
+                },
+                "type": "BooleanLiteral",
+                "value": true
+              },
+              "displayName": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              },
+              "metadata": {
+                "a": "b",
+                "k": "Y"
+              },
+              "params": [],
+              "body": {
+                "type": "BlockStatement",
+                "body": []
+              }
+            },
+            {
+              "start": {
+                "line": 9,
+                "column": 15,
+                "offset": 213
+              },
+              "end": {
+                "line": 10,
+                "column": 6,
+                "offset": 241
+              },
+              "type": "FunctionDeclaration",
+              "name": {
+                "type": "StringLiteral",
+                "value": "h",
+                "raw": "\"h\""
+              },
+              "access": "PUBLIC",
+              "returnType": {
+                "type": "StringLiteral",
+                "value": "any",
+                "raw": "\"any\""
+              },
+              "output": {
+                "type": "BooleanLiteral",
+                "value": true
+              },
+              "displayName": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              },
+              "docblock": "/**\n     * @a First.\n     */",
+              "annotations": {},
+              "params": [
+                {
+                  "type": {
+                    "type": "StringLiteral",
+                    "value": "any",
+                    "raw": "\"any\""
+                  },
+                  "name": {
+                    "type": "StringLiteral",
+                    "value": "a",
+                    "raw": "\"a\""
+                  },
+                  "required": {
+                    "type": "BooleanLiteral",
+                    "value": false
+                  },
+                  "displayName": {
+                    "type": "StringLiteral",
+                    "value": "",
+                    "raw": "\"\""
+                  },
+                  "hint": {
+                    "type": "StringLiteral",
+                    "value": "First.",
+                    "raw": "\"First.\""
+                  }
+                },
+                {
+                  "type": {
+                    "type": "StringLiteral",
+                    "value": "b",
+                    "raw": "\"b\"",
+                    "explicit": true
+                  },
+                  "name": {
+                    "type": "StringLiteral",
+                    "value": "hint",
+                    "raw": "\"hint\""
+                  },
+                  "required": {
+                    "type": "BooleanLiteral",
+                    "value": false
+                  },
+                  "defaultValue": {
+                    "start": {
+                      "line": 9,
+                      "column": 26,
+                      "offset": 224
+                    },
+                    "end": {
+                      "line": 9,
+                      "column": 34,
+                      "offset": 232
+                    },
+                    "type": "StringLiteral",
+                    "value": "second",
+                    "raw": "\"second\"",
+                    "quoteChar": "\""
+                  },
+                  "displayName": {
+                    "type": "StringLiteral",
+                    "value": "",
+                    "raw": "\"\""
+                  },
+                  "hint": {
+                    "type": "StringLiteral",
+                    "value": "",
+                    "raw": "\"\""
+                  }
+                }
+              ],
+              "body": {
+                "type": "BlockStatement",
+                "body": []
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

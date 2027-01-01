@@ -247,11 +247,13 @@
     },
     "scripts": {
         "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
-        "vscode:prepublish": "pnpm run compile",
+        "vscode:prepublish": "pnpm run clean && pnpm run compile",
+        "clean": "node -e \"require('node:fs').rmSync('out', { recursive: true, force: true })\"",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
-        "test": "pnpm run test:unit && pnpm run test:vscode",
+        "test": "pnpm run test:unit && pnpm run test:parser && pnpm run test:vscode",
         "test:unit": "node --test \"scripts/**/*.test.mts\"",
+        "test:parser": "tsc -p ./ && node --test \"out/parser/test/**/*.test.js\"",
         "test:vscode": "pnpm run compile && vscode-test",
         "lint": "oxlint --deny-warnings",
         "format": "oxfmt",
@@ -262,7 +264,11 @@
         "download:lucee-docs": "node scripts/download-lucee-docs.mts",
         "sync:lucee-docs": "node scripts/sync-lucee-docs.mts",
         "snippets": "node scripts/sync-lucee-docs.mts --only snippets",
-        "grammar": "node scripts/sync-lucee-docs.mts --only grammar"
+        "grammar": "node scripts/sync-lucee-docs.mts --only grammar",
+        "lucee:probe": "node scripts/lucee-ast.mts --probe",
+        "conformance:goldens": "node scripts/lucee-ast.mts --goldens resources/test/parser/conformance",
+        "bench:parser": "tsc -p ./ && node scripts/parser-bench.mts",
+        "corpus:parser": "tsc -p ./ && node scripts/parser-corpus.mts"
     },
     "devDependencies": {
         "@commitlint/cli": "^21.3.0",

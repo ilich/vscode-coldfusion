@@ -6,11 +6,12 @@
 //
 // Usage: node scripts/sync-lucee-docs.mts [--docs <dir>] [--only snippets|grammar|docs]
 //                                         [--out <dir>] [--grammar <file>] [--docs-out <file>] [--tags]
+//                                         [--no-tld]
 // See CONTRIBUTING.md ("Syncing with the Lucee docs").
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
-import { DEFAULT_DOCS_DIR, describeSource, readDocsSource } from "./download-lucee-docs.mts";
+import { DEFAULT_DOCS_DIR, describeSource, readDocsSource, TLD_FILE } from "./download-lucee-docs.mts";
 import {
     buildDocsFile,
     buildSnippets,
@@ -20,6 +21,7 @@ import {
     tagNamePattern,
     updateGrammarTags,
 } from "./lucee-docs.mts";
+import { tldTagSyntax } from "./lucee-tld.mts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const TARGETS = ["snippets", "grammar", "docs"] as const;
@@ -44,6 +46,7 @@ export function run(argv: string[]): RunResult {
             grammar: { type: "string", default: path.join(ROOT, "syntaxes", "cfml.tmLanguage") },
             "docs-out": { type: "string", default: path.join(ROOT, "resources", "docs", "lucee.json") },
             tags: { type: "boolean", default: false },
+            "no-tld": { type: "boolean", default: false },
         },
         strict: true,
     });
@@ -60,6 +63,16 @@ export function run(argv: string[]): RunResult {
 
     const written: string[] = [];
     const show = (file: string) => path.relative(process.cwd(), file) || ".";
+    const tldFile = path.join(values.docs, TLD_FILE);
+    // Without the TLD the docs file has no tag syntax facts, and the parser then flags valid code
+    // (`<cfif x GT 1>`): write one only when asked to, and check before writing anything.
+    if (targets.includes("docs") && !values["no-tld"] && !fs.existsSync(tldFile)) {
+        throw new Error(
+            `${show(tldFile)} is missing, so the docs file would have no tag syntax for the parser. ` +
+                "Run pnpm run download:lucee-docs (with --zip, pass --tld too), " +
+                "or pass --no-tld to write the docs file without it.",
+        );
+    }
     const source = readDocsSource(values.docs);
     const lines = [
         `Read ${docs.functions.length} functions and ${docs.tags.length} tags from ${show(values.docs)}` +
@@ -98,11 +111,16 @@ export function run(argv: string[]): RunResult {
 
     if (targets.includes("docs")) {
         const file = values["docs-out"];
-        const docsFile = buildDocsFile(docs, source && describeSource(source));
+        const tld = values["no-tld"] ? undefined : tldTagSyntax(fs.readFileSync(tldFile, "latin1"));
+        const docsFile = buildDocsFile(docs, source && describeSource(source), tld);
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, JSON.stringify(docsFile, null, 4) + "\n", "utf8");
         written.push(file);
-        lines.push(`Wrote ${show(file)} (${docsFile.functions.length} functions, ${docsFile.tags.length} tags)`);
+        lines.push(
+            `Wrote ${show(file)} (${docsFile.functions.length} functions, ${docsFile.tags.length} tags` +
+                (tld ? `, ${docsFile.tags.filter((tag) => tag.tagSyntax).length} with syntax from ${TLD_FILE}` : "") +
+                ")",
+        );
     }
 
     return { written, output: lines.join("\n") };

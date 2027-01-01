@@ -1,0 +1,7 @@
+a = x and y or z;
+b = x && y || z;
+c = !x;
+d = not x;
+e = x xor y;
+f = x eqv y;
+g = x imp y;
