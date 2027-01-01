@@ -457,15 +457,15 @@ describe("statements: components", () => {
     it("reads properties with implicit attributes", () => {
         assert.equal(
             d1("component { property string name; }"),
-            "(ComponentDeclaration component (Block (ScriptTag property statement (Attribute string implicit) (Attribute name implicit))))",
+            "(ComponentDeclaration component (Block (ScriptTag property statement (Attribute string implicit type) (Attribute name implicit name))))",
         );
         assert.equal(
             d1("component { property com.acme.Address address; }"),
-            "(ComponentDeclaration component (Block (ScriptTag property statement (Attribute com.acme.Address implicit) (Attribute address implicit))))",
+            "(ComponentDeclaration component (Block (ScriptTag property statement (Attribute com.acme.Address implicit type) (Attribute address implicit name))))",
         );
         assert.equal(
             d1("component { property age; }"),
-            "(ComponentDeclaration component (Block (ScriptTag property statement (Attribute age implicit))))",
+            "(ComponentDeclaration component (Block (ScriptTag property statement (Attribute age implicit name))))",
         );
         assert.equal(
             d1("component { property name='id' required; }"),
@@ -524,18 +524,34 @@ describe("statements: param", () => {
     });
 
     it("reads the shorthand heads", () => {
-        assert.equal(d1("param x = 1;"), "(ScriptTag param statement (Attribute x implicit (NumberLiteral 1)))");
+        assert.equal(d1("param x = 1;"), "(ScriptTag param statement (Attribute x implicit name (NumberLiteral 1)))");
         assert.equal(
             d1("param numeric y = 2;"),
-            "(ScriptTag param statement (Attribute numeric implicit) (Attribute y implicit (NumberLiteral 2)))",
+            "(ScriptTag param statement (Attribute numeric implicit type) (Attribute y implicit name (NumberLiteral 2)))",
         );
         assert.equal(
             d1("param string form.email;"),
-            "(ScriptTag param statement (Attribute string implicit) (Attribute form.email implicit))",
+            "(ScriptTag param statement (Attribute string implicit type) (Attribute form.email implicit name))",
         );
         assert.equal(
             d1("param url.page default=1;"),
-            "(ScriptTag param statement (Attribute url.page implicit) (Attribute default (NumberLiteral 1)))",
+            "(ScriptTag param statement (Attribute url.page implicit name) (Attribute default (NumberLiteral 1)))",
+        );
+    });
+
+    it("says whether one implicit word is the name or the type", () => {
+        assert.equal(d1("param x;"), "(ScriptTag param statement (Attribute x implicit name))");
+        assert.equal(
+            d1("param name='x' numeric;"),
+            `(ScriptTag param statement (Attribute name ${s("x")}) (Attribute numeric implicit type))`,
+        );
+        assert.equal(
+            d1("param x min=0 numeric;"),
+            "(ScriptTag param statement (Attribute x implicit name) (Attribute min (NumberLiteral 0)) (Attribute numeric implicit type))",
+        );
+        assert.equal(
+            d1("component { property foo.Bar name='x'; }"),
+            `(ComponentDeclaration component (Block (ScriptTag property statement (Attribute foo.Bar implicit type) (Attribute name ${s("x")}))))`,
         );
     });
 

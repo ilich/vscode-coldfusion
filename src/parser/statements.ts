@@ -1907,7 +1907,7 @@ function parseSimpleValue(ctx: ParserContext): Expression | UnquotedValue {
 }
 
 /** An implicit attribute: a shorthand word of `property` or `param`, with an optional value. */
-function implicitAttribute(name: DeclName, value?: Expression): Attribute {
+function implicitAttribute(name: DeclName, role: "name" | "type", value?: Expression): Attribute {
     const attribute: Attribute = {
         kind: "Attribute",
         start: name.start,
@@ -1916,6 +1916,7 @@ function implicitAttribute(name: DeclName, value?: Expression): Attribute {
         nameStart: name.start,
         nameEnd: name.end,
         implicit: true,
+        role,
     };
     if (value) {
         attribute.value = value;
@@ -1924,9 +1925,9 @@ function implicitAttribute(name: DeclName, value?: Expression): Attribute {
 }
 
 /**
- * Marks the valueless words that give the name and type of a property or param as implicit
- * (02 §4.15 step 5, §4.16): with neither known, two words are the type and the name; one word is
- * the name, or, for a param whose name is known, the type.
+ * Marks the valueless words that give the name and type of a property or param as implicit,
+ * with their `role` (02 §4.15 step 5, §4.16): with neither known, two words are the type and the
+ * name; one word is the name, or, for a param whose name is known, the type.
  */
 function markPositional(
     attributes: readonly Attribute[],
@@ -1938,11 +1939,17 @@ function markPositional(
     if (valueless.length === 0) {
         return;
     }
+    const mark = (attribute: Attribute, role: "name" | "type") => {
+        attribute.implicit = true;
+        attribute.role = role;
+    };
     if (!nameKnown && !typeKnown && valueless.length >= 2) {
-        valueless[0].implicit = true;
-        valueless[1].implicit = true;
-    } else if (!nameKnown || (param && !typeKnown)) {
-        valueless[0].implicit = true;
+        mark(valueless[0], "type");
+        mark(valueless[1], "name");
+    } else if (!nameKnown) {
+        mark(valueless[0], "name");
+    } else if (param && !typeKnown) {
+        mark(valueless[0], "type");
     }
 }
 
@@ -1963,7 +1970,7 @@ function parseProperty(ctx: ParserContext, doc: DocComment | undefined): ScriptT
     const dottedType = type !== undefined && type.text.includes(".");
     if (type && dottedType) {
         takeSpan(ctx, type.end, "attributeName");
-        attributes.push(implicitAttribute(type));
+        attributes.push(implicitAttribute(type, "type"));
     }
     // The attributes end only at `;`, across lines (02 §4.15). Remember where each started, to
     // end a property that misses its `;` at the line where it went wrong.
@@ -2011,15 +2018,18 @@ function parseParam(ctx: ParserContext): ScriptTag | undefined {
         headWords = 1;
         const value = paramDefault(ctx);
         if (value) {
-            attributes.push(implicitAttribute(first, value));
+            attributes.push(implicitAttribute(first, "name", value));
         } else {
             const second = scanDeclName(ctx, triviaEnd(ctx, ctx.pos), true);
-            attributes.push(implicitAttribute(first));
             if (second && !PARAM_ATTRIBUTES.has(second.text.toLowerCase())) {
+                // Two words: the type, then the name (02 §4.16).
+                attributes.push(implicitAttribute(first, "type"));
                 ctx.skipTrivia("script");
                 takeSpan(ctx, second.end, "attributeName");
-                attributes.push(implicitAttribute(second, paramDefault(ctx)));
+                attributes.push(implicitAttribute(second, "name", paramDefault(ctx)));
                 headWords = 2;
+            } else {
+                attributes.push(implicitAttribute(first, "name"));
             }
         }
     }

@@ -1,0 +1,153 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 6,
+      "column": 12,
+      "offset": 91
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 4,
+          "column": 2,
+          "offset": 78
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "component",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "component",
+        "attributes": [],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 2,
+                "column": 14,
+                "offset": 25
+              },
+              "end": {
+                "line": 2,
+                "column": 31,
+                "offset": 42
+              },
+              "type": "CFMLTag",
+              "isBuiltIn": true,
+              "name": "property",
+              "nameSpace": "cf",
+              "nameSpaceSeparator": "",
+              "attributes": [
+                {
+                  "name": "type",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "type": "StringLiteral",
+                    "value": "foo.Bar",
+                    "raw": "\"foo.Bar\""
+                  }
+                },
+                {
+                  "name": "name",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "start": {
+                      "line": 2,
+                      "column": 27,
+                      "offset": 38
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 30,
+                      "offset": 41
+                    },
+                    "type": "StringLiteral",
+                    "value": "x",
+                    "raw": "\"x\"",
+                    "quoteChar": "\""
+                  }
+                }
+              ]
+            },
+            {
+              "start": {
+                "line": 3,
+                "column": 14,
+                "offset": 56
+              },
+              "end": {
+                "line": 3,
+                "column": 34,
+                "offset": 76
+              },
+              "type": "CFMLTag",
+              "isBuiltIn": true,
+              "name": "property",
+              "nameSpace": "cf",
+              "nameSpaceSeparator": "",
+              "attributes": [
+                {
+                  "name": "type",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "type": "StringLiteral",
+                    "value": "foo.Baz",
+                    "raw": "\"foo.Baz\""
+                  }
+                },
+                {
+                  "name": "default",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "start": {
+                      "line": 3,
+                      "column": 32,
+                      "offset": 74
+                    },
+                    "end": {
+                      "line": 3,
+                      "column": 33,
+                      "offset": 75
+                    },
+                    "type": "StringLiteral",
+                    "value": "1",
+                    "raw": "\"1\""
+                  }
+                },
+                {
+                  "name": "name",
+                  "type": "Attribute",
+                  "separator": "=",
+                  "value": {
+                    "type": "StringLiteral",
+                    "value": "y",
+                    "raw": "\"y\""
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}
