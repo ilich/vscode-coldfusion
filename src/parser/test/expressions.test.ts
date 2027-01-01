@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
     ParserContext,
     parseExpression,
+    setPrescanBudgetForTesting,
     type ContextFlags,
     type ErrorCode,
     type Expression,
@@ -12,7 +13,7 @@ import {
     type Statement,
     LineIndex,
 } from "../index";
-import { TEST_TAGS, checkInvariants, dump } from "./helpers";
+import { TEST_TAGS, checkInvariants, dump, parseText } from "./helpers";
 
 const OPTIONS: Required<ParseOptions> = { tags: TEST_TAGS, unquotedAttributeAsString: true };
 
@@ -894,6 +895,55 @@ describe("expressions: recovery", () => {
             }
         }
         assert.ok(Date.now() - started < 2000, `took ${Date.now() - started} ms`);
+        assert.equal(ctx.degraded, true, "this soup spends the prescan budget");
+    });
+
+    describe("when the prescan budget is spent", () => {
+        function spent(text: string): { tree: string; codes: ErrorCode[]; pos: number; degraded: boolean } {
+            const ctx = new ParserContext(text, OPTIONS);
+            setPrescanBudgetForTesting(ctx, 0);
+            const expression = parseExpression(ctx);
+            return {
+                tree: dump(expression),
+                codes: ctx.errors.map((error) => error.code),
+                pos: ctx.pos,
+                degraded: ctx.degraded,
+            };
+        }
+
+        it("a string closes only on its own line, and the parse is marked degraded", () => {
+            const result = spent('"a\nb"');
+            assert.equal(result.tree, `(StringLiteral ${Q} (StringText a))`);
+            assert.deepEqual(result.codes, ["unclosed"]);
+            assert.equal(result.degraded, true);
+            assert.equal(
+                spent('"a#b#c"').tree,
+                `(StringLiteral ${Q} (StringText a) (Interpolation ${B}) (StringText c))`,
+            );
+        });
+
+        it("(…) => is not an arrow function", () => {
+            const result = spent("(a) => a");
+            assert.equal(result.tree, `(Paren ${A})`);
+            assert.equal(result.pos, 3);
+            assert.equal(result.degraded, true);
+        });
+
+        it("x => is still an arrow function, and code without strings or parentheses isn't degraded", () => {
+            const result = spent("x => x + 1");
+            assert.equal(
+                result.tree,
+                `(ArrowFunction (Parameter (Identifier x)) ${bin("PLUS", "(Identifier x)", num("1"))})`,
+            );
+            assert.equal(result.degraded, false);
+        });
+
+        it("an ordinary parse is not degraded", () => {
+            const ctx = new ParserContext('f("a\nb", (x) => x)', OPTIONS);
+            parseExpression(ctx);
+            assert.equal(ctx.degraded, false);
+            assert.equal(parseText('x = "a"', "script").degraded, undefined);
+        });
     });
 
     it("never throws on garbage", () => {

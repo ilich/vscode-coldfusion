@@ -64,9 +64,13 @@ Lucee stops at the first error; the parser recovers (one error per recovery):
   construct, brackets and strings balanced, becomes one `ErrorNode`. Brackets and call argument
   lists count as a depth level of their own as well as their elements, so deep bracket nesting
   stops at half the depth of deep parentheses; that keeps the stack use per level low.
-- To stay linear on garbage full of quotes and hashes, the string and parenthesis prescans share a
-  budget of characters, linear in the region. Once it is spent, strings end at the next quote on
-  their line and `(…) =>` is no longer recognised as an arrow function. Real code never spends it.
+- To stay linear on garbage full of quotes and hashes, the string and parenthesis prescans share
+  a budget of characters per parse, 8 per character of the region plus 10,000. Memoised prescans keep ordinary code well below it (1 MB of dense expressions with strings and arrow functions spends less than half a character of budget per character of text), but nothing guarantees that a given file stays within it. Once it is spent, for the rest of the parse,
+  strings end at the next quote on their line (a valid multi-line string is then reported
+  unclosed) and `(…) =>` is no longer an arrow function. The parse is then marked:
+  `ParserContext.degraded` and `ParseResult.degraded`. Because the reading then depends on text
+  far before it, an incremental reparse must fall back to a full parse when either result is
+  degraded.
 
 ### Tree differences
 

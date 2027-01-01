@@ -41,6 +41,13 @@ export interface ParseResult {
     tokens: Token[];
     errors: SyntaxError[];
     lineIndex: LineIndex;
+    /**
+     * Set when the parser fell back to a cheaper reading somewhere to stay linear on garbage (for
+     * example, strings closed only on their own line). Valid code that follows may then parse
+     * differently from the same code parsed alone, so an incremental reparse must fall back to a
+     * full parse when the previous or the new result has it.
+     */
+    degraded?: true;
 }
 
 /** Parses `text`. Never throws; the tokens always cover the whole text. */
@@ -65,7 +72,18 @@ export function parse(text: string, kind: SourceKind, options: ParseOptions): Pa
         }
         root = { kind: "ScriptFile", start: 0, end: text.length, body };
     }
-    return { text, kind, root, tokens: ctx.tokens, errors: ctx.errors, lineIndex: new LineIndex(text) };
+    const result: ParseResult = {
+        text,
+        kind,
+        root,
+        tokens: ctx.tokens,
+        errors: ctx.errors,
+        lineIndex: new LineIndex(text),
+    };
+    if (ctx.degraded) {
+        result.degraded = true;
+    }
+    return result;
 }
 
 /** A safety net: whatever a sub-parser left becomes one error node, so no text is lost. */

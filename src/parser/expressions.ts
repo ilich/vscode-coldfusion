@@ -205,8 +205,9 @@ function canStartExpression(ctx: ParserContext): boolean {
 
 // Prescans. Both are memoised per parse and record every nested pair they pass, so nested
 // constructs are scanned once. Garbage full of quotes and hashes could still make them rescan
-// (Review focus 4), so they share a budget of characters, linear in the region; once it is spent,
-// strings fall back to a same-line scan and parentheses are never arrow functions.
+// (Review focus 4), so they share a budget of characters, linear in the region. Once it is spent,
+// `ctx.degraded` is set, strings fall back to a same-line scan and parentheses are never arrow
+// functions, for the rest of the parse.
 
 interface Prescans {
     strings: Map<number, number>;
@@ -225,6 +226,23 @@ function prescan(ctx: ParserContext): Prescans {
     return p;
 }
 
+/** Spends one unit of the prescan budget; false, and `ctx.degraded`, once it is gone. */
+function spend(ctx: ParserContext, p: Prescans): boolean {
+    if (--p.budget > 0) {
+        return true;
+    }
+    ctx.degraded = true;
+    return false;
+}
+
+/**
+ * Sets the prescan budget of `ctx`, in characters. For tests of the fallback only.
+ * @internal
+ */
+export function setPrescanBudgetForTesting(ctx: ParserContext, budget: number): void {
+    prescan(ctx).budget = budget;
+}
+
 /**
  * The offset of the quote that closes the string starting at `start`, or -1 when it isn't
  * closed. Follows `#…#` and the strings nested in them (03 §6.2) with an explicit stack.
@@ -237,6 +255,7 @@ function stringEnd(ctx: ParserContext, start: number): number {
         return known;
     }
     if (p.budget <= 0) {
+        ctx.degraded = true;
         return plainStringEnd(ctx, start);
     }
     const text = ctx.text;
@@ -245,7 +264,7 @@ function stringEnd(ctx: ParserContext, start: number): number {
     const kinds: number[] = [text.charCodeAt(start)];
     let i = start + 1;
     while (i < ctx.end) {
-        if (--p.budget <= 0) {
+        if (!spend(ctx, p)) {
             return plainStringEnd(ctx, start);
         }
         const c = text.charCodeAt(i);
@@ -318,7 +337,7 @@ function parenEnd(ctx: ParserContext, open: number): number {
     const stack: number[] = [];
     let i = open;
     while (i < ctx.end) {
-        if (--p.budget <= 0) {
+        if (!spend(ctx, p)) {
             return -1;
         }
         const c = text.charCodeAt(i);

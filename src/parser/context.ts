@@ -117,6 +117,14 @@ export class ParserContext {
         inHash: false,
     };
 
+    /**
+     * True once a sub-parser fell back to a cheaper, less exact reading to stay linear on
+     * garbage (the expression prescans' budget, 03-expressions). The result then depends on text
+     * far from where it differs, so an incremental reparse must not reuse any of this parse.
+     * Never reset, not even by `reset()`.
+     */
+    degraded = false;
+
     private suppressed = false;
     private tooDeepReported = false;
     private depth = 0;
