@@ -9,7 +9,7 @@ These four documents describe how Lucee's parser reads CFML: what it accepts, ho
 | [03-expressions.md](03-expressions.md) | Expressions: operators and precedence, literals, string interpolation, calls, closures, `new` |
 | [04-ast-format.md](04-ast-format.md) | What `astFromString()` returns, and how to compare our tree with it |
 
-They were written from the source of Lucee at commit [`9276b44`](https://github.com/lucee/Lucee/commit/9276b4487bb16f2d8743f16e4cc470e66ed19ba1) (29 December 2026, Lucee 7). Nothing was run on a Lucee server, so each document ends with open questions to confirm against a running engine.
+They were written from the source of Lucee at commit [`9276b44`](https://github.com/lucee/Lucee/commit/9276b4487bb16f2d8743f16e4cc470e66ed19ba1) (29 December 2026, Lucee 7). The open questions at the end of each document were answered on 2027-01-01 by probing Lucee 7.1.2.195 with `astFromString` (`pnpm run lucee:probe`); what a probe can't settle stays open and is marked. Where a probe contradicts the text, the probe wins.
 
 ## Rules for using them
 

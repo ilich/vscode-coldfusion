@@ -127,7 +127,7 @@ memberName   = ( identStart | digit ) { identPart } ;   (* after "." or "::" *)
   tried first (§5.1).
 * Hyphens, dots and colons are never part of an identifier in expressions.
 * The identifier's original spelling is kept; whether it is upper-cased in the
-  tree depends on the `dotNotationUpper` setting (§5.9).
+  tree depends on the `dotNotationUpper` setting (§5.9); the default is on, so `x` becomes `X` (probed).
 
 ### 2.4 Numbers
 
@@ -523,7 +523,7 @@ Member access (`Expr.java:1544-1622`):
   an ambiguity with the ternary operator: `c ? .5 : 1` is read as safe
   navigation to member `5` and then fails on `:` (quirk — a new parser should
   prefer ternary when `?` is followed by whitespace and `.digit`, or at least
-  produce a clear error).
+  produce a clear error). Probed on Lucee 7.1.2.195: Lucee fails on it, see the open questions.
 * After `?.` a `memberName` is required; `a?.[k]` and `a?.()` are errors.
 * Semantics recorded in the tree: the member *before* `?.` is evaluated
   safely and the member after it is marked optional. Chains `a?.b?.c()` work.
@@ -1137,35 +1137,37 @@ keep them parseable for compatibility and flag them:
 
 ## 8. Open questions
 
-* **Q1 Number precision.** Literal numbers are passed as text to a number
-  constructor; whether the value is a double or a big decimal depends on the
-  engine's precise-math setting (outside the parser). The parser must keep the
-  exact source text.
-* **Q2 `thread` scope constant.** The identifier `thread` is recognised as a
-  scope but mapped to an internal constant that is otherwise used for the
-  cluster scope (`Expr.java:1861`). Treat it as the `thread` scope; confirm
-  runtime meaning.
-* **Q3 Key paths with scopes.** For a dotted key such as `{url.x: 1}` or
-  `f(url.x = 1)` the key path is derived from the variable name at compile
-  time; whether the scope name becomes the first path element was not
-  verified.
-* **Q4 Dialect.** This checkout's expression transformer has no
-  `.cfm`/`.lucee` dialect switch; the old Lucee-dialect parser is not present,
-  so everything here applies to CFML in both tags and script. Differences to
-  Adobe ColdFusion or BoxLang were not examined and are out of scope.
-* **Q5 `?.` with whitespace.** Whether real code relies on `a ? .b` meaning
-  safe navigation is unknown; the recommended deviation (prefer ternary when
-  `?` is followed by whitespace) needs a compatibility decision.
-* **Q6 Call-precedence quirk.** `1 + f()(2)` is `(1 + f())(2)` in Lucee.
-  Decide whether to reproduce it (recommended: parse as `1 + (f()(2))` and
-  accept the tiny incompatibility, as it only matters for callable results).
-* **Q7 `var` outside functions.** The expression grammar accepts `var x`
-  everywhere; whether the statement parser or the compiler rejects `var` at
-  page level was not traced in this part.
-* **Q8 Closure body.** A closure body is "one statement"; whether a non-block
-  statement (e.g. `function() return 1;`) is accepted in practice depends on
-  the statement parser; not verified.
-* **Q9 Non-ASCII identifiers.** Lucee accepts only ASCII letters plus `_`,
-  `$`, `€`, `£` (and a few characters whose lower-case is ASCII). Decide
-  whether the new parser should accept Unicode letters (recommended: no, to
-  match compile errors users would get).
+Probes below were run with `pnpm run lucee:probe "<code>" --mode tag|script` (Lucee 7.1.2.195, `astFromString`), on 2027-01-01.
+
+* **Q1 Number precision.** **Answered for the tree.** The number node keeps `raw` (normalised) and a numeric
+  `value`: `12345678901` is `raw:"12345678901"`, `1e3` is `raw:"1e3"`, `value:1000`, `5.` is `raw:"5.0"`, `.5` is
+  `raw:"0.5"`. `0x1F` and `1_000` are errors. The parser keeps the source text in its own range as well.
+* **Q2 `thread` scope constant.** **Answered.** `x = thread.name;` gives `MemberExpression` with object
+  `Identifier CLUSTER`. The parser can treat `thread` as an ordinary scope name.
+* **Q3 Key paths with scopes.** **Answered.** `{url.x: 1}` has a `Property` whose `key` is a `MemberExpression`
+  (`URL` then `X`), and `f(url.x = 1)` a `NamedArgument` whose `name` is the same member chain. `{a.b: 1}` is the
+  same shape, so the whole dotted path is the key.
+* **Q4 Dialect.** **Answered:** one dialect, see 01 §8 item 10.
+* **Q5 `?.` with whitespace.** **Answered: Lucee fails.** `x = a ? .5 : 1;`, `x = a ?.5 : 1;` and `x = a ? .b : 1;`
+  all fail with "Missing [;] or [line feed] after expression". `x = a ? 0.5 : .5;` and `x = a ? 1 : .5;` parse (the
+  dot is fine in the *else* part). `a?.b` gives `MemberExpression` with `optional:true`. Because Lucee never runs
+  `a ? .5 : 1`, the parser may read it as a ternary. Decision: prefer the ternary when `?` is followed by whitespace
+  and a digit, and never report it.
+* **Q6 Call-precedence quirk.** **Answered: reproduced in Lucee.** `x = 1 + f()(2);` gives a `CallExpression` whose
+  `callee` is the `BinaryExpression` `1 + f()`. The recommended deviation (parse as `1 + (f()(2))`) stays: no real
+  code depends on it.
+* **Q7 `var` outside functions.** **Answered: accepted at parse time.** `var x = 1;` at page level (script mode, and
+  inside `<cfscript>` in tag mode, and `<cfset var x = 1>`) gives an `AssignmentExpression` with
+  `declaration:"var"` whose left is `LOCAL.X` with `origin:"var"`. The parser never reports `var` outside a function.
+* **Q8 Closure body.** **Answered.** See 02 §8: `function() return 1;` is an error, and `function() x=1;` reads
+  `x=1` as an attribute. A closure body is always a `{ }` block.
+* **Q9 Non-ASCII identifiers.** **Answered.** `é = 1;` fails ("Syntax Error, Invalid Construct"). `€ = 1; £ = 2;
+  $a = 3; _b = 4; a1 = 5;` all parse, and the names are upper-cased (`$A`, `_B`). The parser accepts what Lucee
+  accepts and never reports a non-ASCII letter as more than an unknown character.
+
+Other behaviour found while probing:
+
+* `<`, `>`, `<>`, `!=`, `==`, `mod`, `%`, `^` and `\` map to `LT`, `GT`, `NEQ`, `NEQ`, `EQ`, `MODULUS`, `MODULUS`,
+  `EXPONENT`, `INTDIV`. A unary `!`/`not` is `UnaryExpression NOT` over a `CastExpression boolean`, `-b` is `NEGATE`
+  over a `CastExpression number`.
+* `x++` and `++y` are `UpdateExpression` with `prefix` false and true.

@@ -9,8 +9,9 @@ functions, written so that a TypeScript CFML parser can be conformance-tested ag
 - The compiler entry point that the BIFs call (`config.getCompiler().ast(...)`, implemented in a
   `CFMLCompilerImpl`-like class) is **not in this checkout**. Everything it does (root metadata keys, unwrapping
   of script components) is described from the tests, and marked as such.
-- Casing caveat: TestBox's `toBe` / `assertEquals` compare strings case-insensitively. Only `toBeWithCase`
-  assertions prove case. Statements below about upper/lower case come from source code reading unless stated.
+- Casing: TestBox's `toBe` / `assertEquals` compare strings case-insensitively, so the tests don't prove case. The
+  case rules in this document were confirmed by probing Lucee 7.1.2.195 (§9 item 3). Where a line below says
+  otherwise, §9 wins.
 
 ---
 
@@ -167,9 +168,9 @@ Root body content:
 | `TryStatement` | `bytecode/statement/TryCatchFinally.java:393`, `TryCatch.java:84` | `body`, `handlers[]`?, `finalizer`? |
 | `CatchClause` | `TryCatchFinally.java:408` | `param`, `body`? |
 | `ReturnStatement` | `bytecode/statement/Return.java:110` | `argument` (node or null) |
-| `AbortStatement` | `bytecode/statement/Abort.java:54` | - |
-| `RetryStatement` | `bytecode/statement/Retry.java:58` | - |
-| `SystemOutStatement` | `bytecode/statement/SystemOut.java:67` | `argument` |
+| `AbortStatement` | `bytecode/statement/Abort.java:54` | - (never seen from source, see §9 item 5) |
+| `RetryStatement` | `bytecode/statement/Retry.java:58` | - (never seen from source, see §9 item 5) |
+| `SystemOutStatement` | `bytecode/statement/SystemOut.java:67` | `argument` (never seen from source, see §9 item 5) |
 | `FunctionDeclaration` | `bytecode/statement/udf/FunctionImpl.java:112`, `Function.java:736` | see 4.6 |
 | `ClosureDeclaration` | `udf/Closure.java:55` | as FunctionDeclaration minus `name` |
 | `LambdaDeclaration` | `udf/Lambda.java:55` | as FunctionDeclaration minus `name` |
@@ -187,10 +188,10 @@ Root body content:
 | `ObjectExpression` | `VariableImpl.java:1164`, `expression/var/EmptyStruct.java:45` | `ordered`?, `properties[]` |
 | `Property` | `VariableImpl.java:1175` | `key`, `value`, `separator` (no position) |
 | `ArrayExpression` | `VariableImpl.java:1201`, `EmptyArray.java:45` | `elements[]` |
-| `NamedArgument` | `expression/var/NamedArgumentImpl.java:123` | `name`, `value`, `separator` (no position on the wrapper) |
+| `NamedArgument` | `expression/var/NamedArgumentImpl.java:123` | `name`, `value`, `separator` (no position on the wrapper; `name` and `value` have positions; probed: `f(a:1, b=2)` gives separators `":"` and `"="`, `name` is `Identifier A`/`B`) |
 | `StringLiteral` | `literal/LitStringImpl.java:235`, `expression/type/CollectionKey.java:53` | `value`, `raw`, `quoteChar`? |
 | `NumberLiteral` | `literal/LitNumberImpl.java:162` | `raw`, `value` |
-| `IntegerLiteral` | `literal/LitIntegerImpl.java:129` | `value` |
+| `IntegerLiteral` | `literal/LitIntegerImpl.java:129` | `value` (never seen from source, see §9 item 5) |
 | `LongLiteral` | `literal/LitLongImpl.java:119` | `value` |
 | `BooleanLiteral` | `literal/LitBooleanImpl.java:135` | `value` |
 | `NullLiteral` | `literal/Null.java:88`, `literal/NullConstant.java:81` | - |
@@ -315,7 +316,7 @@ Attribute value rules (AST mode always parses attribute values as full expressio
   string (`LDEV5989.cfc`).
 - Valueless attribute (`<cfdump abort>`) -> the library's "undefined value", usually `BooleanLiteral true`
   (`CFMLTransformer.java:1281-1289`, `LDEV6032.cfc`).
-- "No-name" tags: `<cfset x = 1>` has one attribute (library name `noName` for `set`;
+- "No-name" tags: `<cfset x = 1>` has one attribute (library name `noName` for `set`, but `Attribute.name` is the lower case `noname`;
   `resource/tld/core-base.tld:5278-5283`) whose `value` is the `AssignmentExpression` (`LDEV6015.cfc:35-42`).
   `<cfreturn x>` -> attribute `expr`. Shorthand script forms like `param struct e;` produce synthetic
   attributes whose values have **no position** (`LDEV6015.cfc` "StringLiteral WITHOUT position for shorthand
@@ -363,9 +364,10 @@ plus a list of members. The dumper:
   `Identifier` (first member) or `MemberExpression` (method call, with `optional`/`static` as above)
   (`VariableImpl.java:1250-1305`). Only the outermost call/member of the chain has positions.
 - `isBuiltIn: true` when the function resolves to a built-in function (BIF); omitted for UDFs and methods
-  (`LDEV5836.cfc`: `len`, `ucase`, `now` true; `myFunction` false). BIF names are probably reported as the
-  library spells them (lower case: tests write `createtimespan`, `preservesinglequotes`, `LDEV6029.cfc`,
-  `LDEV6008.cfc`) and UDF names upper-case (`WHATEVER`) - unverified casing.
+  (`LDEV5836.cfc`: `len`, `ucase`, `now` true; `myFunction` false). Probed: **all** callee names are upper case,
+  built-in or not (`WriteOutput(1)` gives `callee.name` `WRITEOUTPUT` with `isBuiltIn:true`; `f()` gives `F` with no
+  `isBuiltIn`). The callee `Identifier` has no position. The tests' lower-case names only look lower case because
+  they compare case-insensitively.
 - `arguments` are the **source** arguments only: hidden arguments that evaluators append for `queryExecute`,
   `isDefined`, `dump`, `throw`, etc. are not shown (`LDEV5978.cfc`, `LDEV5979.cfc`, `LDEV5980.cfc`). Positional
   arguments are the bare expression nodes; named ones are `NamedArgument {name, value, separator}` where `name`
@@ -378,7 +380,7 @@ plus a list of members. The dumper:
 
 **Internal-function rewrites** (only when the internal function is the first member; `VariableImpl.java:1156-1238`):
 - struct literal `{a:1}` -> `ObjectExpression {properties:[Property{key, value, separator}]}`; ordered `[a=1]`
-  adds `ordered: true`. Keys: identifier -> `Identifier` (case as written? see open questions), quoted ->
+  adds `ordered: true`. Keys: identifier -> `Identifier` (upper case, e.g. `{Foo:1}` gives `FOO`; see §9 item 3), quoted ->
   `StringLiteral`, numbers -> `NumberLiteral`, booleans -> `BooleanLiteral`, interpolated -> `TemplateLiteral` or
   the bare expression (`LDEV6011.cfc`, `LDEV6017.cfc`, `LDEV6028.cfc`). Empty `{}` -> `ObjectExpression`
   with empty `properties` (`EmptyStruct.java:45`).
@@ -446,7 +448,7 @@ typed tag attributes, `cfquery` output, dynamic `new`. Casts of literals are nor
 - **NumberLiteral** `{raw, value}`: `raw` = source digits as written (`"1"`, `"1.5"`), `value` = a big-decimal number
   (serialises as a JSON number) (`LitNumberImpl.java:65-92,162-167`). A negative key `-1` in a struct is reported
   as `NumberLiteral -1` (`LDEV6028.cfc`) - the sign is folded.
-- **IntegerLiteral** / **LongLiteral** `{value}`: compiler-generated numbers (e.g. native switch, evaluated values),
+- **IntegerLiteral** / **LongLiteral** `{value}` (probed: ordinary source, even `12345678901` or a numeric `switch`, gives `NumberLiteral`; see §9 item 5): compiler-generated numbers (e.g. native switch, evaluated values),
   no `raw`. Lucee fixed `cachedWithin` to show the source expression instead of an evaluated `LongLiteral`
   (`LDEV6029.cfc`).
 - **BooleanLiteral** `{value: true|false}` - no `raw`.
@@ -607,7 +609,7 @@ Ticket tests (45 files, label `ast`; `LDEV5839` is skipped entirely):
 | 6035 | `fullname` for shorthand vs `cf`-prefixed script tags |
 | 6036 | no default attributes (`property` without `type`), `accessExplicit`, `returnType.explicit` |
 | 6038 | no ghost nodes for `<!--- --->` |
-| 6041 | `declaration:"var"`, implicit vs explicit types; skipped: identifier `raw`, `ScopeIdentifier` (not implemented) |
+| 6041 | `declaration:"var"`, implicit vs explicit types; skipped: identifier `raw`, `ScopeIdentifier` (probed: not produced; scopes are plain upper-case `Identifier`s, e.g. `variables.y` is `MemberExpression` of `Identifier VARIABLES` and `Identifier Y`) |
 | 6078 | uses `astFromPath` only to dump artifacts; tests bytecode line numbers, not AST |
 
 Most ticket tests check a few fields of a sub-tree; only `astFromString.cfc` checks whole trees.
@@ -684,19 +686,76 @@ characters (offsets), `cfif`/`cfelseif`/`cfelse`, nested custom tags, `cfscript`
 
 ## 9. Open questions
 
-1. Root-level behaviour implemented in the missing compiler class: how script components are unwrapped from the
-   synthetic `cfscript`, how `sourceType` is decided for `astFromString` tag mode with embedded `cfscript`, and
-   whether `astFromString(..., "script")` parses with the same AST flag (unknown-tag tolerance) as tag mode.
-2. Empty input: does `Program` have `start: null`/`end: null`, and does `serializeJSON` print them or drop them?
-3. Exact casing of `CFMLTag.name` for script shorthand tags (`LDEV6035.cfc` writes `"ABORT"`), of BIF callee names
-   (tests write lower case), of struct-literal identifier keys (`LDEV6028.cfc` writes `"foo"`), and of
-   `Attribute.name` for no-name attributes (`noName` vs `noname`). Lucee's tests use case-insensitive matchers, so
-   capture goldens from a live engine.
-4. Whether columns on line 2+ really start at 1 (derived from `SourceCode.java:846-848`; no Lucee test checks it).
-5. Which script statements produce `AbortStatement`, `RetryStatement`, `SystemOutStatement`, `IntegerLiteral`,
-   `LongLiteral`, `EmptyLiteral`, `StringArrayLiteral` in practice, and whether `FAILSAVE` can occur at all.
-6. `catch` param shapes for typed/untyped catches (`param.type` string vs node; `param.name` node type).
-7. Position of `FunctionDeclaration.name`, `params[].name`, `TemplateLiteral` itself, and `TagIsland.end` relative
-   to the closing backticks - confirm on a live engine.
-8. Whether planned features (identifier `raw`, `ScopeIdentifier`, concise vs block arrow distinction; skipped tests in
-   `LDEV6041.cfc` and `LDEV5990.cfc:303`) land in later 7.x builds - pin the Lucee version used for goldens.
+Probes below were run with `pnpm run lucee:probe "<code>" --mode tag|script` (Lucee 7.1.2.195, `astFromString`), on 2027-01-01. Goldens must be recorded with `pnpm run conformance:goldens`, which pins Lucee 7.1.2.195 (item 8).
+
+1. **Root-level behaviour.** **Answered.**
+   * Script mode (`"script"`): `sourceType:"script"`, and the source is wrapped internally as `<cfscript>` + source
+     + `\n</cfscript>`. A script component at the top level is a plain `CFMLTag` `component` (or `interface`) at
+     the top of `body`, with its members in `body.body` (`component { property name="x"; }`).
+     `Program.end` is the end of the wrapper (offset = source length + 12, line = last line + 1, column 12).
+   * Tag mode: `sourceType:"tag"` always, also when the file holds `<cfscript>` (the `cfscript` is a `CFMLTag`
+     `script` with a `BlockStatement` body) or a script component inside `<cfscript>`.
+   * Unknown tags: tag mode accepts `<cfunknownthing a=1>x</cfunknownthing>` as a `CFMLTag` with `appendix:""` and
+     `<cf_custom>` as `name:"_"`, `appendix:"custom"` (`<cfx_foo>` is `name:"x_"`, `appendix:"foo"`). Script mode
+     does **not** accept an unknown word: `unknownthing a=1;` is an error.
+2. **Empty input.** **Answered.** In tag mode the empty string gives `{"start":null,"end":null,"type":"Program",
+   "body":[]…}`, and `serializeJSON` prints the nulls. In script mode the empty (or blank) source gives `"body":[]`
+   with a real `start` (1:0, offset 0) and an `end` at the wrapper's end. Blank input in tag mode (`"  \n "`) is one
+   `ExpressionStatement` with a `StringLiteral` of the whitespace.
+3. **Letter case.** **Answered from `serializeJSON` output.**
+   * `CFMLTag.name`: always lower case, also when written `<CFSET>` or `ABORT;` (`set`, `abort`). `fullname` is
+     lower case too (`cfset`, `cfif`, `cfcomponent`) and is missing for script-only tags such as `param` and
+     `property`. `nameSpace` is `"cf"`.
+   * `Attribute.name`: lower case (`Foo="1"` gives `foo`, `BAZ` gives `baz`, `URL` gives `url`). The attribute of a
+     no-name tag is `noname` (lower case).
+   * Callee names of built-in functions are **upper case**: `WriteOutput(1)` and `WRITEOUTPUT(2)` both have
+     `callee.name` `WRITEOUTPUT`, with `isBuiltIn:true`. A user function `f()` is `F`.
+   * `Identifier` names and unquoted struct keys are upper case: `{Foo:1}` has key `Identifier FOO`; a quoted key keeps
+     its case (`StringLiteral "Bar"`). Member chains are upper case (`a.Bc.dE` gives `A`, `BC`, `DE`).
+   * Function and parameter names stay as written (`FunctionDeclaration.name` is `StringLiteral "f"`).
+4. **Columns on line 2+.** **Answered: line 1 is 0-based, later lines are 1-based.** `x=1;\n  y=2;` has
+   `y` at `line 2, column 3, offset 7` (the text column is 2, 0-based). The same holds in tag mode
+   (`a\n  <cfset y=2>` starts at `line 2, column 3, offset 4`). `offset` is always 0-based. A token at the very start
+   of a later line has column 1. The parser must therefore compute `column = offset - lineStart + (line === 1 ? 0 : 1)`
+   when it compares with goldens. Also: a statement that is followed by a line break has an `end` at the **start of
+   the next line** (`x = 1\r\ny = 2`: the first `end` is line 2, column 1, offset 7, so CRLF counts as two
+   offsets, one line break).
+5. **Which node types occur.** **Answered for the common forms.** None of these appear from ordinary source:
+   `abort;`, `exit;`, `retry;` and `rethrow;` are `CFMLTag` (`abort`, `exit`, `retry`, `rethrow`) and
+   `systemOutput("x")` is a plain `CallExpression` (so no `AbortStatement`, `RetryStatement` or
+   `SystemOutStatement`); `12345678901` is a `NumberLiteral` (no `IntegerLiteral` or `LongLiteral`); a `switch`
+   with numeric cases keeps `NumberLiteral` tests; `isDefined("url.a")` keeps a `StringLiteral` (no
+   `StringArrayLiteral`). `EmptyLiteral` **does** occur: the right side of a bare identifier statement (`foo;`,
+   `bar.baz;`, and the `else;` case in 02 §8 item 7). `NullLiteral` is `x = null`. `return;` is `ReturnStatement` with
+   `argument:null`. `FAILSAVE` never appeared. The parser needs only the types in 04 §4 for tree shapes; the others can
+   be left out.
+6. **`catch` parameter shapes.** **Answered.** `param` is `{"type":"<string>","name":{Identifier}}`: `type` is a
+   plain **string** (`"any"`, `"my.Type"`, `"java.lang.Exception"`, `"x"` from `"x"`), and `catch (e)` gets
+   `"any"`. `name` is an `Identifier` node (upper case). The `try` statement has `body`, `handlers[]` and
+   `finalizer` (only when present).
+7. **Positions.**
+   * `FunctionDeclaration.name`, `params[].name`, and the type, `required` and `hint` nodes have **no position**
+     (`StringLiteral`/`BooleanLiteral` without `start`/`end`). `defaultValue` has one.
+   * `FunctionDeclaration.start` is the position of the `(` after the name (`function f(…) {…}` at offset 0 gives
+     `start` offset 10); its `end` is just after `}`.
+   * `TemplateLiteral` (`"a#b#c"`): `start`/`end` cover the quotes. Every quasi starts at the opening quote, and each
+     quasi ends after the expression that follows it (the last one at the closing quote). For
+     `x = "ab#c#de#f#gh";` the quasis run 4 to 9, 4 to 14 and 4 to 18, and the expressions `C` and `F` have their own
+     exact ranges (8 to 9 and 13 to 14).
+   * `TagIsland`: `start` is just after the opening backticks, `end` just after the closing ones (offsets 10 and 42
+     for a fenced block that starts at offset 7). An island inside `<cfscript>` in a tag file has the same layout (offsets 14 and 26 for
+     `"<cfscript>\n```<b>hi</b>```\n</cfscript>"`).
+8. **Version.** The goldens pin Lucee 7.1.2.195. Whether later 7.x builds implement the features that are skipped
+   in the Lucee tests (`raw`, `ScopeIdentifier`, concise vs block arrow) is **open**: re-record the goldens and
+   compare when Lucee is upgraded.
+
+Other behaviour found while probing:
+
+* Shorthand tags: `param name="x" default=1;` gives attributes in **alphabetical-ish library order** (`default`
+  before `name`), not source order. `include "a.cfm"` gives the attribute `template`, `import a.b.c;` the attribute
+  `path`. `abort "msg"` gives `showerror`, `throw "x"` gives `message`, `continue a` gives `label`.
+* A tag written with a trailing `/` (`<cfoutput/>`) gets an **empty body** block, and `<cfset x=1/>` has none.
+  A CFML comment `<!--- … --->` never becomes a node, but an HTML comment `<!-- … -->` is text.
+* Text in tag mode keeps `#` escapes in `raw` (`a ##b## c` for the source `a #b# c` outside `cfoutput`); inside
+  `<cfoutput>`, `#x#` is an `ExpressionStatement` over `CastExpression string(Identifier X)`, and `##` is the text
+  `#`.

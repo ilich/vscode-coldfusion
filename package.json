@@ -262,7 +262,9 @@
         "download:lucee-docs": "node scripts/download-lucee-docs.mts",
         "sync:lucee-docs": "node scripts/sync-lucee-docs.mts",
         "snippets": "node scripts/sync-lucee-docs.mts --only snippets",
-        "grammar": "node scripts/sync-lucee-docs.mts --only grammar"
+        "grammar": "node scripts/sync-lucee-docs.mts --only grammar",
+        "lucee:probe": "node scripts/lucee-ast.mts --probe",
+        "conformance:goldens": "node scripts/lucee-ast.mts --goldens resources/test/parser/conformance"
     },
     "devDependencies": {
         "@commitlint/cli": "^21.3.0",
