@@ -70,7 +70,7 @@ oxfmt doesn't format `resources/`, `syntaxes/` or Markdown files. Those are gene
 src/
   cfmlMain.ts                 Extension entry point: registers commands, the completion provider, the hover provider and the docs command
   languages.ts                The language IDs: cfml (.cfm, .cfml, .cfc) and cfscript (.cfs)
-  parser/ScriptContext.ts     Decides whether a position is in <cfscript>, <script>, <cfquery> or markup
+  editor/ScriptContext.ts     Decides whether a position is in <cfscript>, <script>, <cfquery> or markup
   editor/commands/            The context-aware "CFML: Toggle Comment" command
   editor/providers/           Snippet completion provider
   data/                       Loads resources/snippets/*.json and adds hand-written multi-tag snippets
