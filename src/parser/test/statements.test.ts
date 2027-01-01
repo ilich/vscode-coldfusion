@@ -576,6 +576,16 @@ describe("statements: tags in script", () => {
             d1("throw message='m' type='t';"),
             `(ScriptTag throw statement (Attribute message ${s("m")}) (Attribute type ${s("t")}))`,
         );
+        // Named attributes in parentheses after a space (02 §5.2 step 4); a value in parentheses stays one.
+        assert.equal(
+            d1("throw (message='m' type='t');"),
+            `(ScriptTag throw statement (Attribute message ${s("m")}) (Attribute type ${s("t")}))`,
+        );
+        assert.equal(d1("throw ('m');"), `(ScriptTag throw statement (Attribute message implicit (Paren ${s("m")})))`);
+        assert.deepEqual(
+            run("throw (message='m';").errors.map((e) => e.message),
+            ['expected ")"'],
+        );
         assert.equal(d1("exit"), "(ScriptTag exit statement)");
         assert.equal(
             d1("INCLUDE 'x' runonce=true;"),
