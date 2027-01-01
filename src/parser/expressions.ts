@@ -14,6 +14,8 @@ export interface ExpressionStops {
     tagEnd?: boolean;
     /** `#` ends it (inside `#…#`). */
     hashEnd?: boolean;
+    /** `:` ends it (a `case` value), not a function listener. */
+    colon?: boolean;
 }
 
 function isDigit(c: number): boolean {

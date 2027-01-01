@@ -30,6 +30,8 @@ export interface ContextFlags {
     inFunction: boolean;
     inTagAttribute: boolean;
     inHash: boolean;
+    /** Script inside `<cfscript>`: every statement list stops at `</cfscript>`. */
+    inCfscript?: boolean;
 }
 
 /** `$`, `_`, ASCII letters, `€` and `£` (03-expressions §2.3). */
@@ -365,6 +367,32 @@ export class ParserContext {
         } finally {
             this.depth--;
         }
+    }
+
+    /**
+     * Runs `parse` on a context over `[pos, end)` of the same text, with the same flags and depth,
+     * then moves this cursor to `end`: the sub-context's tokens and errors are added to this
+     * one's, and text it left unread becomes one `error` token. For a construct whose end is known
+     * before its content is parsed (a tag island), so the content's parser can't read past it.
+     */
+    region<T>(end: number, parse: (sub: ParserContext) => T): T {
+        const sub = new ParserContext(this.text, this.options, this.pos, Math.max(this.pos, Math.min(end, this.end)));
+        sub.flags = { ...this.flags };
+        sub.depth = this.depth;
+        sub.tooDeepReported = this.tooDeepReported;
+        sub.suppressed = this.suppressed;
+        const result = parse(sub);
+        sub.recover(() => false);
+        for (const token of sub.tokens) {
+            this.tokens.push(token);
+        }
+        for (const error of sub.errors) {
+            this.errors.push(error);
+        }
+        this.pos = sub.end;
+        this.suppressed = sub.suppressed;
+        this.tooDeepReported = sub.tooDeepReported;
+        return result;
     }
 
     /** Runs `parse` with some flags changed, and restores them after. */
