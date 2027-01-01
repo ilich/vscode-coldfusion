@@ -309,6 +309,8 @@ Every node has a `kind` and a range (`start`, `end`). Its children are fields, i
 - **Expressions:** literals, `StringLiteral` with its `StringText` and `Interpolation` parts, `ArrayLiteral` and `StructLiteral`, `Identifier`, `Member`, `Index`, `Call`, `StaticAccess`, `New`, `Unary`, `Update`, `Binary`, `Assignment`, `VarExpression`, `Conditional`, `FunctionExpression` (closures), `ArrowFunction` and `Paren`.
 - **Recovery:** `Missing` (with what was expected there) and `ErrorNode`.
 
+The tree's height isn't bounded. The depth limit (`MAX_DEPTH`) stops deep nesting of brackets, blocks and tags, but a chain of a left-associative operator (`a & b & c & …`) or of `else if` is as tall as it is long, thousands of nodes for generated code. Code that reads the tree must traverse it with `walk()`, which uses no recursion, and never with a recursive function of its own, which can overflow the call stack.
+
 Tag names and keywords are lower case in the tree, whatever their case in the source (`<CFOUTPUT>`, `FUNCTION`). Identifiers keep their spelling. Operator names are those of Lucee's AST (`04-ast-format.md` §4.4). Where the tree differs from Lucee's on purpose, [`docs/parser/deviations.md`](docs/parser/deviations.md) says so.
 
 `reparse()` consumes its `previous` result: the new result shares its tree, tokens and errors, and updates their offsets in place. Its JSDoc in `index.ts` gives the rules for changes, ownership and when it falls back to a full parse.

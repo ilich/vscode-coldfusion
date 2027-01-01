@@ -3,6 +3,11 @@
 // keywords are lower case; identifiers keep their spelling. Operator names are Lucee's AST
 // operator names (docs/parser/lucee-behaviour/04-ast-format.md §4.4), so the conformance adapter
 // maps them one to one.
+//
+// The tree's height isn't bounded by the nesting limit (MAX_DEPTH): that limits brackets, blocks
+// and tags, but a long chain of a left-associative operator (`a & b & c & …`, thousands long)
+// or of `else if` is as tall as it is long. Consumers must traverse with `walk()` (walk.ts), which
+// uses no recursion, never with a recursive function of their own.
 
 /** The fields every node has. */
 export interface NodeBase {

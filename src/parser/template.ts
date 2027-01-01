@@ -272,7 +272,9 @@ const nextQuotes = new WeakMap<ParserContext, Record<'"' | "'", { from: number; 
 /**
  * True when no `quote` follows `at` in the region, so a string opened at `at` can't close. The
  * last answer is kept, so the many region ends of a file of tag islands don't each rescan the
- * text, and a re-parse of a small region doesn't scan the rest of the file first.
+ * text, and a re-parse of a small region doesn't scan the rest of the file first. It stays linear
+ * only because the questions go forward, as the cursor does: a question before the last one
+ * scans again from there.
  */
 function noQuoteAfter(ctx: ParserContext, at: number, quote: '"' | "'"): boolean {
     let found = nextQuotes.get(ctx);

@@ -78,7 +78,9 @@ export function children(node: Node): Node[] {
 
 /**
  * Visits `node` and its descendants depth first, in source order, with each node's parent.
- * Returning `false` skips the node's children. Uses no recursion, so deep trees are safe.
+ * Returning `false` skips the node's children. Uses no recursion, so deep trees are safe. Use it
+ * rather than recursion: the tree's height isn't bounded (a chain of thousands of `&` or
+ * `else if` is that tall), and a recursive traversal can overflow the call stack.
  */
 export function walk(node: Node, visit: (node: Node, parent: Node | undefined) => void | false): void {
     const stack: [Node, Node | undefined][] = [[node, undefined]];
