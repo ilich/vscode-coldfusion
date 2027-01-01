@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import * as path from "path";
 import * as vscode from "vscode";
-import { ScriptContext } from "../parser/ScriptContext";
+import { ScriptContext } from "../editor/ScriptContext";
 import { openCfml } from "./helpers";
 
 const CFML_FILE = path.join(__dirname, "../../resources/test/ScriptContext/cfml_test.cfc");

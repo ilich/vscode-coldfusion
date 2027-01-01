@@ -12,6 +12,9 @@ import javax.script.ScriptEngineFactory;
  * Usage: AstDump (auto|tag|script) file...
  * Output (stdout): one JSON object per line, {"file": ..., "ast": ...} or {"file": ..., "error": ...}.
  * Lucee's own stdout and stderr output is sent to stderr. Run by scripts/lucee-ast.mts.
+ *
+ * Each file gets a new script engine, so nothing one file declares (such as an import) can change how the next
+ * one is parsed. scripts/lucee-ast.mts checks that by recording the goldens twice, in opposite orders.
  */
 public class AstDump {
     public static void main(String[] args) throws Exception {
@@ -21,11 +24,11 @@ public class AstDump {
         String requested = args[0];
         ScriptEngineFactory factory = (ScriptEngineFactory) Class.forName("lucee.runtime.script.CFMLScriptEngineFactory")
                 .getDeclaredConstructor().newInstance();
-        ScriptEngine engine = factory.getScriptEngine();
 
         for (int i = 1; i < args.length; i++) {
             String file = args[i];
             try {
+                ScriptEngine engine = factory.getScriptEngine();
                 String src = new String(Files.readAllBytes(Paths.get(file)), StandardCharsets.UTF_8);
                 String mode = requested.equals("auto") ? detectMode(file, src) : requested;
                 engine.put("src", src);

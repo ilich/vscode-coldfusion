@@ -489,7 +489,12 @@ export type AssignmentOperator =
  */
 export interface VarExpression extends NodeBase {
     kind: "VarExpression";
+    /**
+     * The declared variable, or for anything but a plain `=` the whole expression after `var`: for `var y += 1`
+     * it is the `Assignment` `y += 1`, with no `value`.
+     */
     target: Expression;
+    /** The value of `var x = value`. */
     value?: Expression;
 }
 

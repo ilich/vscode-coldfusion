@@ -265,3 +265,33 @@ export function count(keys: readonly string[]): Map<string, number> {
     }
     return counts;
 }
+
+/** A module that a source file loads: the specifier, and how it is loaded. */
+export interface ModuleReference {
+    specifier: string;
+    /** `import type … from`, which TypeScript erases. */
+    typeOnly: boolean;
+    /** `import(…)` or `require(…)`; the specifier is "" when it isn't a string literal. */
+    dynamic: boolean;
+}
+
+/**
+ * Every module that TypeScript source `text` loads: `import … from`, `export … from` and side-effect `import "…"`,
+ * in either quote style, and every call of `import(…)` or `require(…)`. For the check that the parser runs outside
+ * VS Code.
+ */
+export function moduleReferences(text: string): ModuleReference[] {
+    const found: ModuleReference[] = [];
+    const fromClause = /^[ \t]*(import|export)\b([^;'"`]*?)\bfrom\s*(["'])(.*?)\3/gm;
+    for (const match of text.matchAll(fromClause)) {
+        const typeOnly = match[1] === "import" && /^\s+type\b/.test(match[2]);
+        found.push({ specifier: match[4], typeOnly, dynamic: false });
+    }
+    for (const match of text.matchAll(/^[ \t]*import\s*(["'])(.*?)\1/gm)) {
+        found.push({ specifier: match[2], typeOnly: false, dynamic: false });
+    }
+    for (const match of text.matchAll(/\b(?:import|require)\s*\(\s*(?:(["'`])(.*?)\1)?/g)) {
+        found.push({ specifier: match[2] ?? "", typeOnly: false, dynamic: true });
+    }
+    return found;
+}
