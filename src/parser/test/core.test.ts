@@ -17,7 +17,7 @@ import {
     type ParseOptions,
     type ParseResult,
 } from "../index";
-import { TEST_TAGS, checkInvariants, dump, parseText } from "./helpers";
+import { TEST_TAGS, checkInvariants, dump, moduleReferences, parseText, type ModuleReference } from "./helpers";
 
 const OPTIONS: Required<ParseOptions> = { tags: TEST_TAGS, unquotedAttributeAsString: true };
 
@@ -531,19 +531,60 @@ describe("walk and the test helpers", () => {
 });
 
 describe("parser imports", () => {
+    /** Own modules, and the docs file's types (erased, so nothing is loaded). */
+    function allowed(reference: ModuleReference): boolean {
+        if (reference.dynamic) {
+            return false;
+        }
+        return (
+            reference.specifier.startsWith("./") || (reference.specifier === "../docs/docsFile" && reference.typeOnly)
+        );
+    }
+
+    it("finds every way a file loads a module", () => {
+        const text = [
+            'import "vscode";',
+            "import 'node:fs';",
+            "import * as os from 'os';",
+            'import type { A } from "./ast";',
+            "import type {",
+            "    DocsFile,",
+            '} from "../docs/docsFile";',
+            'import { DocEntry } from "../docs/docsFile";',
+            'export * from "./walk";',
+            "export { x } from 'node:path';",
+            'const p = import("node:child_process");',
+            "const q = require('crypto');",
+            "const r = require(name);",
+            'export const s = "not from here";',
+        ].join("\n");
+        const found = moduleReferences(text).map((reference) => ({ ...reference, allowed: allowed(reference) }));
+        const byName = (specifier: string) => found.filter((reference) => reference.specifier === specifier);
+        assert.deepEqual(
+            found
+                .filter((reference) => reference.allowed)
+                .map((reference) => reference.specifier)
+                .sort(),
+            ["../docs/docsFile", "./ast", "./walk"],
+        );
+        for (const specifier of ["vscode", "node:fs", "os", "node:path", "node:child_process", "crypto", ""]) {
+            assert.ok(byName(specifier).length > 0, `finds ${specifier || "require(name)"}`);
+            assert.ok(
+                byName(specifier).every((reference) => !reference.allowed),
+                `rejects ${specifier}`,
+            );
+        }
+        assert.equal(byName("../docs/docsFile").filter((reference) => !reference.allowed).length, 1, "a value import");
+        assert.equal(byName("not from here").length, 0);
+    });
+
     it("imports only its own modules and the docs file types, so it runs outside VS Code", () => {
         const dir = path.join(__dirname, "..", "..", "..", "src", "parser");
         for (const file of fs.readdirSync(dir).filter((name) => name.endsWith(".ts"))) {
             const text = fs.readFileSync(path.join(dir, file), "utf8");
-            for (const match of text.matchAll(/^(import|export)\b[^;]*?from\s+"([^"]+)"/gms)) {
-                const [statement, , specifier] = match;
-                const allowed =
-                    specifier.startsWith("./") ||
-                    (specifier === "../docs/docsFile" && statement.startsWith("import type"));
-                assert.ok(allowed, `${file} imports "${specifier}"`);
+            for (const reference of moduleReferences(text)) {
+                assert.ok(allowed(reference), `${file} loads "${reference.specifier}"`);
             }
-
-            assert.doesNotMatch(text, /\brequire\(|\bimport\(/, `${file} loads a module at run time`);
         }
     });
 });
