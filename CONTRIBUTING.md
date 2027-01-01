@@ -45,8 +45,9 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 | --- | --- |
 | `pnpm run compile` | Compiles `src/` into `out/`. The extension entry point is `out/cfmlMain.js`. |
 | `pnpm run watch` | Incremental compile. The **Launch Extension** debug config starts it automatically. |
-| `pnpm test` | Runs all tests: `test:unit`, then `test:vscode`. |
+| `pnpm test` | Runs all tests: `test:unit`, `test:parser`, then `test:vscode`. |
 | `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`): the Lucee docs download and sync, and the grammar. Fast. The grammar tests use the VS Code copy in `.vscode-test/` and download it on the first run. |
+| `pnpm run test:parser` | Compiles, then runs the CFML parser tests in `src/parser/test/` (`node --test` on `out/parser/test/`). Fast, no VS Code. |
 | `pnpm run test:vscode` | Compiles, then runs the extension tests inside VS Code. The first run downloads VS Code into `.vscode-test/`. |
 | `pnpm run lint` | oxlint over the whole repository. |
 | `pnpm run format` | Formats files in place with oxfmt. |
