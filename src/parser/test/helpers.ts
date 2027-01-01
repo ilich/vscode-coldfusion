@@ -1,12 +1,18 @@
 // Shared helpers for the parser tests.
 
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import type { DocsFile } from "../../docs/docsFile";
 import {
+    LineIndex,
     children,
     parse,
     walk,
     type Node,
     type ParseResult,
+    sourceKindFor,
+    tagTableFromDocs,
     type SourceKind,
     type TagSyntax,
     type TagSyntaxTable,
@@ -64,6 +70,26 @@ export const TEST_TAGS: TagSyntaxTable = new Map<string, TagSyntax>([
     ["cfcontent", { bodyContent: "free", script: "multiple" }],
 ]);
 
+const ROOT = path.join(__dirname, "..", "..", "..");
+const FILES = path.join(ROOT, "resources", "test", "parser", "files");
+
+/** The tag table of the real Lucee docs, as the extension uses it. */
+export const LUCEE_TAGS: TagSyntaxTable = tagTableFromDocs(
+    JSON.parse(fs.readFileSync(path.join(ROOT, "resources", "docs", "lucee.json"), "utf8")) as DocsFile,
+);
+
+/** The fixture files, with their text and how Lucee reads them. */
+export function fixtures(): { name: string; text: string; kind: SourceKind }[] {
+    return fs
+        .readdirSync(FILES)
+        .filter((name) => /\.(cfm|cfc|cfs)$/.test(name))
+        .sort()
+        .map((name) => {
+            const text = fs.readFileSync(path.join(FILES, name), "utf8");
+            return { name, text, kind: sourceKindFor(name, text) };
+        });
+}
+
 /** Parses `text` with `TEST_TAGS`, checks the invariants and returns the result. */
 export function parseText(text: string, kind: SourceKind = "template"): ParseResult {
     const result = parse(text, kind, { tags: TEST_TAGS });
@@ -76,7 +102,7 @@ function describeNode(node: Node): string {
 }
 
 /**
- * Throws an `AssertionError` unless: the tokens cover the text from 0 to its end without gaps or
+ * Throws an `AssertionError` unless: the parser didn't throw (`crashed`); the tokens cover the text from 0 to its end without gaps or
  * empty tokens; the root covers the whole text; every node lies inside its parent and after its
  * previous sibling, in the field order of `children()` (which never sorts by offset, so swapped
  * or overlapping fields are caught); every `Missing` is zero width; every error lies inside the
@@ -84,6 +110,8 @@ function describeNode(node: Node): string {
  */
 export function checkInvariants(result: ParseResult): void {
     const { text, tokens, errors, root } = result;
+    // The fallback for a parser that threw must never hide a bug in a test.
+    assert.ok(result.crashed === undefined, `the parser threw: ${result.crashed}`);
     let pos = 0;
     for (const token of tokens) {
         assert.ok(token.start === pos, `token ${token.kind} [${token.start}, ${token.end}) should start at ${pos}`);
@@ -157,4 +185,80 @@ export function dump(node: Node, source?: string): string {
         parts.push(dump(child, source));
     }
     return `(${parts.join(" ")})`;
+}
+
+/**
+ * A declaration in a tree: a script component or function, or a cfcomponent or cffunction tag.
+ * `lines` are the lines where it and the nodes around it start: a change there can change what
+ * it is (`new component {` becoming `new compnent {`), so it counts as touching it.
+ */
+export interface Declaration {
+    key: string;
+    start: number;
+    end: number;
+    lines: Set<number>;
+}
+
+export function declarations(result: ParseResult): Declaration[] {
+    const found: Declaration[] = [];
+    const parents = new Map<Node, Node | undefined>();
+    const lines = new LineIndex(result.text);
+    const headerLines = (node: Node): Set<number> => {
+        const set = new Set<number>();
+        for (let n: Node | undefined = node; n && n !== result.root; n = parents.get(n)) {
+            set.add(lines.positionAt(n.start).line);
+        }
+        return set;
+    };
+    walk(result.root, (node, parent) => {
+        parents.set(node, parent);
+        let key: string | undefined;
+        if (node.kind === "FunctionDeclaration" && node.name.kind === "Identifier") {
+            key = `function ${node.name.name}`;
+        } else if (node.kind === "ComponentDeclaration") {
+            key = node.keyword;
+        } else if (node.kind === "Tag" && (node.name === "cffunction" || node.name === "cfcomponent")) {
+            const name = node.attributes.find((a) => a.name.toLowerCase() === "name")?.value;
+            key = `${node.name} ${name ? result.text.slice(name.start, name.end) : ""}`;
+        }
+        if (key !== undefined) {
+            // An inline component starts after its keyword: take the `new` expression's start.
+            const start = parent?.kind === "New" ? parent.start : node.start;
+            found.push({ key, start, end: node.end, lines: headerLines(node) });
+        }
+    });
+    return found;
+}
+
+/**
+ * Where the rest of the text stopped being code: an unclosed comment or tag island runs to the
+ * end, in Lucee too, so nothing after it can be kept. The end of the text when there is none.
+ */
+export function swallowedFrom(result: ParseResult): number {
+    const { text } = result;
+    for (const token of result.tokens) {
+        const t = text.slice(token.start, token.end);
+        if (
+            token.end === text.length &&
+            (((token.kind === "blockComment" || token.kind === "docComment") && !(t.length >= 4 && t.endsWith("*/"))) ||
+                (token.kind === "cfmlComment" && !t.endsWith("--->")))
+        ) {
+            return token.start;
+        }
+    }
+    let from = text.length;
+    walk(result.root, (node) => {
+        if (node.kind === "TagIsland" && node.end === text.length && !text.endsWith("```")) {
+            from = Math.min(from, node.start);
+        }
+    });
+    return from;
+}
+
+export function count(keys: readonly string[]): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const key of keys) {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
 }
