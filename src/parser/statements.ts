@@ -2133,6 +2133,12 @@ function tryImport(ctx: ParserContext): Import | ScriptTag | undefined {
     const start = ctx.pos;
     ctx.take("keyword", 6);
     ctx.skipTrivia("script");
+    // A value starting with `=`, `+` or `-` isn't the tag: `import = 1` is an expression (02 §5.2).
+    const first = ctx.peek();
+    if (first === "=" || first === "+" || first === "-") {
+        ctx.reset(mark);
+        return undefined;
+    }
     const nameEnd = tagIdentifierEnd(ctx, ctx.pos, false);
     if (nameEnd > ctx.pos && char(ctx, triviaEnd(ctx, nameEnd)) === "=") {
         const attributes = parseTagAttributes(ctx, { simple: true });

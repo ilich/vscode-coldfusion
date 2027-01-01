@@ -596,6 +596,50 @@ describe("statements: tags in script", () => {
         assert.equal(d1("include;"), "(ExpressionStatement (Identifier include))");
         assert.equal(run("http('x');").root.body[0].kind, "ExpressionStatement");
         assert.equal(run("cfwhatever = 1;").root.body[0].kind, "ExpressionStatement");
+        assert.equal(
+            d1("import = 1;"),
+            "(ExpressionStatement (Assignment ASSIGN (Identifier import) (NumberLiteral 1)))",
+        );
+        assert.equal(run("import(1);").root.body[0].kind, "ExpressionStatement");
+        // The statement rule declines; what the expression becomes is up to the expression parser.
+        for (const text of ["import += 1;", "import -1;", "lock += 1;", "abort -1;", "cfabort = 1;"]) {
+            const kinds = run(text).root.body.map((b) => b.kind);
+            assert.equal(kinds[0], "ExpressionStatement", text);
+            assert.ok(!kinds.includes("Import") && !kinds.includes("ScriptTag"), text);
+        }
+    });
+
+    it("keeps keywords and declaration words as names when they are assigned", () => {
+        for (const word of [
+            "if",
+            "while",
+            "for",
+            "switch",
+            "function",
+            "static",
+            "final",
+            "abstract",
+            "var",
+            "param",
+            "break",
+            "continue",
+            "component",
+            "interface",
+            "include",
+            "throw",
+        ]) {
+            assert.equal(
+                d1(`${word} = 1;`),
+                `(ExpressionStatement (Assignment ASSIGN (Identifier ${word}) (NumberLiteral 1)))`,
+                word,
+            );
+        }
+        assert.equal(
+            d1("component { property = 1; static = 2; final = 3; }"),
+            "(ComponentDeclaration component (Block (ExpressionStatement (Assignment ASSIGN (Identifier property) (NumberLiteral 1))) " +
+                "(ExpressionStatement (Assignment ASSIGN (Identifier static) (NumberLiteral 2))) " +
+                "(ExpressionStatement (Assignment ASSIGN (Identifier final) (NumberLiteral 3)))))",
+        );
     });
 
     it("reads extension and custom tags", () => {
