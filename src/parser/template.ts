@@ -263,39 +263,29 @@ function parseHashed(ctx: ParserContext, tagEnd: boolean): Expression {
     return expression;
 }
 
-/** Per parse: the offsets of every `"` and of every `'` in the text, in order, found once. */
-const quoteOffsets = new WeakMap<ParserContext, { '"': number[]; "'": number[] }>();
+/**
+ * Per parse and quote: the last search, the first `quote` in the text after `from` (-1 for none).
+ * The cursor only moves forward, so most questions are answered from it.
+ */
+const nextQuotes = new WeakMap<ParserContext, Record<'"' | "'", { from: number; next: number }>>();
 
 /**
- * True when no `quote` follows `at` in the region, so a string opened at `at` can't close. A
- * binary search, so the many region ends of a file of tag islands don't each rescan the text.
+ * True when no `quote` follows `at` in the region, so a string opened at `at` can't close. The
+ * last answer is kept, so the many region ends of a file of tag islands don't each rescan the
+ * text, and a re-parse of a small region doesn't scan the rest of the file first.
  */
 function noQuoteAfter(ctx: ParserContext, at: number, quote: '"' | "'"): boolean {
-    let offsets = quoteOffsets.get(ctx);
-    if (offsets === undefined) {
-        offsets = { '"': [], "'": [] };
-        const { text } = ctx;
-        for (let i = 0; i < text.length; i++) {
-            const c = text[i];
-            if (c === '"' || c === "'") {
-                offsets[c].push(i);
-            }
-        }
-        quoteOffsets.set(ctx, offsets);
+    let found = nextQuotes.get(ctx);
+    if (found === undefined) {
+        found = { '"': { from: -1, next: -1 }, "'": { from: -1, next: -1 } };
+        nextQuotes.set(ctx, found);
     }
-    // The first offset after `at`.
-    const list = offsets[quote];
-    let low = 0;
-    let high = list.length;
-    while (low < high) {
-        const mid = (low + high) >>> 1;
-        if (list[mid] <= at) {
-            low = mid + 1;
-        } else {
-            high = mid;
-        }
+    let last = found[quote];
+    if (last.from < 0 || at < last.from || (last.next >= 0 && at >= last.next)) {
+        last = { from: at, next: ctx.text.indexOf(quote, at + 1) };
+        found[quote] = last;
     }
-    return low === list.length || list[low] >= ctx.end;
+    return last.next < 0 || last.next >= ctx.end;
 }
 
 /**
