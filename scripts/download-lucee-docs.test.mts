@@ -149,6 +149,20 @@ describe("extractDocs and the CLI", () => {
         assert.deepEqual(readDocsSource(dir), { url: zipFile, sha1: sha1(zip) });
     });
 
+    test("--zip with --tld writes both and records the TLD, without network", async () => {
+        const zipFile = path.join(tmp, "lucee-docs-json.zip");
+        const tldFile = path.join(tmp, "core-base.tld");
+        const tld = Buffer.from("<taglib></taglib>");
+        fs.writeFileSync(zipFile, makeZip({ "abs.json": "{}" }));
+        fs.writeFileSync(tldFile, tld);
+
+        const output = await run(["--zip", zipFile, "--tld", tldFile, "--dir", dir]);
+        assert.match(output, /, core-base\.tld SHA-1 [0-9a-f]{8} into /);
+        assert.deepEqual(fs.readFileSync(path.join(dir, "core-base.tld")), tld);
+        assert.equal(readDocsSource(dir)?.tld?.sha1, sha1(tld));
+        assert.ok(fs.existsSync(path.join(dir, "abs.json")));
+    });
+
     test("rejects unknown options", async () => {
         await assert.rejects(run(["--out", dir]), /Unknown option '--out'/);
     });

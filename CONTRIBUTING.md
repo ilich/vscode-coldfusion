@@ -90,6 +90,7 @@ src/
 scripts/
   download-lucee-docs.mts     Downloads and extracts the Lucee docs: pnpm run download:lucee-docs
   zip.mts                     Minimal zip reader used by the download
+  lucee-tld.mts               Reads the tag syntax facts (body content, script form) from Lucee's core-base.tld
   lucee-docs.mts              Turns Lucee docs data into snippets, grammar tag names and the docs file (pure functions)
   sync-lucee-docs.mts         Command-line entry point: pnpm run sync:lucee-docs / snippets / grammar
   download-lucee-docs.test.mts  Unit tests for the download and the zip reader
@@ -196,7 +197,7 @@ The docs aren't committed. To sync after the Lucee docs change:
     pnpm run download:lucee-docs
     ```
 
-    It downloads the archive, checks it against the SHA-1 that Lucee publishes next to it ([lucee-docs-json.sha1](https://docs.lucee.org/lucee-docs-json.sha1)), and replaces `vendor/lucee-docs/` with its JSON files. It also writes `vendor/lucee-docs/.source.json` with the URL, SHA-1 and `Last-Modified` date of the archive, which the sync reports. `--dir <dir>` extracts somewhere else, and `--zip <file>` extracts an archive you already have instead of downloading.
+    It downloads the archive, checks it against the SHA-1 that Lucee publishes next to it ([lucee-docs-json.sha1](https://docs.lucee.org/lucee-docs-json.sha1)), and replaces `vendor/lucee-docs/` with its JSON files. It also downloads Lucee's `core-base.tld` (the core tag library, pinned to a commit in `LUCEE_TLD_URL`) into the same folder, and writes `vendor/lucee-docs/.source.json` with the URL, SHA-1 and `Last-Modified` date of the archive and the URL and SHA-1 of the TLD, which the sync reports. The TLD is data: the sync reads it with `scripts/lucee-tld.mts` and stores per-tag syntax facts for the parser (`tagSyntax`: body content, script form, expression attribute) on the matching tags in the docs file. Tags the TLD doesn't define (extension tags such as `cfmail`) have none. `--dir <dir>` extracts somewhere else, `--zip <file>` extracts an archive you already have instead of downloading (and then skips the TLD unless you pass `--tld <file>` too).
 
 2. Run the sync:
 
