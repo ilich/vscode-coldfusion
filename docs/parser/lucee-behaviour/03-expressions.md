@@ -599,11 +599,15 @@ Rules (`Expr.java:1627-1688`, `1028-1076`, `1333-1369`):
   `(`" rule so that
 
   ```cfml
-  x = y
+  x = f()
   (z).run();
   ```
 
-  remains two statements.
+  remains two statements. The rule is only for immediate calls: a name or a
+  member name followed by `(` on the next line **is** a call. Probed on Lucee
+  7.1.2.195: `x = y\n(z).run();` is one statement, `y(z).run()`, and
+  `x = a.b\n(1);` calls `a.b(1)`, while `x = f()\n(1);` and `x = (a)\n(1);`
+  are two statements.
 
 **Argument list** (`Expr.java:2096-2142`):
 
@@ -744,8 +748,11 @@ assignment (`Script.java:2586-2598`).
   boundary check, i.e. `x mod= 3` works but `x mod = 3` is `x mod (= 3)` →
   error.
 * Only recognised when the operand **immediately to the left at that
-  precedence level** is a variable. `a + b += 1` therefore parses as
-  `a + (b += 1)`; `(a) += 1` is an error.
+  precedence level** is a variable. Probed on Lucee 7.1.2.195: `a + b += 1`
+  and `a * b += 1` are errors (the operand to the left of `+=` is `a + b`),
+  `"a" += 1` is an error, while `(a) += 1`, `f() += 1` and `a.b[1] += 1`
+  parse (`PLUS_ASSIGN`). `a & b += 1` is `a & (b += 1)`, because `b` is the
+  left operand at the additive level.
 * The right-hand side is a full assignment expression (right-associative):
   `a += b -= 1`.
 * There is no `^=`, `&&=`, `||=`, `??=`.
@@ -1171,3 +1178,11 @@ Other behaviour found while probing:
   `EXPONENT`, `INTDIV`. A unary `!`/`not` is `UnaryExpression NOT` over a `CastExpression boolean`, `-b` is `NEGATE`
   over a `CastExpression number`.
 * `x++` and `++y` are `UpdateExpression` with `prefix` false and true.
+* `x = a == !b;` and `x = - -5;` fail ("Invalid Construct"): `!` is not accepted as the operand of a comparison,
+  and a sign takes a primary, not another sign.
+* `a\n++b;` fails with "Missing [;] or [line feed]": the `++` is read as a postfix on `a`.
+* A function listener `loadData() : function(r){};` parses; the AST dump drops the listener. `x = {a: f() : g};`
+  parses (the listener `g` is dropped too), and `x = [f(): 1];` fails with "Number [1] cannot be used as
+  listeners".
+* `x = y ?. z;` is a `MemberExpression` with `optional:true` (whitespace between `?.` and the name is fine).
+* `x = new Foo\n();` is `NewExpression`: a line break before the `(` of `new` is fine.

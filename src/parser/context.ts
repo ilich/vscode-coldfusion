@@ -131,6 +131,15 @@ export class ParserContext {
     readonly tagPrefixes: string[] = [];
 
     private regionEnd: number;
+
+    /**
+     * True once a sub-parser fell back to a cheaper, less exact reading to stay linear on
+     * garbage (the expression prescans' budget, 03-expressions). The result then depends on text
+     * far from where it differs, so an incremental reparse must not reuse any of this parse.
+     * Never reset, not even by `reset()`.
+     */
+    degraded = false;
+
     private suppressed = false;
     private tooDeepReported = false;
     private depth = 0;
@@ -378,6 +387,29 @@ export class ParserContext {
         this.error("unexpected", `unexpected ${describe(this.text.slice(start, stopAt))}`, start, stopAt);
         this.take("error", stopAt - start);
         return { kind: "ErrorNode", start, end: this.pos };
+    }
+
+    /**
+     * Goes one level deeper, like `nest()` but without callbacks, for hot recursive paths where
+     * every stack frame counts (the expression parser). Returns false at depth `MAX_DEPTH`, with
+     * the same single `tooDeep` report as `nest()`; the caller should then skip the rest of the
+     * construct and must not call `leave()`. After a true result, call `leave()` exactly once.
+     */
+    enter(): boolean {
+        if (this.depth >= MAX_DEPTH) {
+            if (!this.tooDeepReported) {
+                this.tooDeepReported = true;
+                this.push("tooDeep", "nesting is too deep", this.pos, Math.min(this.pos + 1, this.end));
+            }
+            return false;
+        }
+        this.depth++;
+        return true;
+    }
+
+    /** Leaves the level entered with a successful `enter()`. */
+    leave(): void {
+        this.depth--;
     }
 
     /**
