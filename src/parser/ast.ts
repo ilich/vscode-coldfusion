@@ -53,6 +53,8 @@ export interface Tag extends NodeBase {
     attributes: Attribute[];
     /** The attribute of tags whose attribute is one expression (cfset, cfif, cfreturn …). */
     expression?: Expression;
+    /** `<cfset var x = …>`: the expression declares a local variable. */
+    declaresVar?: boolean;
     /** Written with `/>`. */
     selfClosing: boolean;
     body?: TemplateNode[];

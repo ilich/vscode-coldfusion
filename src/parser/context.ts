@@ -4,6 +4,7 @@
 import type { ErrorNode, Missing } from "./ast";
 import type { ErrorCode, SyntaxError } from "./errors";
 import type { ParseOptions } from "./index";
+import { LineIndex } from "./lineIndex";
 import type { TagSyntaxTable } from "./tagData";
 import { isTrivia, type Token, type TokenKind } from "./tokens";
 
@@ -18,6 +19,7 @@ export interface Mark {
 }
 
 interface SavedMark extends Mark {
+    readonly missingAt: number;
     readonly suppressed: boolean;
     readonly tooDeepReported: boolean;
 }
@@ -32,6 +34,8 @@ export interface ContextFlags {
     inHash: boolean;
     /** Script inside `<cfscript>`: every statement list stops at `</cfscript>`. */
     inCfscript?: boolean;
+    /** A script component file (`.cfc`), whose top level holds a component or interface. */
+    componentFile?: boolean;
 }
 
 /** `$`, `_`, ASCII letters, `€` and `£` (03-expressions §2.3). */
@@ -142,6 +146,9 @@ export class ParserContext {
 
     private suppressed = false;
     private tooDeepReported = false;
+    private missingAt = -1;
+    /** Built on the first error, to tell whether two errors are on one line. */
+    private lines: LineIndex | undefined;
     private depth = 0;
 
     constructor(text: string, options: Required<ParseOptions>, start = 0, end = text.length) {
@@ -153,6 +160,14 @@ export class ParserContext {
         this.pos = this.start;
     }
 
+    /**
+     * True when an error was reported and no significant token has been read since: what comes
+     * next is probably part of the same mistake (see the class comment).
+     */
+    get errorPending(): boolean {
+        return this.suppressed;
+    }
+
     /** True at the end of the region. */
     get eof(): boolean {
         return this.pos >= this.end;
@@ -161,7 +176,7 @@ export class ParserContext {
     /** The character (UTF-16 code unit) `offset` after the cursor, or "" outside the region. */
     peek(offset = 0): string {
         const i = this.pos + offset;
-        return i >= 0 && i < this.end ? this.text[i] : "";
+        return i >= this.start && i < this.end ? this.text[i] : "";
     }
 
     /** True when `s` is next, ignoring ASCII case. */
@@ -271,7 +286,8 @@ export class ParserContext {
                 const kind = this.peek(2) === "*" ? "docComment" : "blockComment";
                 if (close < 0 || close + 2 > this.end) {
                     this.take(kind, this.end - start);
-                    this.error("unclosed", "unclosed comment", start, start + 2);
+                    // Reported even when an error is pending: it hides the rest of the region.
+                    this.push("unclosed", "unclosed comment", start, start + 2);
                 } else {
                     this.take(kind, close + 2 - start);
                 }
@@ -281,7 +297,7 @@ export class ParserContext {
                 const scan = scanCfmlComment(this.text, start, this.end);
                 this.take("cfmlComment", scan.end - start);
                 if (!scan.closed) {
-                    this.error("unclosed", "unclosed comment", start, start + 5);
+                    this.push("unclosed", "unclosed comment", start, start + 5);
                 }
                 newline = false;
             } else {
@@ -297,18 +313,23 @@ export class ParserContext {
             pos: this.pos,
             tokens: this.tokens.length,
             errors: this.errors.length,
+            missingAt: this.missingAt,
             suppressed: this.suppressed,
             tooDeepReported: this.tooDeepReported,
         };
         return mark;
     }
 
-    /** Goes back to a mark from `mark()`: restores the cursor and drops later tokens and errors. */
+    /**
+     * Goes back to a mark from `mark()`: restores the cursor and drops later tokens and errors.
+     * Flags are not restored: change them only with `withFlags()`, which restores them itself.
+     */
     reset(mark: Mark): void {
         const saved = mark as SavedMark;
         this.pos = saved.pos;
         this.tokens.length = Math.min(this.tokens.length, saved.tokens);
         this.errors.length = Math.min(this.errors.length, saved.errors);
+        this.missingAt = saved.missingAt;
         this.suppressed = saved.suppressed;
         this.tooDeepReported = saved.tooDeepReported;
     }
@@ -344,8 +365,25 @@ export class ParserContext {
         }
     }
 
+    /**
+     * Where the last construct read so far ends: the end of the last significant (non-trivia)
+     * token, or a `Missing` node made after it, which sits after the trivia before the cursor.
+     * A node that ends where its content ends takes this, so its last child stays inside it.
+     */
+    significantEnd(): number {
+        let end = this.start;
+        for (let i = this.tokens.length - 1; i >= 0; i--) {
+            if (!isTrivia(this.tokens[i].kind)) {
+                end = this.tokens[i].end;
+                break;
+            }
+        }
+        return this.missingAt > end && this.missingAt <= this.pos ? this.missingAt : end;
+    }
+
     /** A zero-width `Missing` node at the cursor, with an "expected <x>" error. */
     missing(expected: string): Missing {
+        this.missingAt = this.pos;
         this.error("expected", `expected ${expected}`, this.pos, this.pos);
         return { kind: "Missing", start: this.pos, end: this.pos, expected };
     }
@@ -448,32 +486,6 @@ export class ParserContext {
         }
     }
 
-    /**
-     * Runs `parse` on a context over `[pos, end)` of the same text, with the same flags and depth,
-     * then moves this cursor to `end`: the sub-context's tokens and errors are added to this
-     * one's, and text it left unread becomes one `error` token. For a construct whose end is known
-     * before its content is parsed (a tag island), so the content's parser can't read past it.
-     */
-    region<T>(end: number, parse: (sub: ParserContext) => T): T {
-        const sub = new ParserContext(this.text, this.options, this.pos, Math.max(this.pos, Math.min(end, this.end)));
-        sub.flags = { ...this.flags };
-        sub.depth = this.depth;
-        sub.tooDeepReported = this.tooDeepReported;
-        sub.suppressed = this.suppressed;
-        const result = parse(sub);
-        sub.recover(() => false);
-        for (const token of sub.tokens) {
-            this.tokens.push(token);
-        }
-        for (const error of sub.errors) {
-            this.errors.push(error);
-        }
-        this.pos = sub.end;
-        this.suppressed = sub.suppressed;
-        this.tooDeepReported = sub.tooDeepReported;
-        return result;
-    }
-
     /** Runs `parse` with some flags changed, and restores them after. */
     withFlags<T>(flags: Partial<ContextFlags>, parse: () => T): T {
         const saved = this.flags;
@@ -485,12 +497,24 @@ export class ParserContext {
         }
     }
 
+    /**
+     * Records an error, unless the previous error starts on the same line: a second error on a
+     * line is almost always a consequence of the first, so each line reports at most one (the
+     * first overflow of `nest()` excepted, which is always reported).
+     */
     private push(code: ErrorCode, message: string, start: number, end: number): void {
         const length = this.text.length;
         const s = Math.max(0, Math.min(start, length));
         const e = Math.max(s, Math.min(end, length));
-        this.errors.push({ code, message, start: s, end: e });
         this.suppressed = true;
+        const previous = this.errors[this.errors.length - 1];
+        if (previous !== undefined && code !== "tooDeep" && previous.code !== "tooDeep") {
+            this.lines ??= new LineIndex(this.text);
+            if (this.lines.positionAt(previous.start).line === this.lines.positionAt(s).line) {
+                return;
+            }
+        }
+        this.errors.push({ code, message, start: s, end: e });
     }
 }
 

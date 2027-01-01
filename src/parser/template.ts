@@ -19,7 +19,7 @@ import type {
     Text,
     UnquotedValue,
 } from "./ast";
-import { MAX_DEPTH, scanCfmlComment, type ContextFlags, type ParserContext } from "./context";
+import { MAX_DEPTH, isIdentifierStart, scanCfmlComment, type ContextFlags, type ParserContext } from "./context";
 import { parseExpression } from "./expressions";
 import { parseScript } from "./statements";
 
@@ -256,6 +256,36 @@ function noQuoteAfter(ctx: ParserContext, at: number, quote: '"' | "'"): boolean
 }
 
 /**
+ * True when the value opened at `start` closes on a later line, right before a name (an
+ * attribute's value, once a quote is missing: `a="x>⏎<cftag b="y"`). Valid markup doesn't do
+ * that. Only what lies before the value's line end and its close is read.
+ */
+function quoteSwapped(ctx: ParserContext, start: number, quote: string): boolean {
+    const { text } = ctx;
+    let i = start + 1;
+    let multiLine = false;
+    while (i < ctx.end) {
+        const c = text[i];
+        if (c === "\n" || c === "\r") {
+            multiLine = true;
+            break;
+        }
+        if (c === quote) {
+            if (text[i + 1] !== quote) {
+                return false;
+            }
+            i++;
+        }
+        i++;
+    }
+    if (!multiLine) {
+        return false;
+    }
+    const close = text.indexOf(quote, i);
+    return close >= 0 && close + 1 < ctx.end && isTagNamePart(text.charCodeAt(close + 1));
+}
+
+/**
  * A quoted attribute value at the cursor: a doubled quote is a quote, `##` is `#`, and `#…#` is
  * an interpolation. Nothing after the closing quote belongs to it (01 §4.5).
  *
@@ -266,7 +296,12 @@ function parseQuoted(ctx: ParserContext): StringLiteral {
     const { text, end } = ctx;
     const start = ctx.pos;
     const quote = ctx.peek() === "'" ? "'" : '"';
-    const toLineEnd = noQuoteAfter(ctx, start, quote);
+    let toLineEnd = noQuoteAfter(ctx, start, quote);
+    if (!toLineEnd && (ctx.errorPending || quoteSwapped(ctx, start, quote))) {
+        // A missing quote swaps what is a value and what is markup for the rest of the file;
+        // keep the value to its line (recovery, docs/parser/deviations.md).
+        toLineEnd = true;
+    }
     ctx.take("stringQuote", 1);
     const parts: (StringText | Interpolation)[] = [];
     for (;;) {
@@ -413,6 +448,19 @@ function parseExpressionAttribute(ctx: ParserContext, tag: Tag): void {
     if (ctx.eof || atTagClose(ctx) || atTag(ctx)) {
         return;
     }
+    // `<cfset var x = 1>` declares a local variable; `var = 1` and `var.x` are variables.
+    if (tag.name === "cfset" && ctx.atWord("var")) {
+        const after = ctx.pos + 3;
+        let i = after;
+        while (i < ctx.end && isWhitespace(ctx.text.charCodeAt(i))) {
+            i++;
+        }
+        if (i > after && i < ctx.end && isIdentifierStart(ctx.text.charCodeAt(i))) {
+            ctx.take("keyword", 3);
+            ctx.skipTrivia("tag");
+            tag.declaresVar = true;
+        }
+    }
     tag.expression = ctx.withFlags({ inTagAttribute: true }, () => parseExpression(ctx, { tagEnd: true }));
     ctx.skipTrivia("tag");
     if (!ctx.eof && !atTagClose(ctx) && !atTag(ctx)) {
@@ -493,7 +541,8 @@ function parseScriptBody(ctx: ParserContext, tag: Tag): void {
             tag.endTag = parseEndTag(ctx, endName);
             return;
         }
-        if (ctx.eof) {
+        // At the end, or at a tag the script stopped at (its end tag is damaged), the body ends.
+        if (ctx.eof || atTag(ctx)) {
             ctx.error("unclosed", `<${tag.name}> has no end tag`, tag.start, tag.nameEnd);
             return;
         }
@@ -662,7 +711,13 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
         } else if (tag.name === "cfwhile") {
             parseWhileAttributes(ctx, tag);
         } else {
+            const mark = ctx.mark();
             parseAttributes(ctx, tag);
+            if (info.script && (ctx.errors.length > mark.errors || !atTagClose(ctx))) {
+                // `<cfscript` without its `>`: the script starts right after the name (recovery).
+                ctx.reset(mark);
+                tag.attributes = [];
+            }
         }
         const closed = closeStartTag(ctx, tag);
         tag.end = ctx.pos;
@@ -721,18 +776,20 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
         });
     };
 
-    /** The end tag at the cursor closes the open tag at `index`, and every tag above it. */
+    /**
+     * The end tag at the cursor closes the open tag at `index`, and every tag above it. Of the
+     * must-body tags it leaves unclosed, only the innermost is reported (`mismatchedEndTag`), once:
+     * the others usually follow from the same mistake, and are reported in turn once it is fixed.
+     */
     const closeDownTo = (index: number, tagName: TagName): void => {
-        let first = true;
+        let reported = false;
         while (stack.length - 1 > index) {
             closeTop(undefined, (tag) => {
-                const message = `<${tag.name}> is not closed before </${tagName.name}>`;
-                if (first) {
-                    ctx.error("unclosed", message, tag.start, tag.nameEnd);
-                } else {
-                    ctx.forceError("unclosed", message, tag.start, tag.nameEnd);
+                if (!reported) {
+                    const message = `<${tag.name}> is not closed before </${tagName.name}>`;
+                    ctx.forceError("mismatchedEndTag", message, tag.start, tag.nameEnd);
+                    reported = true;
                 }
-                first = false;
             });
         }
         closeTop(parseEndTag(ctx, tagName));
@@ -812,8 +869,15 @@ function parseRegion(ctx: ParserContext): TemplateNode[] {
         }
         i++;
     }
+    // At the end, likewise, only the innermost must-body tag without an end tag is reported.
+    let reported = false;
     while (stack.length > 1) {
-        closeTop(undefined, (tag) => ctx.error("unclosed", `<${tag.name}> has no end tag`, tag.start, tag.nameEnd));
+        closeTop(undefined, (tag) => {
+            if (!reported) {
+                ctx.error("unclosed", `<${tag.name}> has no end tag`, tag.start, tag.nameEnd);
+                reported = true;
+            }
+        });
     }
     return root.body;
 }

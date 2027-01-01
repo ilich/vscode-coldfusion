@@ -48,16 +48,63 @@ export interface ParseResult {
      * full parse when the previous or the new result has it.
      */
     degraded?: true;
+    /**
+     * Set when the parser threw, which is a bug: the result is then one `ErrorNode` over the
+     * whole text, with one `error` token and one error, so callers still get a lossless result.
+     * The message of what was thrown.
+     */
+    crashed?: string;
 }
 
-/** Parses `text`. Never throws; the tokens always cover the whole text. */
+let testHook: ((ctx: ParserContext) => void) | undefined;
+
+/**
+ * Runs `hook` at the start of every parse, inside its safety net; `undefined` removes it. For the
+ * tests of the fallback only (a hook that throws).
+ * @internal
+ */
+export function setParseHookForTesting(hook: ((ctx: ParserContext) => void) | undefined): void {
+    testHook = hook;
+}
+
+/**
+ * Parses `text`. Never throws; the tokens always cover the whole text. Should a sub-parser throw
+ * anyway (a bug), the result is a fallback with `crashed` set.
+ */
 export function parse(text: string, kind: SourceKind, options: ParseOptions): ParseResult {
+    try {
+        return parseOrThrow(text, kind, options);
+    } catch (error) {
+        const body = text.length > 0 ? [{ kind: "ErrorNode" as const, start: 0, end: text.length }] : [];
+        const root: SourceFile =
+            kind === "template"
+                ? { kind: "TemplateFile", start: 0, end: text.length, body }
+                : { kind: "ScriptFile", start: 0, end: text.length, body };
+        return {
+            text,
+            kind,
+            root,
+            tokens: text.length > 0 ? [{ kind: "error", start: 0, end: text.length }] : [],
+            errors: [{ code: "unexpected", message: "the parser failed on this file", start: 0, end: 0 }],
+            lineIndex: new LineIndex(text),
+            degraded: true,
+            crashed: error instanceof Error ? error.message : String(error),
+        };
+    }
+}
+
+function parseOrThrow(text: string, kind: SourceKind, options: ParseOptions): ParseResult {
     const ctx = new ParserContext(text, {
         tags: options.tags,
         unquotedAttributeAsString: options.unquotedAttributeAsString ?? true,
     });
+    testHook?.(ctx);
     let root: SourceFile;
     if (kind === "template") {
+        // A BOM is trivia, as in script (Lucee drops it when it reads the file).
+        if (text.charCodeAt(0) === 0xfeff) {
+            ctx.take("whitespace", 1);
+        }
         const body: TemplateNode[] = parseTemplate(ctx, () => false);
         const rest = skipRest(ctx);
         if (rest) {
@@ -65,6 +112,9 @@ export function parse(text: string, kind: SourceKind, options: ParseOptions): Pa
         }
         root = { kind: "TemplateFile", start: 0, end: text.length, body };
     } else {
+        if (kind === "component") {
+            ctx.flags = { ...ctx.flags, componentFile: true };
+        }
         const body: Statement[] = parseScript(ctx, "end");
         const rest = skipRest(ctx);
         if (rest) {

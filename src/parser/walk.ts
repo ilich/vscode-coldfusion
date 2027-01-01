@@ -12,7 +12,7 @@ function isNode(value: unknown): value is Node {
  * down for kinds whose fields are built in any order. Fields not listed here come after, in the
  * order they appear on the object.
  */
-const SOURCE_ORDER: Readonly<Record<string, readonly string[]>> = {
+const SOURCE_ORDER: { readonly [K in Node["kind"]]?: readonly (keyof Extract<Node, { kind: K }> & string)[] } = {
     Tag: ["attributes", "expression", "body", "script", "endTag"],
     VarStatement: ["target", "value"],
     If: ["test", "consequent", "alternate"],
@@ -60,7 +60,7 @@ function collect(value: unknown, into: Node[]): void {
  */
 export function children(node: Node): Node[] {
     const result: Node[] = [];
-    const order = SOURCE_ORDER[node.kind];
+    const order: readonly string[] | undefined = SOURCE_ORDER[node.kind];
     const record = node as unknown as Record<string, unknown>;
     if (order) {
         for (const key of order) {
