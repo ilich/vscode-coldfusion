@@ -469,7 +469,10 @@ For a tag with a body that is not tag-dependent, opened with `>`:
         tag. The position is reset to the start tag's `<`;
       * if the body is `free`, **move all parsed body statements to the parent** so they follow
         the tag as siblings. The tag keeps no body. Run its execute-phase evaluator and stop.
-   3. Consume `</` (whitespace is tolerated between the `<` and the `/`).
+   3. Consume `</`. **Probe (Lucee 7.1.2.195):** no whitespace is allowed between `<` and `/`, nor
+      between `/` and the name: `<cfif x>a< /cfif>` and `<cfif x>a</ cfif>` both fail with "no
+      matching end tag found for tag [cfif]" (the body parser stops only at `</` directly followed
+      by the name, so such text is literal).
    4. Match a namespace after `</`:
       * **No TL matches** (for example `</div>`): emit `</` as text **into this tag's body** and
         go back to step 2.1.
@@ -517,7 +520,9 @@ belongs to someone else, or the file ends, the would-be body is turned back into
 * The script parser gets the cursor right after `>`, together with the tag's full name. It parses
   statements until, **at a statement boundary**, it sees `</` + optional whitespace + that full
   name, case-insensitive (`AbstrCFMLScriptTransformer.java:2746-2750`). A `</cfscript>` inside a
-  script string literal or comment therefore does not end the body.
+  script string literal or comment therefore does not end the body. **Probe (Lucee 7.1.2.195):**
+  whitespace after `</` is not accepted in practice: `<cfscript>x=1;</ cfscript>` fails with
+  "invalid construct" at the `</`.
 * Back in the tag parser: `</` must follow. If it does not, it is an **error** ("invalid
   construct"). If the script body contained a component, a special component-flavoured error is
   raised, which the file-level retry logic does not retry (§4.16). After `</`, the namespace must

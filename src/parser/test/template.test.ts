@@ -529,6 +529,52 @@ describe("parseTemplate", () => {
             ["unclosed"],
         );
     });
+
+    /** Parses `text` as a tag island would: up to three backticks. */
+    function island(text: string): { ctx: ParserContext; nodes: string[] } {
+        const ctx = new ParserContext(text, { tags: TEST_TAGS, unquotedAttributeAsString: true });
+        const nodes = parseTemplate(ctx, (c) => c.at("```")).map((n) => dump(n, text));
+        return { ctx, nodes };
+    }
+
+    it("doesn't read past `until` inside a tag, a string or a body", () => {
+        for (const text of [
+            '<cfset x = "```; y = "a";',
+            '<cfhttp url="x```" method="get">',
+            "<cfhttp url=x```>",
+            "<cfoutput```</cfoutput>",
+            "<cfoutput>#x```#</cfoutput>",
+            "<!--- a ```--->",
+            "<cfscript>x = 1;```</cfscript>",
+            '<cfoutput><cfhttp url="a">```</cfoutput>',
+        ]) {
+            const { ctx } = island(text);
+            assert.equal(ctx.pos, text.indexOf("```"), text);
+            assert.ok(ctx.errors.length <= 1, `${text}: ${JSON.stringify(ctx.errors)}`);
+            for (const token of ctx.tokens) {
+                assert.ok(token.end <= text.indexOf("```"), `${text}: a token crosses the backticks`);
+            }
+        }
+    });
+
+    it("stops skipping junk in a start tag at `until`", () => {
+        // Two errors: the junk, then the start tag that isn't closed. Task 7: with the real
+        // expression parser, `<cfif a GT` gives one.
+        for (const text of ["<cfhttp & ```>", "<cfif a GT ```>"]) {
+            const { ctx } = island(text);
+            assert.equal(ctx.pos, text.indexOf("```"), text);
+        }
+    });
+
+    it("reports a tag left unclosed right before `until` once", () => {
+        const { ctx, nodes } = island('<cfoutput><cfset x = 1>```"');
+        assert.deepEqual(
+            ctx.errors.map((e) => e.code),
+            ["unclosed"],
+        );
+        assert.deepEqual(nodes, ["(Tag cfoutput (Tag cfset (Assignment ASSIGN (Identifier x) (NumberLiteral 1))))"]);
+        assert.equal(ctx.end, 27, "the region's end is restored");
+    });
 });
 
 describe("template recovery", () => {
@@ -589,6 +635,12 @@ describe("template recovery", () => {
         ]);
         // A string that a later quote closes may span lines.
         assert.deepEqual(codes(parseText('<cfhttp url="a\nb">"')), []);
+    });
+
+    it("doesn't close a tag with whitespace after `<` or `</`, as Lucee", () => {
+        for (const text of ["<cfif x>a< /cfif>", "<cfif x>a</ cfif>", "<cfscript>x = 1;</ cfscript>"]) {
+            assert.deepEqual(codes(parseText(text)), ["unclosed"], text);
+        }
     });
 
     it("reports an end tag that isn't closed", () => {

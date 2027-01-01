@@ -27,6 +27,10 @@ everything about recovery is ours and isn't listed here unless it changes how va
 - **Not checked:** duplicate, unknown and required attributes, attribute counts, the post-pass evaluator rules
   (`cfelse` outside `cfif`, `cfargument` outside `cffunction`, `cfcomponent` placement …) and unimplemented tags
   (`cfdiv`). Lucee reports them; they are semantic checks for later.
+- **Comments are nodes.** A `<!--- --->` in template text is a `Comment` node in the body (and a `cfmlComment`
+  token); Lucee drops comments and leaves no node (01 §4.1). The editor needs them for folding, outline and
+  formatting, and the tree stays lossless. Text on either side of a comment stays two `Text` nodes, as in Lucee.
+  Comments inside a start tag are trivia tokens only.
 - **Recovery (ours):** a start tag that isn't closed ends where its attributes end, with one error, and its body is
   read as if it were closed. Text the parser can't read inside a start tag becomes error tokens inside the tag's
   range, with no node. A quoted attribute value with no quote of its kind anywhere after it ends at the end of its

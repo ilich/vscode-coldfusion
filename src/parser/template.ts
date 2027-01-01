@@ -241,15 +241,15 @@ function parseHashed(ctx: ParserContext, tagEnd: boolean): Expression {
     return expression;
 }
 
-/** The offset of the last `"` and of the last `'` of each text, found once per parse. */
-const lastQuotes = new WeakMap<ParserContext, { '"': number; "'": number }>();
+/** The offset of the last `"` and of the last `'` before the region's end, found once per end. */
+const lastQuotes = new WeakMap<ParserContext, { end: number; '"': number; "'": number }>();
 
 /** True when no `quote` follows `at` in the region, so a string opened at `at` can't close. */
 function noQuoteAfter(ctx: ParserContext, at: number, quote: '"' | "'"): boolean {
     let last = lastQuotes.get(ctx);
-    if (last === undefined) {
+    if (last === undefined || last.end !== ctx.end) {
         const from = ctx.end - 1;
-        last = { '"': ctx.text.lastIndexOf('"', from), "'": ctx.text.lastIndexOf("'", from) };
+        last = { end: ctx.end, '"': ctx.text.lastIndexOf('"', from), "'": ctx.text.lastIndexOf("'", from) };
         lastQuotes.set(ctx, last);
     }
     return last[quote] <= at;
@@ -569,8 +569,27 @@ function addImport(ctx: ParserContext, tag: Tag): void {
 /**
  * Parses template nodes until `until(ctx)` is true or the region ends. Tags still open then are
  * closed: a free-body tag implicitly (its body becomes its siblings), any other with an error.
+ *
+ * `until` is asked at each offset from the cursor on, once, before anything is parsed: the
+ * template ends at the first offset where it holds, wherever that is (in text, inside a tag, a
+ * string, a comment or a cfscript body), so nothing reads past it.
  */
 export function parseTemplate(ctx: ParserContext, until: (ctx: ParserContext) => boolean): TemplateNode[] {
+    const start = ctx.pos;
+    let limit = start;
+    while (limit < ctx.end) {
+        ctx.pos = limit;
+        if (until(ctx)) {
+            break;
+        }
+        limit++;
+    }
+    ctx.pos = start;
+    return ctx.withEnd(limit, () => parseRegion(ctx));
+}
+
+/** Parses template nodes to the end of the region. */
+function parseRegion(ctx: ParserContext): TemplateNode[] {
     const { text } = ctx;
     const root: Frame = {
         tag: undefined,
@@ -582,14 +601,6 @@ export function parseTemplate(ctx: ParserContext, until: (ctx: ParserContext) =>
     };
     const stack: Frame[] = [root];
     const top = (): Frame => stack[stack.length - 1];
-
-    const untilAt = (i: number): boolean => {
-        const saved = ctx.pos;
-        ctx.pos = i;
-        const stop = until(ctx);
-        ctx.pos = saved;
-        return stop;
-    };
 
     /** Takes the pending text, from the cursor to `i`, as one Text node. */
     const flushText = (i: number): void => {
@@ -740,7 +751,7 @@ export function parseTemplate(ctx: ParserContext, until: (ctx: ParserContext) =>
     // The cursor stays at the start of the pending text while `i` scans ahead.
     let i = ctx.pos;
     for (;;) {
-        if (i >= ctx.end || untilAt(i)) {
+        if (i >= ctx.end) {
             flushText(i);
             break;
         }
