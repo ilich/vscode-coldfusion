@@ -1,6 +1,6 @@
 # Contributing
 
-This guide covers working on the extension: setup, building, testing, syncing the CFML snippets and grammar with the Lucee docs, and packaging. The user-facing documentation is in [README.md](README.md), which is also the Visual Studio Marketplace page, so keep development notes here.
+This guide covers working on the extension: setup, building, testing, syncing the CFML snippets and grammar with the Lucee docs, the CFML parser, and packaging. The user-facing documentation is in [README.md](README.md), which is also the Visual Studio Marketplace page, so keep development notes here.
 
 ## Prerequisites
 
@@ -46,7 +46,7 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 | `pnpm run compile` | Compiles `src/` into `out/`. The extension entry point is `out/cfmlMain.js`. |
 | `pnpm run watch` | Incremental compile. The **Launch Extension** debug config starts it automatically. |
 | `pnpm test` | Runs all tests: `test:unit`, `test:parser`, then `test:vscode`. |
-| `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`): the Lucee docs download and sync, and the grammar. Fast. The grammar tests use the VS Code copy in `.vscode-test/` and download it on the first run. |
+| `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`): the Lucee docs download and sync, the grammar, and the stability check of the Lucee goldens. Fast. The grammar tests use the VS Code copy in `.vscode-test/` and download it on the first run. |
 | `pnpm run test:parser` | Compiles, then runs the CFML parser tests in `src/parser/test/` (`node --test` on `out/parser/test/`). Fast, no VS Code. |
 | `pnpm run test:vscode` | Compiles, then runs the extension tests inside VS Code. The first run downloads VS Code into `.vscode-test/`. |
 | `pnpm run lint` | oxlint over the whole repository. |
@@ -59,6 +59,8 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 | `pnpm run sync:lucee-docs` | Syncs the snippets, the grammar's tag names and the docs file (`resources/docs/lucee.json`) with the downloaded Lucee docs. |
 | `pnpm run snippets` | Syncs only the snippet files. |
 | `pnpm run grammar` | Syncs only the tag names in the grammar. |
+| `pnpm run lucee:probe "<code>"` | Prints Lucee's parse tree of some code. Needs Java (see [Lucee parse trees](#lucee-parse-trees)). |
+| `pnpm run conformance:goldens` | Records Lucee's parse trees of the conformance fixtures (the goldens). Needs Java. |
 | `pnpm run bench:parser` | Compiles, then benchmarks the CFML parser against its performance targets (see [Parser benchmark and corpus](#parser-benchmark-and-corpus)). |
 | `pnpm run corpus:parser` | Compiles, then parses every CFML file of a corpus of open-source projects in `vendor/corpus/`; `--fetch` clones them first. |
 
@@ -70,6 +72,9 @@ oxfmt doesn't format `resources/`, `syntaxes/` or Markdown files. Those are gene
 src/
   cfmlMain.ts                 Extension entry point: registers commands, the completion provider, the hover provider and the docs command
   languages.ts                The language IDs: cfml (.cfm, .cfml, .cfc) and cfscript (.cfs)
+  parser/                     The CFML parser: tag markup, CFScript and expressions in one syntax tree
+                              (see "The parser"). It imports nothing from vscode or Node.
+    test/                     Parser tests, run in plain Node (pnpm run test:parser)
   editor/ScriptContext.ts     Decides whether a position is in <cfscript>, <script>, <cfquery> or markup
   editor/commands/            The context-aware "CFML: Toggle Comment" command
   editor/providers/           Snippet completion provider
@@ -104,14 +109,19 @@ scripts/
   parser-bench.mts            Benchmarks the CFML parser against its performance targets
   parser-corpus.mts           Parses a corpus of open-source CFML (listed in parser-corpus.json)
   parser-runtime.mts          Loads the compiled parser (out/parser) for the two scripts above
+  lucee-ast.mts               Records Lucee's own parse trees: pnpm run lucee:probe / conformance:goldens
+  lucee-ast/AstDump.java      The one-off JVM program that lucee-ast.mts runs
 resources/snippets/           Generated function and tag snippets shipped with the extension
 resources/docs/lucee.json     Generated Lucee reference that hover and the docs command read
-resources/test/               Test fixtures
+resources/test/               Test fixtures. resources/test/parser/ holds the parser's fixture files and
+                              its conformance fixtures with their Lucee goldens.
+docs/parser/                  How Lucee parses CFML (lucee-behaviour/) and where our parser differs (deviations.md)
 syntaxes/cfml.tmLanguage      TextMate grammar (based on coldfusion.tmbundle). Any color theme works with it.
 syntaxes/cfscript.tmLanguage.json  Grammar for .cfs script-only templates: reuses the CFScript rules of cfml.tmLanguage
 syntaxes/docbox.tmLanguage.json  Injection grammar for DocBox tags inside /** */ comments
 cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
 vendor/lucee-docs/            Downloaded Lucee docs (git-ignored): the source of the snippets and grammar tag names
+vendor/lucee/                 The Lucee jar that records the goldens, downloaded by lucee-ast.mts (git-ignored)
 vendor/corpus/                The parser corpus, fetched by `pnpm run corpus:parser --fetch` (git-ignored)
 .github/workflows/ci.yml      CI: lint and tests on every pull request
 ```
@@ -158,7 +168,7 @@ node --test --test-name-pattern="createTagSnippet" "scripts/**/*.test.mts"
 
 There are three kinds of tests.
 
-**Unit tests (`scripts/*.test.mts`)** cover the Lucee docs download and sync, and the grammar. `lucee-docs.test.mts` tests the sync. It builds snippets from small, hand-written Lucee docs entries, and updates the tag names in a minimal grammar. It also runs the command-line tool against a temporary fake docs directory and grammar file, so the real files are never touched. One test checks that the real `syntaxes/cfml.tmLanguage` still has exactly one tag-name rule the sync can update. `download-lucee-docs.test.mts` tests the zip reader and the extraction with zip archives built in memory, and the `--zip` option with a local archive; it never downloads anything. They run in plain Node in about a second.
+**Unit tests (`scripts/*.test.mts`)** cover the Lucee docs download and sync, and the grammar. `lucee-docs.test.mts` tests the sync. It builds snippets from small, hand-written Lucee docs entries, and updates the tag names in a minimal grammar. It also runs the command-line tool against a temporary fake docs directory and grammar file, so the real files are never touched. One test checks that the real `syntaxes/cfml.tmLanguage` still has exactly one tag-name rule the sync can update. `download-lucee-docs.test.mts` tests the zip reader and the extraction with zip archives built in memory, and the `--zip` option with a local archive; it never downloads anything. `lucee-ast.test.mts` tests how the goldens' stability check compares two runs; it doesn't run Java. They run in plain Node in about a second.
 
 `grammar.test.mts` tokenizes small CFML samples with the real grammar, using `vscode-textmate` and `vscode-oniguruma`, the engine VS Code uses. It then checks the scopes of individual tokens, with `token(lines, line, text)` and `hasScope(token, scope)` from `grammar-harness.mts`. The JavaScript and SQL grammars come from the built-in extensions of the VS Code copy that `@vscode/test-electron` keeps in `.vscode-test/`. The first run downloads it, and the tests fail with an error if `source.js` or `source.sql` is missing. To see a token's scopes while writing a test, run **Developer: Inspect Editor Tokens and Scopes** in VS Code. When you change the grammar, add a test that the text after the changed block is colored normally again. The harness also loads `syntaxes/docbox.tmLanguage.json` as an injection into `text.html.cfm` and `source.cfscript`, the way `injectTo` in `package.json` does in VS Code, so the DocBox tests see the tags inside `/** */` comments. `tokenize` reads the sample as a `.cfm`/`.cfc` file, and `tokenizeCfs` as a `.cfs` file.
 
@@ -188,7 +198,7 @@ Two details keep the comment-command tests reliable. Keep both if you change the
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. On Ubuntu, with the Node version from `.nvmrc` and the pnpm version from `packageManager`, it runs `pnpm install --frozen-lockfile`, `pnpm run check` and `pnpm test`. The VS Code tests run under `xvfb-run`, because VS Code needs a display. The workflow doesn't download the Lucee docs: no test reads them or touches the network.
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. On Ubuntu, with the Node version from `.nvmrc` and the pnpm version from `packageManager`, it runs `pnpm install --frozen-lockfile`, `pnpm run check` and `pnpm test`. The VS Code tests run under `xvfb-run`, because VS Code needs a display. The workflow doesn't download the Lucee docs: no test reads them or touches the network. It doesn't install Java either: the parser's conformance test reads the committed goldens.
 
 ## Syncing with the Lucee docs
 
@@ -255,11 +265,70 @@ How Lucee docs entries become snippets (`scripts/lucee-docs.mts`):
 - **Documentation:** each snippet's documentation is Markdown. It has the description, a link to the page on docs.lucee.org, a usage line, and one line per parameter with its type, description, default value and aliases. Lucee writes `"default": false` (a boolean) for every tag attribute that has no default, so a boolean `false` is treated as "no default". A string `"false"` is a real default.
 - **Coverage:** the export has only what Lucee supports. Tags and functions that exist only in Adobe ColdFusion (such as `cfgrid` or `spreadsheetNew()`) have no snippets and no entry in the grammar's tag-name list.
 
-## Lucee parse trees
+## The parser
+
+`src/parser/` is an editor-first CFML parser. It reads tag templates, script components and `.cfs` files into one syntax tree with exact source positions, and the language server will build on it. It is written for the editor, not for running code:
+
+- **It never throws and never stops.** Any text, however broken, gives a tree, tokens and a list of syntax errors. A missing piece is a `Missing` node, skipped text is an `ErrorNode`, and each recovery reports one error. Should a sub-parser throw anyway (a bug), `parse()` returns a fallback result with `crashed` set, and the tests fail.
+- **It never flags code Lucee runs.** When it is unsure whether something is an error, it reports nothing. Unknown tags, such as custom and extension tags, are never errors.
+- **It is lossless.** Every character of the text belongs to exactly one token, comments and whitespace included, so joining the tokens gives back the text.
+- **Offsets are UTF-16 code units** (JavaScript string indices), and every range is `[start, end)`. `LineIndex` converts offsets to LSP lines and characters; `\r\n`, `\n` and `\r` are each one line break.
+- **It follows Lucee 7.** It accepts the newest Lucee syntax in every file and has no version option.
+- **It runs outside VS Code.** Nothing in `src/parser/` imports `vscode` or a Node built-in; the only import from outside the folder is `import type` from `src/docs/docsFile.ts`. A test in `core.test.ts` checks this.
+
+### The clean-room rule
+
+Lucee is licensed under the LGPL 2.1 and this extension under MIT. Build the parser from the behaviour documents in [`docs/parser/lucee-behaviour/`](docs/parser/lucee-behaviour/README.md), from Lucee's documented and observed behaviour (`pnpm run lucee:probe`), from the goldens and from the tests. Never read or translate Lucee's Java source while working on the parser, and never copy code or tests from Lucee or from other projects into the fixtures. When a behaviour document is wrong or incomplete, fix the document first, from what Lucee does, then the parser.
+
+### Layout
+
+| File | What it does |
+| --- | --- |
+| `index.ts` | The public API: `parse(text, kind, options)`, `reparse(previous, changes, options)`, `sourceKindFor(fileName, text)`, `firstErrorPerLine()`, and the re-exports of the modules below. |
+| `ast.ts` | The node types. |
+| `tokens.ts` | The token kinds. Trivia (whitespace, line breaks, comments) are tokens too. |
+| `errors.ts` | The error codes: `expected`, `unexpected`, `unclosed`, `mismatchedEndTag`, `strayEndTag` and `tooDeep`. |
+| `context.ts` | `ParserContext`, the cursor the sub-parsers share: it reads the text, records tokens and errors, and tracks nesting depth, context flags and `cfimport` prefixes. |
+| `template.ts` | Templates: text, tags and `#…#` output ([01-tags.md](docs/parser/lucee-behaviour/01-tags.md)). Open tags are an explicit stack, so deep nesting can't overflow the call stack. |
+| `statements.ts` | Script statements and declarations: components, functions, properties, `static`, imports and tags in script ([02-script-statements.md](docs/parser/lucee-behaviour/02-script-statements.md)). |
+| `expressions.ts` | Expressions, by precedence climbing over Lucee's levels ([03-expressions.md](docs/parser/lucee-behaviour/03-expressions.md)). |
+| `incremental.ts` | Incremental re-parsing: after an edit, only the smallest `{ … }` block or closed tag around it is parsed again, and only when that gives exactly the result of a full parse. Otherwise the whole file is parsed. |
+| `tagData.ts` | The tag table: `tagTableFromDocs()` builds it from `resources/docs/lucee.json` (the `tagSyntax` facts of the Lucee docs sync), plus `HIDDEN_CORE_TAGS`, the core tags the docs don't list. |
+| `lineIndex.ts` | `LineIndex`: offsets to lines and characters and back. |
+| `walk.ts` | `walk()` and `children()`: the children of a node in source order. |
+
+`sourceKindFor()` decides how a file is read, as Lucee does: a `.cfs` file is `script`; a `.cfc` is a `component` (script) when it has no `<cf` or `</cf`, or when it starts, after whitespace and comments, with `component`, `interface`, `abstract`, `final` or `import`; everything else is a `template`.
+
+### The syntax tree
+
+Every node has a `kind` and a range (`start`, `end`). Its children are fields, in source order, and lie inside its range. The root is a `TemplateFile` (a template, or a `.cfc` written with tags) or a `ScriptFile` (a script component or a `.cfs` file). The main groups, all in `ast.ts`:
+
+- **Templates:** `Text`, `Comment` (`<!--- --->`), `Output` (`#…#` in text), `Tag` (with its `Attribute`s, an `expression` for tags such as `cfset` and `cfif`, a `body` of template nodes or the `script` of a `cfscript`, and its `EndTag`), and `UnquotedValue`.
+- **Statements:** `Block`, `ExpressionStatement`, `VarStatement`, `If`, the loops, `Switch`, `Try` and `Catch`, `Return`, `Break` and `Continue`, `Import`, `FunctionDeclaration` with its `Parameter`s, `ComponentDeclaration` (components, interfaces, inline components), `StaticBlock`, `ScriptTag` (a tag written in script, such as `lock name="x" { }` or `cflock(name="x")`) `TagIsland` (template code between three backticks) and `EmptyStatement`. Doc comments are `DocComment` nodes on the declaration they document, and type names `TypeName`s.
+- **Expressions:** literals, `StringLiteral` with its `StringText` and `Interpolation` parts, `ArrayLiteral` and `StructLiteral`, `Identifier`, `Member`, `Index`, `Call`, `StaticAccess`, `New`, `Unary`, `Update`, `Binary`, `Assignment`, `VarExpression`, `Conditional`, `FunctionExpression` (closures), `ArrowFunction` and `Paren`.
+- **Recovery:** `Missing` (with what was expected there) and `ErrorNode`.
+
+Tag names and keywords are lower case in the tree, whatever their case in the source (`<CFOUTPUT>`, `FUNCTION`). Identifiers keep their spelling. Operator names are those of Lucee's AST (`04-ast-format.md` §4.4). Where the tree differs from Lucee's on purpose, [`docs/parser/deviations.md`](docs/parser/deviations.md) says so.
+
+`reparse()` consumes its `previous` result: the new result shares its tree, tokens and errors, and updates their offsets in place. Its JSDoc in `index.ts` gives the rules for changes, ownership and when it falls back to a full parse.
+
+### Adding or changing syntax
+
+1. Read what Lucee does in the behaviour document for the area. If the document doesn't say, or you doubt it, probe Lucee with `pnpm run lucee:probe "<code>"` (`--mode script` for script) and fix the document first.
+2. Add or change the node type in `ast.ts`, and add it to the `Statement` or `Expression` union. If its fields aren't declared in source order, list them in `SOURCE_ORDER` in `walk.ts`. Every number in a node must be an offset: incremental re-parsing shifts every number field of the nodes after an edit.
+3. Parse it in `template.ts`, `statements.ts` or `expressions.ts`. A rule that doesn't match must leave the cursor where it was. Recover with one error, at a synchronisation point (`;`, `}` or a line that starts a statement), and never report code Lucee runs. A look-ahead that reads far past the construct, or back before it, must be recorded in `ctx.scans` or end in an `unclosed` error, or incremental re-parsing can give a different tree from a full parse.
+4. Map the node to Lucee's shape in `toLuceeShape()` in `src/parser/test/luceeShape.ts`.
+5. Add tests: unit tests in the test file of the part you changed, and a conformance fixture with its golden (see [Conformance fixtures](#conformance-fixtures)). Code Lucee accepts must parse without errors.
+6. If the parser now does something other than Lucee on purpose, list it in `docs/parser/deviations.md`, and in `known-differences.json` when the conformance test sees it.
+7. Run `pnpm run test:parser`, and `pnpm run bench:parser` when the change could affect speed. Before a pull request that changes the parser, run `pnpm run corpus:parser` too.
+
+The parser tests are described under [Tests](#tests).
+
+### Lucee parse trees
 
 The CFML parser in `src/parser` is checked against Lucee's own parse trees, and `docs/parser/lucee-behaviour/` describes what Lucee does. `scripts/lucee-ast.mts` records those trees. It runs Lucee's `astFromString()` in a one-off JVM (`scripts/lucee-ast/AstDump.java`). It never touches CommandBox, starts no server and opens no port. Only developers run it, and the tests never need it.
 
-It needs a JDK (`java` and `javac`, Java 17 or newer). The first run downloads about 25 MB into `vendor/lucee/` (git-ignored): the Lucee 7.1.2.195 light jar, checked against a fixed SHA-256, and three Jakarta API jars, checked against their Maven Central SHA-1 (fixed in the script, so nothing is fetched when the jars are present). It compiles `AstDump.java` into `vendor/lucee/classes/`, and Lucee deploys its server folder into `vendor/lucee/base`, which takes a minute or two the first time. Later runs take about a second.
+It needs a JDK (`java` and `javac`, Java 17 or newer). The first run downloads about 25 MB into `vendor/lucee/` (git-ignored): the Lucee 7.1.2.195 light jar, checked against a fixed SHA-256, and three Jakarta API jars, checked against their Maven Central SHA-1 (fixed in the script, so nothing is fetched when the jars are present). It compiles `AstDump.java` into `vendor/lucee/classes/`, and Lucee deploys its server folder into `vendor/lucee/base`, which takes a minute or two the first time. Later runs take a second or two. `AstDump.class` is compiled again whenever the SHA-256 of `AstDump.java` changes (the hash is kept in `vendor/lucee/classes/AstDump.java.sha256`), so a `vendor/` copied from another checkout can't run an old version of it.
 
 ```sh
 pnpm run lucee:probe "x = 1 + 2;" --mode script   # print the AST JSON of some code (--mode tag is the default, --pretty indents)
@@ -267,9 +336,9 @@ pnpm run conformance:goldens                         # record resources/test/par
 node scripts/lucee-ast.mts --goldens <dir>           # the same for another directory
 ```
 
-`--goldens` writes `<file>.lucee.json` next to every `*.cfm`, `*.cfc` and `*.cfs` under the directory, as `{"ast": …}` or `{"error": "…"}` when Lucee rejects the file, and a `LUCEE_VERSION` file. Files are read as UTF-8. A `.cfs` file is parsed in script mode. A `.cfc` file is parsed in script mode when it has no `<cf` or `</cf` anywhere, or when it starts, after whitespace and comments, with `component`, `interface`, `abstract`, `final` or `import` (the rule of `sourceKindFor` in `src/parser/index.ts`), and in tag mode otherwise. Everything else is parsed in tag mode.
+`--goldens` records every file twice, in two JVMs, the second time in reverse order, and writes nothing when a file's tree differs between the two runs. Each file also gets a new script engine, so nothing one file declares, such as an `import`, can change how the next one is read. It then writes `<file>.lucee.json` next to every `*.cfm`, `*.cfc` and `*.cfs` under the directory, as `{"ast": …}` or `{"error": "…"}` when Lucee rejects the file, and a `LUCEE_VERSION` file. Files are read as UTF-8. A `.cfs` file is parsed in script mode. A `.cfc` file is parsed in script mode when it has no `<cf` or `</cf` anywhere, or when it starts, after whitespace and comments, with `component`, `interface`, `abstract`, `final` or `import` (the rule of `sourceKindFor` in `src/parser/index.ts`), and in tag mode otherwise. Everything else is parsed in tag mode.
 
-### Conformance fixtures
+#### Conformance fixtures
 
 `src/parser/test/conformance.test.ts` parses every fixture in `resources/test/parser/conformance/` with the real tag table and compares the tree with the fixture's golden. `src/parser/test/luceeShape.ts` holds the adapter and the comparison: `toLuceeShape()` writes our tree in Lucee's vocabulary (`docs/parser/lucee-behaviour/04-ast-format.md` §4), `normalise()` reduces both trees to what both parsers decide (§8.4: names upper case, casts unwrapped, whitespace-only template text dropped, derived keys such as `raw` and `isBuiltIn` left out), and `differences()` lists where they differ. Each fixture is compared twice, without positions and with the offsets of the node types whose Lucee positions are exact (§8.5). A fixture whose golden is an `error` only checks that the parser reports at least one error; every other fixture must parse without errors.
 
@@ -285,13 +354,13 @@ To add a fixture:
 
 The test reads only the committed goldens, so it needs neither Java nor the network.
 
-## Parser benchmark and corpus
+### Parser benchmark and corpus
 
 Two developer scripts check the parser on more than the tests do. Neither runs in `pnpm test` or CI.
 
 **Benchmark.** `pnpm run bench:parser` (`scripts/parser-bench.mts`) generates its inputs from the parser fixtures and from code, so it needs no network: a template, a script component and a tag component of 2,000 and of 20,000 lines, a minified script component on one 1 MB line, a script component with 5,000 tag islands, a template with 10,000 distinct custom tags, and keystroke sessions that type a statement one character at a time and delete it again, calling `reparse()` after each keystroke, near the top, in the middle and near the end of a 20,000-line script component and template. It prints the median and 95th percentile of each case against the design's targets: under 20 ms for a 2,000-line file, under 200 ms for a 20,000-line file (and for the 1 MB line and the two stress files, which are as large), under 5 ms for a keystroke. It exits with 1 when a gated median misses its target. `--runs <n>` sets the runs a case (default 30, twice that for the 2,000-line files).
 
-The keystroke cases are printed but **not gated** by default, because `reparse()` is a full parse until incremental re-parsing lands. `pnpm run bench:parser --gate-incremental` (or `PARSER_BENCH_GATE_INCREMENTAL=1`) gates them: for each file, the position whose median is slowest (the `worst` row) must be under 5 ms, as an incremental re-parse costs more the earlier in the file the edit is. Profile a slow case with `node --cpu-prof scripts/parser-bench.mts` after `pnpm run compile`.
+The keystroke cases are printed but **not gated** by default: their rows say "not gated" when they miss the target, and they don't change the exit code. `pnpm run bench:parser --gate-incremental` (or `PARSER_BENCH_GATE_INCREMENTAL=1 pnpm run bench:parser`) gates them. For each file the benchmark adds a `worst` row, the position whose median is slowest, and only that row is gated: it must be under 5 ms. The worst position is usually near the top of the file, because an incremental re-parse shifts the offsets of everything after the edit. To check keystroke speed, run the gated benchmark and read the `worst` rows; the other keystroke rows show how the cost depends on where the edit is. Profile a slow case with `node --cpu-prof scripts/parser-bench.mts` after `pnpm run compile`.
 
 **Corpus.** `scripts/parser-corpus.json` lists about 20 public CFML repositories (Lucee's own `test/` folder, ColdBox, TestBox, CommandBox, FW/1, Wheels, ContentBox, Preside, Masa CMS and others), each pinned to a commit, with its licence. `pnpm run corpus:parser --fetch` clones each one shallowly (blob-less, sparse when the entry lists `paths`) into the git-ignored `vendor/corpus/<name>`, at its pinned commit; without `--fetch` the script parses what is there. The fetched code is only read, never run, never committed, and never used by the tests. The script parses every `.cfm`, `.cfml`, `.cfc` and `.cfs` with the real tag table and `sourceKindFor()`, checks the test invariants on each (`checkInvariants`), and prints the files per repository, the exceptions and invariant failures (both must be 0; the exit code is 1 otherwise), the files with errors, the 20 most common errors with example locations (`--examples <n>`) and the slowest files. `--only <name>` limits it to one repository, and `--grep <text>` prints every error whose message contains the text.
 

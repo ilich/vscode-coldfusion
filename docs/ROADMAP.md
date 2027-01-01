@@ -12,7 +12,7 @@ It is a living document. Phases are listed in the order we plan to work on them,
 - [Architecture](#architecture)
 - [Capability map](#capability-map)
 - [Phase 1: Foundation](#phase-1-foundation) (complete)
-- [Phase 2: Language server and code intelligence](#phase-2-language-server-and-code-intelligence)
+- [Phase 2: Language server and code intelligence](#phase-2-language-server-and-code-intelligence) (in progress)
 - [Phase 3: Diagnostics, formatting and code generation](#phase-3-diagnostics-formatting-and-code-generation)
 - [Phase 4: Lucee servers, running and logs](#phase-4-lucee-servers-running-and-logs)
 - [Phase 5: Debugging](#phase-5-debugging)
@@ -58,7 +58,7 @@ Version 1.3.0 provides:
 - Snippets that follow the Lucee version in `server.json`: functions and tags added in a newer Lucee are marked "needs Lucee X" and listed lower.
 - Hover documentation says when a function, tag or attribute is deprecated.
 
-There is no code intelligence for your own code yet: no completion from your own code, no navigation and no error checking.
+There is no code intelligence for your own code yet: no completion from your own code, no navigation and no error checking. The CFML parser these will build on is in place (Phase 2), but nothing in the editor uses it yet.
 
 ## Architecture
 
@@ -136,7 +136,7 @@ The full set of capabilities, grouped by area, with the phase that delivers each
 
 Prepare the codebase, the language data and the grammar for everything that follows.
 
-**Status: complete, released in 1.3.0.** Phase 2 is next.
+**Status: complete, released in 1.3.0.**
 
 - [x] **Publish this roadmap** and link it from the README.
 - [x] **Lucee language data:** `pnpm run sync:lucee-docs` generates `resources/docs/lucee.json` from the Lucee docs: the syntax, description, parameters, return type, member function, docs link and introduced-in version of every function and tag, and of their parameters and attributes. `Application.cfc` settings are covered as the attributes of `cfapplication`. Deprecated functions, tags and attributes are recorded with the docs' advice, taken from their descriptions because the export has no deprecation field; the docs give the version for only a few of them.
@@ -149,6 +149,8 @@ Prepare the codebase, the language data and the grammar for everything that foll
 ## Phase 2: Language server and code intelligence
 
 Replace text matching with a real understanding of CFML code, provided by a CFML language server written in TypeScript that ships inside the extension. It works as soon as a file is opened: no Java, no running server and no setup.
+
+**Status: in progress.** The parser, the Lucee tag definitions and the conformance tests are done. The language server is next.
 
 ### Why our own language server
 
@@ -165,9 +167,9 @@ A TypeScript language server has no runtime requirements, follows Lucee's langua
 
 The editing features below build on these, in this order.
 
-- [ ] **CFML parser** in TypeScript: tag markup, CFScript and expressions in one syntax tree with source positions. It is tolerant of errors and incomplete code while you type, and re-parses only what changed. It covers every syntax feature in the grammar tests, including `static`, sub-components, Java imports, tags in script, closures and `.cfs` files.
-- [ ] **Lucee tag definitions:** extend `pnpm run sync:lucee-docs` to record, for every tag, whether it takes a body or needs an end tag, whether and how it can be written in script, and whether its body is parsed differently (as with `cfscript` or `cfquery`), from Lucee's tag library definitions and the docs export.
-- [ ] **Conformance with Lucee:** a test suite that parses a corpus of CFML (our fixtures and open-source CFML projects) with both our parser and Lucee's `astFromString()` and fails when they disagree on the structure. It runs in CI with Java and a Lucee 7 jar; users need neither.
+- [x] **CFML parser** in TypeScript: tag markup, CFScript and expressions in one syntax tree with source positions. It is tolerant of errors and incomplete code while you type, and re-parses only what changed. It covers every syntax feature in the grammar tests, including `static`, sub-components, Java imports, tags in script, closures and `.cfs` files.
+- [x] **Lucee tag definitions:** extend `pnpm run sync:lucee-docs` to record, for every tag, whether it takes a body or needs an end tag, whether and how it can be written in script, and whether its body is parsed differently (as with `cfscript` or `cfquery`), from Lucee's tag library definitions and the docs export.
+- [x] **Conformance with Lucee:** a test suite that compares our parser's tree with Lucee's `astFromString()` on our own CFML fixtures and fails when they disagree on the structure. The Lucee trees (goldens) are generated offline with a Lucee 7 jar and committed; CI checks the parser against them without Java, and users need neither. A corpus of open-source CFML projects is parsed as a separate developer check, which must never crash the parser.
 - [ ] **Language server** built on `vscode-languageserver`, running in its own Node process started by the extension, so parsing never blocks the editor. It speaks the standard Language Server Protocol, so other editors can use it too (Phase 10).
 - [ ] **Workspace index** of components, interfaces, functions, properties and custom tags, kept up to date as files change, with progress reporting and limits for projects with tens of thousands of templates.
 - [ ] **Path resolution:** component dot paths from the workspace root, literal `this.mappings` and `this.customTagPaths` in `Application.cfc`, mappings in `.CFConfig.json`, and `box.json` install paths.
