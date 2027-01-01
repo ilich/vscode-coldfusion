@@ -43,7 +43,8 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 
 | Command | What it does |
 | --- | --- |
-| `pnpm run compile` | Compiles `src/` into `out/`. The extension entry point is `out/cfmlMain.js`. |
+| `pnpm run compile` | Compiles `src/` into `out/`. The extension entry point is `out/cfmlMain.js`. It doesn't delete what it compiled before: the `.js` of a deleted or renamed source stays in `out/`. |
+| `pnpm run clean` | Deletes `out/`. Packaging (`vscode:prepublish`) runs it before it compiles, so no stale file ships. |
 | `pnpm run watch` | Incremental compile. The **Launch Extension** debug config starts it automatically. |
 | `pnpm test` | Runs all tests: `test:unit`, `test:parser`, then `test:vscode`. |
 | `pnpm run test:unit` | Unit tests for `scripts/` (`node --test`): the Lucee docs download and sync, the grammar, and the stability check of the Lucee goldens. Fast. The grammar tests use the VS Code copy in `.vscode-test/` and download it on the first run. |
@@ -376,7 +377,7 @@ pnpm run package          # builds coldfusion-<version>.vsix
 code --install-extension coldfusion-<version>.vsix
 ```
 
-`.vscodeignore` controls what goes into the package. Only the compiled extension (`out/` without tests and source maps), `resources/snippets/`, the grammar, the language configuration and the top-level docs ship. `vsce package` uses `--no-dependencies`, because vsce's dependency scan calls `npm list`, which doesn't understand pnpm's `node_modules` layout. The extension has no runtime dependencies.
+`vsce` runs `vscode:prepublish` first, which deletes `out/` and compiles it again, so the package holds only what the current sources compile to. `.vscodeignore` controls what goes into the package. Only the compiled extension (`out/` without tests and source maps), `resources/snippets/`, the grammar, the language configuration and the top-level docs ship. `vsce package` uses `--no-dependencies`, because vsce's dependency scan calls `npm list`, which doesn't understand pnpm's `node_modules` layout. The extension has no runtime dependencies.
 
 To publish to the Marketplace:
 
