@@ -105,10 +105,16 @@ function classpath(): string {
     return [...JARS.map((jar) => path.join(LUCEE_DIR, jar.file)), CLASSES].join(path.delimiter);
 }
 
-/** Compiles AstDump.java into vendor/lucee/classes when the class is missing or older than the source. */
+/**
+ * Compiles AstDump.java into vendor/lucee/classes when the class is missing or was compiled from another version of
+ * the source. The SHA-256 of the source it was compiled from is kept next to the class: modification times aren't
+ * enough, because copying vendor/ (for example into a new worktree) gives an old class a new time.
+ */
 export function ensureCompiled(): void {
     const classFile = path.join(CLASSES, "AstDump.class");
-    if (fs.existsSync(classFile) && fs.statSync(classFile).mtimeMs >= fs.statSync(SOURCE).mtimeMs) {
+    const stamp = path.join(CLASSES, "AstDump.java.sha256");
+    const sourceHash = digest(fs.readFileSync(SOURCE), "sha256");
+    if (fs.existsSync(classFile) && fs.existsSync(stamp) && fs.readFileSync(stamp, "utf8").trim() === sourceHash) {
         return;
     }
 
@@ -117,6 +123,8 @@ export function ensureCompiled(): void {
     if (result.status !== 0) {
         throw new Error(`javac failed:\n${result.stdout}${result.stderr}`);
     }
+
+    fs.writeFileSync(stamp, sourceHash + "\n", "utf8");
 }
 
 export interface DumpResult {
@@ -148,6 +156,15 @@ export function dump(mode: "auto" | "tag" | "script", files: string[]): DumpResu
     }
 
     return lines.map((line) => JSON.parse(line) as DumpResult);
+}
+
+/**
+ * Returns the files whose result differs between two runs over the same files. The goldens are recorded twice, the
+ * second time in reverse order in a new JVM, so a result that depends on the files parsed before it shows up here.
+ */
+export function differentResults(first: DumpResult[], second: DumpResult[]): string[] {
+    const other = new Map(second.map((result) => [result.file, JSON.stringify(result)]));
+    return first.filter((result) => other.get(result.file) !== JSON.stringify(result)).map((result) => result.file);
 }
 
 function findSources(dir: string): string[] {
@@ -206,6 +223,13 @@ async function main(): Promise<void> {
         const sources = findSources(dir);
         await prepare();
         const results = sources.length > 0 ? dump("auto", sources) : [];
+        const changed = differentResults(results, sources.length > 0 ? dump("auto", sources.toReversed()) : []);
+        if (changed.length > 0) {
+            throw new Error(
+                `Lucee parsed these files differently in a second run, in reverse order, so no goldens were written:\n${changed.join("\n")}`,
+            );
+        }
+
         for (const result of results) {
             const record = result.error === undefined ? { ast: result.ast } : { error: result.error };
             fs.writeFileSync(`${result.file}.lucee.json`, JSON.stringify(record, null, 2) + "\n", "utf8");
