@@ -482,7 +482,8 @@ describe("loadLuceeDocs and the CLI", () => {
     });
 
     test("by default syncs the snippets, the docs file and the grammar", () => {
-        const result = cli();
+        // The fake export has no core-base.tld (sync-lucee-docs.test.mts tests that case).
+        const result = cli("--no-tld");
         assert.deepEqual(
             result.written.map((f) => path.basename(f)),
             ["functions.json", "tags.json", "cfml.tmLanguage", "lucee.json"],
