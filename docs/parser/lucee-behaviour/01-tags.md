@@ -206,7 +206,9 @@ at `</`:
   tag name and the attributes; around `=`; after each attribute value
   (`CFMLTransformer.java:821,1266,1270,1286`). Inside attribute *expressions*, the expression
   parser also accepts `//` line comments, `/* */` block comments and `<!--- --->`
-  (`AbstrCFMLExprTransformer.java:2210-2270`).
+  (`AbstrCFMLExprTransformer.java:2210-2270`). That includes a comment after the expression, before the
+  tag's `>`: probed on Lucee 7.1.2.195, `<cfset local.foo = function(){return true;} /* c */ >`
+  compiles.
 
 ```cfml
 <!--- outer <!--- inner ---> still comment --->
@@ -257,6 +259,9 @@ Outside: ##notOutput#                   <!--- hashes off: text kept verbatim, "#
 * The expression inside `#…#` is parsed with the full CFML expression grammar, starting at the
   *assignment* level, so `#x = 5#` is accepted. Leading comments and whitespace are skipped
   (`CFMLExprTransformer.java` `transform`).
+* **Whitespace, line breaks and comments are allowed before the closing `#` too.** Probed on
+  Lucee 7.1.2.195: `<cfoutput>#a ? b : ( c ) #</cfoutput>` and `#f(1)` followed by a line break,
+  spaces and `#` both compile.
 * **In this context the `>` character is not an operator.** The transformer turns "allow `>` as
   greater-than" off while it parses. An expression therefore stops at `>`, and
   `<cfoutput>#a > b#</cfoutput>` fails with the missing-`#` error. Use `GT`.

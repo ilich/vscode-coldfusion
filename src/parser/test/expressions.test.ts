@@ -633,6 +633,24 @@ describe("expressions: calls, members and new", () => {
             "(StructLiteral (StructProperty : (Identifier a) (Call (Identifier f) (Identifier g))))",
         );
         assert.equal(tree("c ? f() : g"), `(Conditional ${C} (Call (Identifier f)) (Identifier g))`);
+        assert.equal(tree("new Query() : done"), "(New (Identifier Query) (Identifier done))");
+    });
+
+    it("var inside an expression declares a local variable (02 §4.3)", () => {
+        assert.equal(
+            tree("x = var y = 1"),
+            "(Assignment ASSIGN (Identifier x) (VarExpression (Identifier y) (NumberLiteral 1)))",
+        );
+        assert.equal(tree("(var c = read())"), "(Paren (VarExpression (Identifier c) (Call (Identifier read))))");
+        assert.equal(tree("x = var y"), "(Assignment ASSIGN (Identifier x) (VarExpression (Identifier y)))");
+        assert.equal(tree("var + 1"), bin("PLUS", "(Identifier var)", num("1")));
+    });
+
+    it("calls a lambda with a block body when ( follows on its line", () => {
+        assert.equal(
+            tree("(x) => { return x; }(1)"),
+            "(Call (ArrowFunction (Parameter (Identifier x)) (Block (Return (Identifier x)))) (Argument (NumberLiteral 1)))",
+        );
     });
 
     it("with the colon stop, a : after a call ends the expression", () => {

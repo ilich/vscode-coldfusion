@@ -225,6 +225,16 @@ describe("statements: try", () => {
         );
     });
 
+    it("reads a dotted or var-declared catch variable, as Lucee does", () => {
+        assert.equal(
+            d1("try {} catch (local.e) {} catch (any local.e) {} catch (java.net.BindException var e) {}"),
+            "(Try (Block) (Catch (Member (Identifier local) (Identifier e)) (Block)) " +
+                "(Catch any (Member (Identifier local) (Identifier e)) (Block)) " +
+                "(Catch java.net.BindException declaresVar (Identifier e) (Block)))",
+        );
+        assert.equal(d1("try {} catch (var e) {}"), "(Try (Block) (Catch var (Identifier e) (Block)))");
+    });
+
     it("normalises spaces in a dotted catch type and records where it starts", () => {
         const text = "try {} catch (a . b e) {}";
         const result = run(text);
@@ -551,6 +561,21 @@ describe("statements: tags in script", () => {
             d1("http url='u' method='get' { httpparam name='a' value='b'; }"),
             `(ScriptTag http statement (Attribute url ${s("u")}) (Attribute method ${s("get")}) ` +
                 `(Block (ScriptTag httpparam statement (Attribute name ${s("a")}) (Attribute value ${s("b")}))))`,
+        );
+    });
+
+    it("reads a tag name with no attribute and no ; as an expression (02 §5.3 step 7)", () => {
+        assert.deepEqual(d("query\n    .newQuery();\nlock;"), [
+            "(ExpressionStatement (Call (Member (Identifier query) (Identifier newQuery))))",
+            "(ScriptTag lock statement)",
+        ]);
+        assert.equal(d1("if (a) { lock\n}"), "(If (Identifier a) (Block (ExpressionStatement (Identifier lock))))");
+    });
+
+    it("reads throw (…) as a call of throw() when its single value has an error (02 §5.2 step 8)", () => {
+        assert.equal(
+            d1('throw ( type=( t ), message="m" );'),
+            `(ExpressionStatement (Call (Identifier throw) (Argument type = (Paren (Identifier t))) (Argument message = (StringLiteral "\\"" (StringText m)))))`,
         );
     });
 

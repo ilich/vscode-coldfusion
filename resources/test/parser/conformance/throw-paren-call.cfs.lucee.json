@@ -1,0 +1,144 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 3,
+      "column": 12,
+      "offset": 70
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 56,
+          "offset": 56
+        },
+        "type": "CallExpression",
+        "isBuiltIn": true,
+        "callee": {
+          "type": "Identifier",
+          "name": "THROW"
+        },
+        "arguments": [
+          {
+            "type": "NamedArgument",
+            "name": {
+              "start": {
+                "line": 1,
+                "column": 8,
+                "offset": 8
+              },
+              "end": {
+                "line": 1,
+                "column": 12,
+                "offset": 12
+              },
+              "type": "Identifier",
+              "name": "TYPE"
+            },
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 15,
+                "offset": 15
+              },
+              "end": {
+                "line": 1,
+                "column": 34,
+                "offset": 34
+              },
+              "type": "BinaryExpression",
+              "operator": "ELVIS",
+              "left": {
+                "start": {
+                  "line": 1,
+                  "column": 15,
+                  "offset": 15
+                },
+                "end": {
+                  "line": 1,
+                  "column": 16,
+                  "offset": 16
+                },
+                "type": "MemberExpression",
+                "computed": false,
+                "object": {
+                  "type": "Identifier",
+                  "name": "E"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "name": "TYPE"
+                }
+              },
+              "right": {
+                "start": {
+                  "line": 1,
+                  "column": 25,
+                  "offset": 25
+                },
+                "end": {
+                  "line": 1,
+                  "column": 34,
+                  "offset": 34
+                },
+                "type": "StringLiteral",
+                "value": "Failure",
+                "raw": "\"Failure\"",
+                "quoteChar": "\""
+              }
+            },
+            "separator": "="
+          },
+          {
+            "type": "NamedArgument",
+            "name": {
+              "start": {
+                "line": 1,
+                "column": 38,
+                "offset": 38
+              },
+              "end": {
+                "line": 1,
+                "column": 45,
+                "offset": 45
+              },
+              "type": "Identifier",
+              "name": "MESSAGE"
+            },
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 46,
+                "offset": 46
+              },
+              "end": {
+                "line": 1,
+                "column": 54,
+                "offset": 54
+              },
+              "type": "StringLiteral",
+              "value": "failed",
+              "raw": "\"failed\"",
+              "quoteChar": "\""
+            },
+            "separator": "="
+          }
+        ]
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

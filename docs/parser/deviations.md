@@ -57,6 +57,11 @@ Two rules hold for every part of the parser:
   of a `<cf…>` tag which closes on its own line; Lucee also reads backticks inside a string that spans lines as
   string text (01 §4.17, probed: `` ```<cfset y = "a```b">``` `` is one island). So a half-typed
   `` ```<cfset x = "``` `` still ends at its backticks.
+- **Nested tag islands** are not read. Lucee parses an island's `<cfscript>` body as script, so three backticks
+  there open an island inside the island (probed on Lucee 7.1.2.195: inside `<cfscript>`, the three-level
+  `` ```a<cfscript>echo(1);```b<cfscript>echo(2);</cfscript>b```</cfscript>a``` `` compiles). The parser
+  ends an island at the first three backticks, so such code gets `unclosed` and `strayEndTag` errors. Found by
+  the corpus run in one test of Lucee's own (`CodeIsland.cfc`), never in application code.
 - **Not checked:** duplicate, unknown and required attributes, attribute counts, the post-pass evaluator rules
   (`cfelse` outside `cfif`, `cfargument` outside `cffunction`, `cfcomponent` placement …) and unimplemented tags
   (`cfdiv`). Lucee reports them; they are semantic checks for later.

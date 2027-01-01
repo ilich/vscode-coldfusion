@@ -1,0 +1,2 @@
+fn = ((x) => { return x * 10; }(1));
+g = (a, b) => { return a + b; }(1, 2);

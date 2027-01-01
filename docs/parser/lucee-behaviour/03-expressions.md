@@ -638,8 +638,11 @@ Rules (`Expr.java:1627-1688`, `1028-1076`, `1333-1369`):
   special meaning is runtime behaviour.
 
 **Function listener** (Lucee-specific; `Expr.java:2066-2094`): immediately
-after a call (the previous non-space character is `)`), a `:` followed by an
-expression attaches a *listener* to that call:
+after a call or a `new X(…)` (the previous non-space character is `)`), a `:`
+followed by an expression attaches a *listener* to that call. Probed on Lucee
+7.1.2.195: `new Query():function(result, error) {…}` compiles (astFromString
+leaves the listener out), while `(a):g` is an error, so a parenthesised
+expression takes none:
 
 ```cfml
 loadData() : function(result, error) { log(result); };

@@ -199,7 +199,10 @@ export interface Catch extends NodeBase {
     /** As written, dotted names included. */
     type?: string;
     typeStart?: number;
-    variable: Identifier | Missing;
+    /** Usually a name; Lucee reads an expression (`catch (any local.e)`). */
+    variable: Expression;
+    /** `catch (any var e)`: the variable is declared local. */
+    declaresVar?: boolean;
     body: Block;
 }
 
@@ -413,6 +416,8 @@ export interface New extends NodeBase {
     target: Expression;
     arguments: Argument[];
     component?: ComponentDeclaration;
+    /** Lucee's function listener: `new X() : listener` (03-expressions §5.11). */
+    listener?: Expression;
 }
 
 export type UnaryOperator = "NOT" | "NEGATE" | "PLUS";
@@ -477,6 +482,16 @@ export type AssignmentOperator =
     | "CONCAT_ASSIGN"
     | "MODULUS_ASSIGN"
     | "INTDIV_ASSIGN";
+
+/**
+ * `var x = 1` or `var x` inside an expression, such as `while ((var c = read()) != -1)`: Lucee
+ * reads `var` in any expression (02 §4.3). A `var` that starts a statement is a `VarStatement`.
+ */
+export interface VarExpression extends NodeBase {
+    kind: "VarExpression";
+    target: Expression;
+    value?: Expression;
+}
 
 export interface Assignment extends NodeBase {
     kind: "Assignment";
@@ -577,6 +592,7 @@ export type Expression =
     | Update
     | Binary
     | Assignment
+    | VarExpression
     | Conditional
     | FunctionExpression
     | ArrowFunction

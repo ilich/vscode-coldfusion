@@ -410,6 +410,16 @@ describe("tagTableFromDocs", () => {
         };
         assert.deepEqual(tagTableFromDocs(docs).get("cflock"), syntax);
     });
+
+    it("adds the hidden core tags, which the docs don't list", () => {
+        const table = tagTableFromDocs({ functions: [], tags: [] });
+        assert.deepEqual(table.get("cfadmin"), { bodyContent: "empty", script: "multiple" });
+        const docs: DocsFile = {
+            functions: [],
+            tags: [{ name: "cfadmin", syntax: "", description: "", params: [], url: "", body: "required" }],
+        };
+        assert.deepEqual(tagTableFromDocs(docs).get("cfadmin"), { bodyContent: "must" });
+    });
 });
 
 describe("walk and the test helpers", () => {

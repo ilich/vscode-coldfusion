@@ -1,0 +1,6 @@
+query
+    .newQuery()
+    .from( "t" );
+if (ready) {
+    lock
+}

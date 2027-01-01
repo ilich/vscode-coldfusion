@@ -133,6 +133,19 @@ describe("hashes", () => {
         ]);
     });
 
+    it("allows a comment after a tag expression, before the >", () => {
+        assert.deepEqual(cleanBody("<cfset x = f() /* note */ ><cfif a /* b */ ></cfif>"), [
+            "(Tag cfset (Assignment ASSIGN (Identifier x) (Call (Identifier f))))",
+            "(Tag cfif (Identifier a) (EndTag cfif))",
+        ]);
+    });
+
+    it("allows whitespace and line breaks before the closing #", () => {
+        assert.deepEqual(cleanBody("<cfoutput>#a #, #f(1)\n  #</cfoutput>"), [
+            '(Tag cfoutput (Output (Identifier a)) (Text ", ") (Output (Call (Identifier f) (Argument (NumberLiteral 1)))) (EndTag cfoutput))',
+        ]);
+    });
+
     it("keeps `##` in the text where hashes are live", () => {
         assert.deepEqual(cleanBody("<cfoutput>a##b ###x#</cfoutput>"), [
             '(Tag cfoutput (Text "a##b ##") (Output (Identifier x)) (EndTag cfoutput))',

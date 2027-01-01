@@ -1,0 +1,2 @@
+admin action="removeMapping" type="web" password="secret" virtual="/x";
+admin action="getMappings" type="web" password="secret" returnVariable="mappings";
