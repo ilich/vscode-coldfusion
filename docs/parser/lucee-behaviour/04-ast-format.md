@@ -9,8 +9,9 @@ functions, written so that a TypeScript CFML parser can be conformance-tested ag
 - The compiler entry point that the BIFs call (`config.getCompiler().ast(...)`, implemented in a
   `CFMLCompilerImpl`-like class) is **not in this checkout**. Everything it does (root metadata keys, unwrapping
   of script components) is described from the tests, and marked as such.
-- Casing caveat: TestBox's `toBe` / `assertEquals` compare strings case-insensitively. Only `toBeWithCase`
-  assertions prove case. Statements below about upper/lower case come from source code reading unless stated.
+- Casing: TestBox's `toBe` / `assertEquals` compare strings case-insensitively, so the tests don't prove case. The
+  case rules in this document were confirmed by probing Lucee 7.1.2.195 (§9 item 3). Where a line below says
+  otherwise, §9 wins.
 
 ---
 
@@ -167,9 +168,9 @@ Root body content:
 | `TryStatement` | `bytecode/statement/TryCatchFinally.java:393`, `TryCatch.java:84` | `body`, `handlers[]`?, `finalizer`? |
 | `CatchClause` | `TryCatchFinally.java:408` | `param`, `body`? |
 | `ReturnStatement` | `bytecode/statement/Return.java:110` | `argument` (node or null) |
-| `AbortStatement` | `bytecode/statement/Abort.java:54` | - |
-| `RetryStatement` | `bytecode/statement/Retry.java:58` | - |
-| `SystemOutStatement` | `bytecode/statement/SystemOut.java:67` | `argument` |
+| `AbortStatement` | `bytecode/statement/Abort.java:54` | - (never seen from source, see §9 item 5) |
+| `RetryStatement` | `bytecode/statement/Retry.java:58` | - (never seen from source, see §9 item 5) |
+| `SystemOutStatement` | `bytecode/statement/SystemOut.java:67` | `argument` (never seen from source, see §9 item 5) |
 | `FunctionDeclaration` | `bytecode/statement/udf/FunctionImpl.java:112`, `Function.java:736` | see 4.6 |
 | `ClosureDeclaration` | `udf/Closure.java:55` | as FunctionDeclaration minus `name` |
 | `LambdaDeclaration` | `udf/Lambda.java:55` | as FunctionDeclaration minus `name` |
@@ -187,10 +188,10 @@ Root body content:
 | `ObjectExpression` | `VariableImpl.java:1164`, `expression/var/EmptyStruct.java:45` | `ordered`?, `properties[]` |
 | `Property` | `VariableImpl.java:1175` | `key`, `value`, `separator` (no position) |
 | `ArrayExpression` | `VariableImpl.java:1201`, `EmptyArray.java:45` | `elements[]` |
-| `NamedArgument` | `expression/var/NamedArgumentImpl.java:123` | `name`, `value`, `separator` (no position on the wrapper) |
+| `NamedArgument` | `expression/var/NamedArgumentImpl.java:123` | `name`, `value`, `separator` (no position on the wrapper; `name` and `value` have positions; probed: `f(a:1, b=2)` gives separators `":"` and `"="`, `name` is `Identifier A`/`B`) |
 | `StringLiteral` | `literal/LitStringImpl.java:235`, `expression/type/CollectionKey.java:53` | `value`, `raw`, `quoteChar`? |
 | `NumberLiteral` | `literal/LitNumberImpl.java:162` | `raw`, `value` |
-| `IntegerLiteral` | `literal/LitIntegerImpl.java:129` | `value` |
+| `IntegerLiteral` | `literal/LitIntegerImpl.java:129` | `value` (never seen from source, see §9 item 5) |
 | `LongLiteral` | `literal/LitLongImpl.java:119` | `value` |
 | `BooleanLiteral` | `literal/LitBooleanImpl.java:135` | `value` |
 | `NullLiteral` | `literal/Null.java:88`, `literal/NullConstant.java:81` | - |
@@ -363,9 +364,10 @@ plus a list of members. The dumper:
   `Identifier` (first member) or `MemberExpression` (method call, with `optional`/`static` as above)
   (`VariableImpl.java:1250-1305`). Only the outermost call/member of the chain has positions.
 - `isBuiltIn: true` when the function resolves to a built-in function (BIF); omitted for UDFs and methods
-  (`LDEV5836.cfc`: `len`, `ucase`, `now` true; `myFunction` false). BIF names are probably reported as the
-  library spells them (lower case: tests write `createtimespan`, `preservesinglequotes`, `LDEV6029.cfc`,
-  `LDEV6008.cfc`) and UDF names upper-case (`WHATEVER`) - unverified casing.
+  (`LDEV5836.cfc`: `len`, `ucase`, `now` true; `myFunction` false). Probed: **all** callee names are upper case,
+  built-in or not (`WriteOutput(1)` gives `callee.name` `WRITEOUTPUT` with `isBuiltIn:true`; `f()` gives `F` with no
+  `isBuiltIn`). The callee `Identifier` has no position. The tests' lower-case names only look lower case because
+  they compare case-insensitively.
 - `arguments` are the **source** arguments only: hidden arguments that evaluators append for `queryExecute`,
   `isDefined`, `dump`, `throw`, etc. are not shown (`LDEV5978.cfc`, `LDEV5979.cfc`, `LDEV5980.cfc`). Positional
   arguments are the bare expression nodes; named ones are `NamedArgument {name, value, separator}` where `name`
@@ -446,7 +448,7 @@ typed tag attributes, `cfquery` output, dynamic `new`. Casts of literals are nor
 - **NumberLiteral** `{raw, value}`: `raw` = source digits as written (`"1"`, `"1.5"`), `value` = a big-decimal number
   (serialises as a JSON number) (`LitNumberImpl.java:65-92,162-167`). A negative key `-1` in a struct is reported
   as `NumberLiteral -1` (`LDEV6028.cfc`) - the sign is folded.
-- **IntegerLiteral** / **LongLiteral** `{value}`: compiler-generated numbers (e.g. native switch, evaluated values),
+- **IntegerLiteral** / **LongLiteral** `{value}` (probed: ordinary source, even `12345678901` or a numeric `switch`, gives `NumberLiteral`; see §9 item 5): compiler-generated numbers (e.g. native switch, evaluated values),
   no `raw`. Lucee fixed `cachedWithin` to show the source expression instead of an evaluated `LongLiteral`
   (`LDEV6029.cfc`).
 - **BooleanLiteral** `{value: true|false}` - no `raw`.
@@ -607,7 +609,7 @@ Ticket tests (45 files, label `ast`; `LDEV5839` is skipped entirely):
 | 6035 | `fullname` for shorthand vs `cf`-prefixed script tags |
 | 6036 | no default attributes (`property` without `type`), `accessExplicit`, `returnType.explicit` |
 | 6038 | no ghost nodes for `<!--- --->` |
-| 6041 | `declaration:"var"`, implicit vs explicit types; skipped: identifier `raw`, `ScopeIdentifier` (not implemented) |
+| 6041 | `declaration:"var"`, implicit vs explicit types; skipped: identifier `raw`, `ScopeIdentifier` (probed: not produced; scopes are plain upper-case `Identifier`s, e.g. `variables.y` is `MemberExpression` of `Identifier VARIABLES` and `Identifier Y`) |
 | 6078 | uses `astFromPath` only to dump artifacts; tests bytecode line numbers, not AST |
 
 Most ticket tests check a few fields of a sub-tree; only `astFromString.cfc` checks whole trees.

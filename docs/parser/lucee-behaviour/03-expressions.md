@@ -127,7 +127,7 @@ memberName   = ( identStart | digit ) { identPart } ;   (* after "." or "::" *)
   tried first (§5.1).
 * Hyphens, dots and colons are never part of an identifier in expressions.
 * The identifier's original spelling is kept; whether it is upper-cased in the
-  tree depends on the `dotNotationUpper` setting (§5.9).
+  tree depends on the `dotNotationUpper` setting (§5.9); the default is on, so `x` becomes `X` (probed).
 
 ### 2.4 Numbers
 

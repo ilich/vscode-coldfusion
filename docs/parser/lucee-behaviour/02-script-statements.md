@@ -514,8 +514,10 @@ foo();          // stays a call
 * A plain `else` must be followed by `{`, one whitespace character, or `/` (a
   comment). **`else;` and `else` directly followed by another character are
   not recognised.** The `if` statement then ends, and `else` is parsed as the
-  start of a new statement. That usually becomes the "bare variable → empty
-  assignment" of §4.3, or an error.
+  start of a new statement. Probed: `else;` becomes the "bare variable → empty
+  assignment" of §4.3 (`AssignmentExpression` of `Identifier ELSE` with
+  `EmptyLiteral`), and `else"x";` is a syntax error ("Missing [;] or [line feed]
+  after expression").
 * Dangling else binds to the innermost `if`, because the inner if's branch
   parsing consumes the else first.
 
