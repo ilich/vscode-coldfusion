@@ -57,6 +57,14 @@ export interface ParseResult {
      * The message of what was thrown.
      */
     crashed?: string;
+    /**
+     * Set when `reparse()` consumed this result: the new result shares its tree, tokens and
+     * errors, and their offsets are now those of the new text, so `root`, `tokens`, `errors` and
+     * `lineIndex` no longer fit `text`. Use the new result. Only a reparse that reuses the tree
+     * sets it; one that falls back to a full parse leaves this result as it was and unmarked,
+     * since it changed nothing in it.
+     */
+    superseded?: true;
 }
 
 let testHook: ((ctx: ParserContext) => void) | undefined;
@@ -207,10 +215,15 @@ export interface TextChange {
  *
  * **Ownership.** A result has one owner, and `reparse()` consumes `previous`: the new result
  * shares its tree, tokens and errors, whose offsets after the changes are updated in place, so
- * the nodes outside the re-parsed region keep their identity. After the call only
- * `previous.text` and `previous.kind` are still right; a second `reparse()` of it is a full
- * parse of that text. So no feature may hold a result across an `await` while a reparse of it
- * can run: take what it needs first, or use the newest result.
+ * the nodes outside the re-parsed region keep their identity. `previous.superseded` is then set,
+ * and only `previous.text` and `previous.kind` are still right; a second `reparse()` of it is a
+ * full parse of that text. (When the reparse falls back to a full parse, `previous` is left as
+ * it was and not marked.) So no feature may hold a result across an `await` while a reparse of
+ * it can run: take what it needs first, check `superseded`, or use the newest result.
+ *
+ * **Options.** `options` (the tag table, `unquotedAttributeAsString`) must be those of the parse
+ * that gave `previous`: the reused parts of the tree were read with them. To change them, call
+ * `parse()`.
  *
  * **Limits.** Any `tooDeep` error turns incremental parsing off for the whole file (each reparse
  * is then a full parse). The kind stays `previous.kind`: the caller must check `sourceKindFor()`

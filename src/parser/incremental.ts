@@ -521,6 +521,7 @@ function splice(
     // From here on `previous` is being changed: it can't be reparsed again (a second reparse of
     // it, or one after this splice throws, is a full parse of its text, which stays as it was).
     parseData.delete(previous);
+    previous.superseded = true;
     replaceChild(candidate.parent, old, region.node);
     if (delta !== 0) {
         shiftTree(previous.root, region.node, start, end, delta);

@@ -567,6 +567,26 @@ describe("reparse: regions", () => {
         });
     });
 
+    it("marks the result it consumed as superseded, and only that one", () => {
+        const text = largeScriptComponent();
+        const before = parse(text, "component", OPTIONS);
+        assert.equal(before.superseded, undefined);
+        const at = text.indexOf("var total", text.indexOf("compute75("));
+        const after = reparse(before, [{ start: at, end: at, text: "x = 1; " }], OPTIONS);
+        assert.equal(before.superseded, true, "the splice changed its tree");
+        assert.equal(before.root, after.root);
+        assert.equal(after.superseded, undefined);
+        // A reparse that falls back to a full parse changes nothing in `previous`.
+        const brace = after.text.indexOf("}", after.text.indexOf("compute75("));
+        watchReparses((infos) => {
+            const full = reparse(after, [{ start: brace, end: brace + 1, text: "" }], OPTIONS);
+            assert.equal(infos[0].region, undefined);
+            assert.equal(after.superseded, undefined, "a full parse doesn't mark it");
+            assert.notEqual(full.root, after.root);
+            assertSameAsFull(after, "component", () => "the previous result, still whole");
+        });
+    });
+
     it("stays right after a splice that throws part-way", () => {
         const text = largeScriptComponent();
         const before = parse(text, "component", OPTIONS);
