@@ -249,7 +249,7 @@ How Lucee docs entries become snippets (`scripts/lucee-docs.mts`):
 
 The CFML parser in `src/parser` is checked against Lucee's own parse trees, and `docs/parser/lucee-behaviour/` describes what Lucee does. `scripts/lucee-ast.mts` records those trees. It runs Lucee's `astFromString()` in a one-off JVM (`scripts/lucee-ast/AstDump.java`). It never touches CommandBox, starts no server and opens no port. Only developers run it, and the tests never need it.
 
-It needs a JDK (`java` and `javac`, Java 17 or newer). The first run downloads about 25 MB into `vendor/lucee/` (git-ignored): the Lucee 7.1.2.195 light jar, checked against a fixed SHA-256, and three Jakarta API jars, checked against Maven Central's `.sha1`. It compiles `AstDump.java` into `vendor/lucee/classes/`, and Lucee deploys its server folder into `vendor/lucee/base`, which takes a minute or two the first time. Later runs take about a second.
+It needs a JDK (`java` and `javac`, Java 17 or newer). The first run downloads about 25 MB into `vendor/lucee/` (git-ignored): the Lucee 7.1.2.195 light jar, checked against a fixed SHA-256, and three Jakarta API jars, checked against their Maven Central SHA-1 (fixed in the script, so nothing is fetched when the jars are present). It compiles `AstDump.java` into `vendor/lucee/classes/`, and Lucee deploys its server folder into `vendor/lucee/base`, which takes a minute or two the first time. Later runs take about a second.
 
 ```sh
 pnpm run lucee:probe "x = 1 + 2;" --mode script   # print the AST JSON of some code (--mode tag is the default, --pretty indents)

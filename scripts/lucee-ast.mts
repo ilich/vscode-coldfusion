@@ -22,7 +22,10 @@ const ROOT = path.join(import.meta.dirname, "..");
 export const LUCEE_DIR = path.join(ROOT, "vendor", "lucee");
 export const LUCEE_VERSION = "7.1.2.195";
 
-type Hash = { algorithm: "sha256"; hex: string } | { algorithm: "sha1"; url: string };
+interface Hash {
+    algorithm: "sha1" | "sha256";
+    hex: string;
+}
 
 interface Jar {
     file: string;
@@ -32,9 +35,10 @@ interface Jar {
 
 const MAVEN = "https://repo1.maven.org/maven2";
 
-function mavenJar(group: string, artifact: string, version: string): Jar {
+/** The SHA-1 is the one Maven Central publishes next to the jar (`<jar url>.sha1`); it is fixed here so a run needs no network when the jars are present. */
+function mavenJar(group: string, artifact: string, version: string, sha1: string): Jar {
     const url = `${MAVEN}/${group.replaceAll(".", "/")}/${artifact}/${version}/${artifact}-${version}.jar`;
-    return { file: `${artifact}-${version}.jar`, url, hash: { algorithm: "sha1", url: `${url}.sha1` } };
+    return { file: `${artifact}-${version}.jar`, url, hash: { algorithm: "sha1", hex: sha1 } };
 }
 
 export const JARS: Jar[] = [
@@ -43,9 +47,9 @@ export const JARS: Jar[] = [
         url: `https://cdn.lucee.org/lucee-light-${LUCEE_VERSION}.jar`,
         hash: { algorithm: "sha256", hex: "b8800b152df85f61118b6475d83b5dc552f26880843c3a4c2a70af4c44452f17" },
     },
-    mavenJar("jakarta.servlet", "jakarta.servlet-api", "6.0.0"),
-    mavenJar("jakarta.servlet.jsp", "jakarta.servlet.jsp-api", "3.1.1"),
-    mavenJar("jakarta.el", "jakarta.el-api", "5.0.1"),
+    mavenJar("jakarta.servlet", "jakarta.servlet-api", "6.0.0", "abecc699286e65035ebba9844c03931357a6a963"),
+    mavenJar("jakarta.servlet.jsp", "jakarta.servlet.jsp-api", "3.1.1", "47d30c6abf7ad834f21a0e45593bff25dbf7d7ee"),
+    mavenJar("jakarta.el", "jakarta.el-api", "5.0.1", "6f46fb9143b18b7956806a657275fc41376d1a50"),
 ];
 
 const SOURCE = path.join(import.meta.dirname, "lucee-ast", "AstDump.java");
@@ -67,21 +71,12 @@ async function get(url: string): Promise<Response> {
     return response;
 }
 
-async function expectedHash(jar: Jar): Promise<{ algorithm: "sha1" | "sha256"; hex: string }> {
-    if (jar.hash.algorithm === "sha256") {
-        return jar.hash;
-    }
-
-    const text = await (await get(jar.hash.url)).text();
-    return { algorithm: "sha1", hex: text.trim().split(/\s+/)[0].toLowerCase() };
-}
-
 /** Downloads each jar that is missing or fails its checksum, and fails unless the download matches. */
 export async function ensureJars(): Promise<void> {
     fs.mkdirSync(LUCEE_DIR, { recursive: true });
     for (const jar of JARS) {
         const target = path.join(LUCEE_DIR, jar.file);
-        const expected = await expectedHash(jar);
+        const expected = jar.hash;
         if (fs.existsSync(target) && digest(fs.readFileSync(target), expected.algorithm) === expected.hex) {
             continue;
         }
