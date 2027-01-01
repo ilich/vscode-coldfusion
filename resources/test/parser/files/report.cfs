@@ -1,0 +1,60 @@
+// A script-only template: a monthly sales report, printed as text.
+param name="url.month" default=month(now());
+param name="url.year" type="numeric" default=year(now());
+
+include "config.cfm";
+
+/**
+ * The sales of one month, grouped by product.
+ * @month The month number
+ */
+function salesFor(required numeric month, numeric year = url.year) {
+    var rows = queryExecute(
+        "SELECT product, SUM(qty) AS qty, SUM(total) AS total
+           FROM sales
+          WHERE MONTH(sold_at) = :month AND YEAR(sold_at) = :year
+          GROUP BY product",
+        { month: { value: arguments.month, cfsqltype: "integer" }, year: arguments.year },
+        { datasource: "shop" }
+    );
+    return rows;
+}
+
+var sales = salesFor(url.month);
+var grand = 0;
+var longest = 0;
+
+cfloop(query = sales) {
+    longest = max(longest, len(sales.product));
+}
+
+for (row in sales) {
+    grand += row.total;
+    writeOutput(lJustify(row.product, longest + 2) & rJustify(numberFormat(row.total, "0.00"), 12) & chr(10));
+}
+
+if (grand eq 0) {
+    writeOutput("No sales in #url.month#/#url.year#." & chr(10));
+} else if (grand lt 1000) {
+    writeOutput("A quiet month: #grand#" & chr(10));
+} else {
+    writeOutput("Total: #numberFormat(grand, '9,999.00')#" & chr(10));
+}
+
+var byWeek = {};
+sales.each(function(row, index) {
+    var week = "w" & ceiling(index / 7);
+    byWeek[week] = (byWeek[week] ?: 0) + row.qty;
+});
+
+do {
+    longest--;
+} while (longest > 10);
+
+try {
+    fileWrite(expandPath("./report-#url.year#-#url.month#.txt"), serializeJSON(byWeek));
+} catch (any e) {
+    writeLog(text = e.message, type = "error");
+} finally {
+    writeOutput("done" & chr(10));
+}

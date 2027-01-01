@@ -392,6 +392,13 @@ function quotedEnd(ctx: ParserContext, i: number): number {
 
 /** `</cfscript` (with optional spaces after `</`) ends the script inside `<cfscript>` (02 §1.2). */
 function atScriptEnd(ctx: ParserContext): boolean {
+    if ((ctx.flags.inTagAttribute || ctx.flags.inCfscript) && ctx.peek() === "<" && !ctx.at("</cfscript")) {
+        // Script inside a tag attribute (a closure in `<cfset>`) or `<cfscript>` can't hold a
+        // tag: a `<cf` or `</cf` there means the closure or the script was left open (a
+        // damaged `</cfscript>`), so its statements end there (recovery).
+        const at = ctx.peek(1) === "/" ? ctx.pos + 2 : ctx.pos + 1;
+        return textAt(ctx, at, "cf") && isLetter(code(ctx, at + 2));
+    }
     return ctx.flags.inCfscript === true && ctx.at("</") && textAt(ctx, spacesEnd(ctx, ctx.pos + 2), "cfscript");
 }
 
@@ -411,15 +418,9 @@ function newlineBefore(ctx: ParserContext): boolean {
     return false;
 }
 
-/** The end of the last significant (non-trivia) token, or the start of the region. */
+/** The end of the last significant token or Missing node (`ParserContext.significantEnd()`). */
 function lastSignificantEnd(ctx: ParserContext): number {
-    const { tokens } = ctx;
-    for (let i = tokens.length - 1; i >= 0; i--) {
-        if (!isTrivia(tokens[i].kind)) {
-            return tokens[i].end;
-        }
-    }
-    return ctx.start;
+    return ctx.significantEnd();
 }
 
 /**
@@ -625,6 +626,22 @@ export function parseComponentBody(ctx: ParserContext, start: number): Component
 
 function parseStatementList(ctx: ParserContext, where: Where, mode: ListMode): Statement[] {
     const body: Statement[] = [];
+    // After one stray closer, later ones in the list are its consequences: a bracket missing
+    // earlier leaves every closer after it unmatched. They are skipped without an error.
+    let strayReported = false;
+    const skipStray = (): void => {
+        if (strayReported) {
+            const start = ctx.pos;
+            ctx.take("error", 1);
+            body.push({ kind: "ErrorNode", start, end: ctx.pos });
+            return;
+        }
+        strayReported = true;
+        const stray = ctx.recover(() => true, { atLeastOne: true });
+        if (stray) {
+            body.push(stray);
+        }
+    };
     for (;;) {
         ctx.skipTrivia("script");
         if (ctx.eof || atScriptEnd(ctx)) {
@@ -634,10 +651,11 @@ function parseStatementList(ctx: ParserContext, where: Where, mode: ListMode): S
             if (mode !== "root") {
                 break;
             }
-            const stray = ctx.recover(() => true, { atLeastOne: true });
-            if (stray) {
-                body.push(stray);
-            }
+            skipStray();
+            continue;
+        }
+        if (ctx.peek() === ")" || ctx.peek() === "]") {
+            skipStray();
             continue;
         }
         if (mode === "switch" && atClauseStart(ctx)) {
@@ -771,7 +789,7 @@ function statementAt(ctx: ParserContext, where: Where): Statement | undefined {
     if (textAt(ctx, pos, "static") && char(ctx, spacesEnd(ctx, pos + 6)) === "{") {
         return parseStaticBlock(ctx);
     }
-    const component = tryComponent(ctx, doc);
+    const component = tryComponent(ctx, doc) ?? tryMisspelledComponent(ctx, where, doc);
     if (component) {
         return component;
     }
@@ -1022,12 +1040,16 @@ function parseSwitch(ctx: ParserContext): Switch {
     const discriminant = parseCondition(ctx);
     const cases: SwitchCase[] = [];
     ctx.skipTrivia("script");
-    if (ctx.peek() !== "{") {
-        ctx.missing('"{"');
-        return { kind: "Switch", start, end: lastSignificantEnd(ctx), discriminant, cases };
-    }
     const open = ctx.pos;
-    ctx.take("punctuation", 1);
+    if (ctx.peek() === "{") {
+        ctx.take("punctuation", 1);
+    } else {
+        ctx.missing('"{"');
+        // With `case` or `default` next, only the `{` is missing: read the cases (recovery).
+        if (!atCase(ctx) && !atDefault(ctx)) {
+            return { kind: "Switch", start, end: lastSignificantEnd(ctx), discriminant, cases };
+        }
+    }
     let sawDefault = false;
     for (;;) {
         ctx.skipTrivia("script");
@@ -1168,27 +1190,61 @@ function catchVariable(ctx: ParserContext): Identifier | Missing {
 
 // Tag islands (02 §4.20) and static blocks (02 §4.14)
 
+/**
+ * Where the tag island whose content starts at `from` ends: the first three backticks, or -1.
+ * Six backticks are a literal three (01 §4.17). Inside a `<cf…>` or `</cf…>` tag, a quoted
+ * string that closes on its line hides backticks, as Lucee reads them as string text; a string
+ * that doesn't close there doesn't, so a half-typed `` ```<cfset x = "``` `` still ends at its
+ * backticks (docs/parser/deviations.md).
+ */
+function islandEnd(ctx: ParserContext, from: number): number {
+    const { text, end } = ctx;
+    let inTag = false;
+    let i = from;
+    while (i < end) {
+        const c = text.charCodeAt(i);
+        if (c === 96 && text.startsWith("```", i) && i + 3 <= end) {
+            if (text.startsWith("``````", i) && i + 6 <= end) {
+                i += 6;
+                continue;
+            }
+            return i;
+        }
+        if (!inTag) {
+            if (c === 60 && (textAt(ctx, i + 1, "cf") || (code(ctx, i + 1) === 47 && textAt(ctx, i + 2, "cf")))) {
+                inTag = true;
+            }
+        } else if (c === 62) {
+            inTag = false;
+        } else if (c === 34 || c === 39) {
+            let j = i + 1;
+            while (j < end && text.charCodeAt(j) !== c && !isLineBreak(text.charCodeAt(j))) {
+                j++;
+            }
+            if (j < end && text.charCodeAt(j) === c) {
+                i = j + 1;
+                continue;
+            }
+        }
+        i++;
+    }
+    return -1;
+}
+
 function parseTagIsland(ctx: ParserContext): TagIsland {
     const start = ctx.pos;
     ctx.take("punctuation", 3);
-    // Six backticks are a literal three inside the island.
-    let close = -1;
-    let i = ctx.pos;
-    for (;;) {
-        const k = ctx.text.indexOf("```", i);
-        if (k < 0 || k + 3 > ctx.end) {
-            break;
+    const close = islandEnd(ctx, ctx.pos);
+    // The island's template can't read past its closing backticks: the region ends there. The
+    // same context keeps one prescan budget and `degraded` for the whole parse.
+    const body = ctx.withEnd(close < 0 ? ctx.end : close, () => {
+        const nodes = ctx.withFlags({ hashes: false, inCfscript: false }, () => parseTemplate(ctx, () => false));
+        const rest = ctx.recover(() => false);
+        if (rest) {
+            nodes.push(rest);
         }
-        if (ctx.text.startsWith("``````", k) && k + 6 <= ctx.end) {
-            i = k + 6;
-            continue;
-        }
-        close = k;
-        break;
-    }
-    const body = ctx.region(close < 0 ? ctx.end : close, (sub) =>
-        sub.withFlags({ hashes: false, inCfscript: false }, () => parseTemplate(sub, () => false)),
-    );
+        return nodes;
+    });
     if (close < 0) {
         ctx.error("unclosed", "unclosed tag island", start, start + 3);
     } else {
@@ -1621,6 +1677,88 @@ function tryComponent(ctx: ParserContext, doc: DocComment | undefined): Componen
     }
     ctx.take("keyword", keyword.length);
     return parseComponentRest(ctx, start, keyword, modifiers, doc);
+}
+
+/**
+ * True when `line` is `name=value` pairs, then `{` and nothing else: names of word characters,
+ * `.`, `:` and `-`; values quoted or words. A single left-to-right scan.
+ */
+function attributesThenBrace(line: string): boolean {
+    const isName = (c: string): boolean => /[\w.:-]/.test(c);
+    const isSpace = (c: string | undefined): boolean => c === " " || c === "\t";
+    let i = 0;
+    for (;;) {
+        while (isSpace(line[i])) {
+            i++;
+        }
+        if (line[i] === "{") {
+            return i === line.length - 1;
+        }
+        const nameStart = i;
+        while (i < line.length && isName(line[i])) {
+            i++;
+        }
+        if (i === nameStart) {
+            return false;
+        }
+        while (isSpace(line[i])) {
+            i++;
+        }
+        if (line[i] !== "=") {
+            return false;
+        }
+        i++;
+        while (isSpace(line[i])) {
+            i++;
+        }
+        const c = line[i];
+        if (c === '"' || c === "'") {
+            const close = line.indexOf(c, i + 1);
+            if (close < 0) {
+                return false;
+            }
+            i = close + 1;
+        } else {
+            const valueStart = i;
+            while (i < line.length && /[\w.]/.test(line[i])) {
+                i++;
+            }
+            if (i === valueStart) {
+                return false;
+            }
+        }
+    }
+}
+
+/**
+ * Recovery in a script component file, at the top level: a line `word attributes… {` where the
+ * component keyword should be (a misspelled `component`) is read as a component, with one error,
+ * so its members stay members. Top-level statements aren't valid in such a file anyway.
+ */
+function tryMisspelledComponent(
+    ctx: ParserContext,
+    where: Where,
+    doc: DocComment | undefined,
+): ComponentDeclaration | undefined {
+    if (!ctx.flags.componentFile || where !== "other" || ctx.flags.inComponent || ctx.flags.inFunction) {
+        return undefined;
+    }
+    const length = ctx.identifierLength();
+    const after = ctx.pos + length;
+    if (length === 0 || !(code(ctx, after) === 32 || code(ctx, after) === 9 || code(ctx, after) === 123)) {
+        return undefined;
+    }
+    let lineEnd = after;
+    while (lineEnd < ctx.end && !isLineBreak(code(ctx, lineEnd))) {
+        lineEnd++;
+    }
+    if (!attributesThenBrace(ctx.text.slice(after, lineEnd).trim())) {
+        return undefined;
+    }
+    const start = doc?.start ?? ctx.pos;
+    ctx.error("expected", "expected component or interface", ctx.pos, after);
+    ctx.take("error", length);
+    return parseComponentRest(ctx, start, "component", [], doc);
 }
 
 /** The attributes and body of a component or interface, after its keyword. */

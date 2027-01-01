@@ -210,8 +210,9 @@ function canStartExpression(ctx: ParserContext): boolean {
 // functions, for the rest of the parse.
 
 interface Prescans {
-    strings: Map<number, number>;
-    parens: Map<number, number>;
+    /** The results, by the region end they were found with (`withEnd()` narrows it). */
+    byEnd: Map<number, { strings: Map<number, number>; parens: Map<number, number> }>;
+    /** One budget for the whole parse, whatever region it reads. */
     budget: number;
 }
 
@@ -220,10 +221,21 @@ const prescans = new WeakMap<ParserContext, Prescans>();
 function prescan(ctx: ParserContext): Prescans {
     let p = prescans.get(ctx);
     if (!p) {
-        p = { strings: new Map(), parens: new Map(), budget: 8 * (ctx.end - ctx.start) + 10000 };
+        // Sized on the whole region, even when the first prescan runs inside a narrowed one.
+        p = { byEnd: new Map(), budget: 8 * (ctx.fullEnd - ctx.start) + 10000 };
         prescans.set(ctx, p);
     }
     return p;
+}
+
+/** The memoised prescan results for the current region end. */
+function memo(ctx: ParserContext, p: Prescans): { strings: Map<number, number>; parens: Map<number, number> } {
+    let m = p.byEnd.get(ctx.end);
+    if (!m) {
+        m = { strings: new Map(), parens: new Map() };
+        p.byEnd.set(ctx.end, m);
+    }
+    return m;
 }
 
 /** Spends one unit of the prescan budget; false, and `ctx.degraded`, once it is gone. */
@@ -249,7 +261,7 @@ export function setPrescanBudgetForTesting(ctx: ParserContext, budget: number): 
  */
 function stringEnd(ctx: ParserContext, start: number): number {
     const p = prescan(ctx);
-    const ends = p.strings;
+    const ends = memo(ctx, p).strings;
     const known = ends.get(start);
     if (known !== undefined) {
         return known;
@@ -328,7 +340,7 @@ function plainStringEnd(ctx: ParserContext, start: number): number {
 /** The offset of the `)` that closes the `(` at `open`, or -1. Skips strings and comments. */
 function parenEnd(ctx: ParserContext, open: number): number {
     const p = prescan(ctx);
-    const ends = p.parens;
+    const ends = memo(ctx, p).parens;
     const known = ends.get(open);
     if (known !== undefined) {
         return known;
@@ -451,13 +463,75 @@ function atBracketStop(ctx: ParserContext, flags: number, close: number): boolea
     if (c < 0 || c === 59) {
         return true;
     }
+    if (isLetter(c) && atDeclarationLine(ctx)) {
+        return true;
+    }
     if ((c === 41 || c === 93 || c === 125) && c !== close) {
         return true;
     }
-    if ((flags & TAG_END) !== 0 && (c === 62 || (c === 47 && code(ctx, ctx.pos + 1) === 62))) {
+    if ((flags & TAG_END) !== 0 && (c === 62 || (c === 47 && code(ctx, rawSpace(ctx, ctx.pos + 1)) === 62))) {
         return true;
     }
     return (flags & IN_HASH) !== 0 && c === 35;
+}
+
+/** Words that may come before `function` in a declaration (02 §4.9). */
+const DECLARATION_WORDS: ReadonlySet<string> = new Set([
+    "public",
+    "private",
+    "remote",
+    "package",
+    "static",
+    "final",
+    "abstract",
+]);
+
+/**
+ * True at the first word of a line that starts a function declaration: up to three modifiers or
+ * a type, then `function`, a name and `(`. That never continues an expression, so an unclosed
+ * bracket ends before it (recovery: the declarations after a broken line stay declarations).
+ */
+function atDeclarationLine(ctx: ParserContext): boolean {
+    const text = ctx.text;
+    let i = ctx.pos - 1;
+    while (i >= ctx.start && (text.charCodeAt(i) === 32 || text.charCodeAt(i) === 9)) {
+        i--;
+    }
+    if (i >= ctx.start && !isLineBreak(text.charCodeAt(i))) {
+        return false;
+    }
+    let j = ctx.pos;
+    for (let words = 0; words < 4; words++) {
+        const length = typeNameLength(ctx, j);
+        if (length === 0) {
+            return false;
+        }
+        const w = text.slice(j, j + length).toLowerCase();
+        const next = rawSpace(ctx, j + length);
+        if (w === "function") {
+            const nameLength = next > j + length ? memberNameLength(ctx, next) : 0;
+            return nameLength > 0 && code(ctx, triviaEnd(ctx, next + nameLength)) === 40;
+        }
+        if (next === j + length || (words > 0 && !DECLARATION_WORDS.has(w) && !isIdentifierStart(code(ctx, next)))) {
+            return false;
+        }
+        j = next;
+    }
+    return false;
+}
+
+/** Words that start a statement and never an expression element (02 §3.2). */
+const STATEMENT_WORDS: readonly string[] = ["var", "return", "if", "for", "while", "switch", "try", "throw"];
+
+/** True at a word that starts a statement (followed by a space or `(`) or a declaration line. */
+function atStatementStart(ctx: ParserContext): boolean {
+    for (const w of STATEMENT_WORDS) {
+        const e = word(ctx, ctx.pos, w, false);
+        if (e >= 0 && (isRawSpace(code(ctx, e)) || code(ctx, e) === 40)) {
+            return true;
+        }
+    }
+    return atDeclarationLine(ctx);
 }
 
 function unclosed(ctx: ParserContext, open: number): void {
@@ -609,8 +683,8 @@ function matchOperator(ctx: ParserContext, flags: number): Operator | undefined 
             return c1 === 61 ? compoundOp(ADD, "MINUS_ASSIGN", p + 2) : op(ADD, "MINUS", p + 1);
         case 42: // *
             return c1 === 61 ? compoundOp(MULTIPLY, "MULTIPLY_ASSIGN", p + 2) : op(MULTIPLY, "MULTIPLY", p + 1);
-        case 47: // /, but not />
-            if (c1 === 62) {
+        case 47: // /, but not />, nor / > in a tag (01 §4.7)
+            if (c1 === 62 || ((flags & TAG_END) !== 0 && code(ctx, rawSpace(ctx, p + 1)) === 62)) {
                 return undefined;
             }
             return c1 === 61 ? compoundOp(MULTIPLY, "DIVIDE_ASSIGN", p + 2) : op(MULTIPLY, "DIVIDE", p + 1);
@@ -803,7 +877,7 @@ function parsePrimary(ctx: ParserContext, flags: number): Expression {
         return parseChain(ctx, flags, parseArray(ctx, flags), false);
     }
     if (c === 123) {
-        return parseChain(ctx, flags, parseStruct(ctx, flags), false);
+        return parseChain(ctx, flags, parseStructOrBlock(ctx, flags), false);
     }
     if (c === 35 && (flags & HASH_END) === 0) {
         return parseHash(ctx, flags);
@@ -847,6 +921,35 @@ function parseNumber(ctx: ParserContext): Expression {
     }
     ctx.take("number", i - start);
     return { kind: "NumberLiteral", start, end: ctx.pos, raw: ctx.text.slice(start, ctx.pos) };
+}
+
+/** True when a name starts at `i` and a `quote` (a char code) follows it directly. */
+function nameThenQuote(ctx: ParserContext, i: number, quote: number): boolean {
+    let j = i;
+    while (j < ctx.end && isIdentifierPart(ctx.text.charCodeAt(j))) {
+        j++;
+    }
+    return j > i && code(ctx, j) === quote;
+}
+
+/** The last line found by `lineEndAt()`: `[from, to)` has no line break. */
+const lines = new WeakMap<ParserContext, { from: number; to: number; end: number }>();
+
+/**
+ * The offset of the first line break at or after `i`, or the region end. Cached, so a parse that
+ * asks along a long line scans it once.
+ */
+function lineEndAt(ctx: ParserContext, i: number): number {
+    const known = lines.get(ctx);
+    if (known && known.end === ctx.end && i >= known.from && i <= known.to) {
+        return known.to;
+    }
+    let j = i;
+    while (j < ctx.end && !isLineBreak(ctx.text.charCodeAt(j))) {
+        j++;
+    }
+    lines.set(ctx, { from: i, to: j, end: ctx.end });
+    return j;
 }
 
 /** Takes literal string text up to the next lone `#` or closing quote, unescaping doubles. */
@@ -893,15 +996,23 @@ function parseString(ctx: ParserContext, flags: number): StringLiteral {
     };
     // When a broken interpolation hides the closing quote (`"#a b"`), a quote later on the line
     // (anywhere, in a tag attribute) still closes the string; the interpolation gets the error.
-    const closed = stringEnd(ctx, start) >= 0 || plainStringEnd(ctx, start) >= 0;
+    const close = stringEnd(ctx, start);
+    let closed = close >= 0 || plainStringEnd(ctx, start) >= 0;
+    const lineEnd = lineEndAt(ctx, start);
+    // Recovery from a missing or extra quote, which swaps what is string and what is code for
+    // the rest of the file: a string that goes past its line is kept to its line when it starts
+    // right after an error, or when its closing quote is followed, with no space, by a name and
+    // another quote of its kind (`"abc;⏎y = "def";`: text that was inside a string). Valid code
+    // does neither (docs/parser/deviations.md).
+    const cascade = close > lineEnd && (ctx.errorPending || nameThenQuote(ctx, close + 1, quote));
+    if (cascade) {
+        closed = false;
+    }
     ctx.take("stringQuote", 1);
     if (!closed) {
         let limit = ctx.end;
-        if (!ctx.flags.inTagAttribute) {
-            limit = ctx.pos;
-            while (limit < ctx.end && !isLineBreak(ctx.text.charCodeAt(limit))) {
-                limit++;
-            }
+        if (cascade || !ctx.flags.inTagAttribute) {
+            limit = lineEnd;
         }
         if (limit > ctx.pos) {
             const textStart = ctx.pos;
@@ -972,11 +1083,16 @@ function parseHash(ctx: ParserContext, flags: number): Expression {
     return expression;
 }
 
+/** True when `=>` is at `i`, inside the region. */
+function atArrow(ctx: ParserContext, i: number): boolean {
+    return code(ctx, i) === 61 && code(ctx, i + 1) === 62;
+}
+
 /** `(…)`: an arrow function when `=>` follows the closing `)`, else a parenthesised expression. */
 function parseParenOrArrow(ctx: ParserContext, flags: number): Expression {
     const start = ctx.pos;
     const close = parenEnd(ctx, start);
-    if (close >= 0 && ctx.text.startsWith("=>", rawSpace(ctx, close + 1))) {
+    if (close >= 0 && atArrow(ctx, rawSpace(ctx, close + 1))) {
         return parseArrow(ctx, flags, start, parseParameters(ctx, close));
     }
     ctx.take("punctuation", 1);
@@ -1079,7 +1195,8 @@ function parseArrow(ctx: ParserContext, flags: number, start: number, params: Pa
     const c = ctx.peek();
     let body: Block | Expression;
     if (c === "{") {
-        body = parseBlock(ctx);
+        // A function body, as for closures: doc comments inside aren't attached to declarations.
+        body = ctx.withFlags({ inFunction: true }, () => parseBlock(ctx));
     } else if (ctx.eof || c === ";" || c === ")" || c === "," || c === "}" || c === "]" || ctx.at("</")) {
         body = { kind: "Block", start: ctx.pos, end: ctx.pos, body: [] };
     } else {
@@ -1098,7 +1215,7 @@ function parseName(ctx: ParserContext, flags: number): Expression {
     const start = ctx.pos;
     const length = ctx.identifierLength();
     const after = start + length;
-    if (ctx.text.startsWith("=>", rawSpace(ctx, after))) {
+    if (atArrow(ctx, rawSpace(ctx, after))) {
         const name = identifier(ctx, length);
         const param: Parameter = { kind: "Parameter", start, end: name.end, name, required: false, attributes: [] };
         return parseArrow(ctx, flags, start, [param]);
@@ -1465,6 +1582,13 @@ function parseEntries(
                 return;
             }
             if (canStartExpression(ctx)) {
+                // A missing `,` at the start of a line, after an error or before a statement,
+                // is more likely a missing closer: end the list there (recovery).
+                if (lineEndAt(ctx, mark.pos) < ctx.pos && (ctx.errorPending || atStatementStart(ctx))) {
+                    ctx.reset(mark);
+                    unclosed(ctx, open);
+                    return;
+                }
                 ctx.error("expected", 'expected ","', ctx.pos, ctx.pos);
                 break;
             }
@@ -1537,6 +1661,41 @@ function parseArray(ctx: ParserContext, flags: number): ArrayLiteral | StructLit
 }
 
 /** `{…}`; a plain name alone is the shorthand `{x}` for `{x: x}` (03 §5.18). */
+/** The contexts parsing a `{` both ways in `parseStructOrBlock()`; nested ones don't retry. */
+const speculating = new WeakSet<ParserContext>();
+
+/**
+ * A struct literal; or, when it gives errors and its first line break comes before its first
+ * entry, the statements of a block whose closure header was damaged (`fnction(a) {⏎…}`),
+ * whichever reading gives fewer errors. The block is kept as one `ErrorNode` with one error
+ * (recovery). Each `{` is tried both ways at most at the outermost level, so this stays linear.
+ */
+function parseStructOrBlock(ctx: ParserContext, flags: number): Expression {
+    if (speculating.has(ctx)) {
+        return parseStruct(ctx, flags);
+    }
+    const start = ctx.pos;
+    const mark = ctx.mark();
+    speculating.add(ctx);
+    try {
+        const struct = parseStruct(ctx, flags);
+        const structErrors = ctx.errors.length - mark.errors;
+        if (structErrors === 0 || lineEndAt(ctx, start) >= triviaEnd(ctx, start + 1)) {
+            return struct;
+        }
+        ctx.reset(mark);
+        ctx.error("unexpected", "a block of statements where a value is expected", start, start + 1);
+        ctx.withFlags({ inFunction: true }, () => parseBlock(ctx));
+        if (ctx.errors.length - mark.errors < structErrors) {
+            return { kind: "ErrorNode", start, end: ctx.pos } satisfies ErrorNode;
+        }
+        ctx.reset(mark);
+        return parseStruct(ctx, flags);
+    } finally {
+        speculating.delete(ctx);
+    }
+}
+
 function parseStruct(ctx: ParserContext, flags: number): StructLiteral {
     const start = ctx.pos;
     const entries = parseList(ctx, flags, 125, true);

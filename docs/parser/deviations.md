@@ -4,6 +4,22 @@ The parser follows the behaviour documents in [lucee-behaviour](lucee-behaviour/
 where it does something else on purpose, and why. Lucee stops at the first error; the parser never does, so
 everything about recovery is ours and isn't listed here unless it changes how valid code is read.
 
+Two rules hold for every part of the parser:
+
+- **One error per recovery, and at most one shown per line.** Inside the parser each recovery reports one error
+  (`ParserContext`: after an error, further ones are dropped until a significant token is read), and every error a
+  recovery reports is kept, so no parse decision depends on what else is on the line. `parse()` then sorts the
+  errors by position (start, end, code) and shows only the first that starts on each line (`firstErrorPerLine`):
+  the second error on a line is almost always a consequence of the first. Position alone decides, whatever order
+  the errors were reported in, so an `unclosed` at a construct's start wins its line only when it comes first
+  there; an incremental reparse gets the same result from the merged list. A `tooDeep` (at most one a parse) is
+  always shown and doesn't take its line. On a minified one-line file only the first error shows.
+- **At most 3 errors per edit is sampled, not guaranteed.** The recovery test checks a seeded sample of single-
+  character deletions of the fixture files. An exhaustive scan of every such deletion exceeds 3 errors, or loses a
+  declaration the deletion didn't touch, in about 0.33 % of cases (66 of 20,281, 2027-01-01).
+- **A parser that throws** (a bug) gives a fallback result: one `ErrorNode` and one `error` token over the whole
+  text, one error, `degraded` and `crashed` set. The tests fail whenever it is taken.
+
 ## Templates and tags
 
 - **Unknown tags are never errors.** An unknown `cf` tag (`<cfxyz>`) is a generic tag with a free body, as in
@@ -23,7 +39,17 @@ everything about recovery is ours and isn't listed here unless it changes how va
   stay open. Lucee closes a free-body tag it is in implicitly, then fails. An end tag of an empty-body tag
   (`</cfset>`) is a stray end tag too; Lucee reports "can't have an end tag".
 - **Mismatched end tags.** An end tag closes the open tags down to the innermost tag of its name: free-body tags
-  implicitly, the others with an `unclosed` error each. Lucee stops with a mismatch error.
+  implicitly, the others as unclosed, with one `mismatchedEndTag` error on the innermost of them however many
+  there are. At the end of the file, likewise, only the innermost must-body tag without an end tag gets an
+  `unclosed` error. Lucee stops with a mismatch error.
+- **A BOM at the start of a template** is a `whitespace` token with no node, as in script. Lucee drops it when it
+  reads the file.
+- **`<cfset x = new component { … }>`** is accepted. Lucee 7.1.2.195 fails on an inline component inside a tag
+  attribute ("missing parent Statement of Statement", probed) but accepts it in script.
+- **Backticks in a tag island.** The island ends at the first three backticks that aren't inside a quoted string
+  of a `<cf…>` tag which closes on its own line; Lucee also reads backticks inside a string that spans lines as
+  string text (01 §4.17, probed: `` ```<cfset y = "a```b">``` `` is one island). So a half-typed
+  `` ```<cfset x = "``` `` still ends at its backticks.
 - **Not checked:** duplicate, unknown and required attributes, attribute counts, the post-pass evaluator rules
   (`cfelse` outside `cfif`, `cfargument` outside `cffunction`, `cfcomponent` placement …) and unimplemented tags
   (`cfdiv`). Lucee reports them; they are semantic checks for later.
@@ -34,7 +60,17 @@ everything about recovery is ours and isn't listed here unless it changes how va
 - **Recovery (ours):** a start tag that isn't closed ends where its attributes end, with one error, and its body is
   read as if it were closed. Text the parser can't read inside a start tag becomes error tokens inside the tag's
   range, with no node. A quoted attribute value with no quote of its kind anywhere after it ends at the end of its
-  line. Past 500 open tags, the rest of a tag is skipped as one error node, with one `tooDeep` error.
+  line. Any number of open tags parses (free-body tags left open in case an end tag follows cost nothing); a tag
+  that, once closed, would hold more than 500 nested tags keeps its body as one error node, with one `tooDeep`
+  error.
+- **Recovery from a missing quote in a start tag (ours):** a quoted value that runs onto a later line and closes
+  right before a name that runs into another quote of its kind (`type="struct>⏎<cffunction name="init">`: the
+  close is the quote before `init"`), or that starts right after an error, ends at the end of its line. A valid
+  multi-line value followed directly by the next attribute (`<cfparam name="x⏎y"default="z">`, probed) is read as
+  Lucee does, because `default=` follows, not a quote.
+- **`<cfscript` without its `>`** starts its script right after the name, with one error, when what follows
+  doesn't read as attributes. **A `<cf…` or `</cf…` tag inside a cfscript body** ends the body with an `unclosed`
+  error (a damaged `</cfscript>`), and the template goes on from that tag; Lucee rejects a tag there anyway.
 
 ## Script statements
 
@@ -59,6 +95,13 @@ Choices where Lucee fails (the parser reports the error and recovers, or accepts
   tree (its tokens are).
 - **Inside `<cfscript>`, `</cfscript>` ends every statement list**, not only the top-level one, and open blocks get
   one `unclosed` error, so the template parser can carry on after the script.
+- **Recovery (ours):**
+  - in a script component file, a top-level line `word attributes… {` is read as a component whose keyword is
+    misspelled, with one error, so its members stay members;
+  - `switch (x)` without `{` but followed by `case` or `default` reads the cases, with one error;
+  - after one stray `)`, `]` or `}` in a statement list, later ones there are skipped without an error;
+  - in a closure inside a tag attribute (`<cfset f = function() {`) and in a cfscript body, a `<cf…` or `</cf…`
+    tag at a statement start ends the statements: the closure or the script was left open.
 
 Simplifications that never report code Lucee runs:
 
@@ -121,7 +164,7 @@ Tree shapes (the conformance adapter maps these to Lucee's):
 - **`var x` is not a declaration inside an expression.** Lucee's expression grammar turns `var`
   followed by a name into a local declaration wherever an expression is allowed (03 §5.7). The
   expression parser reads `var` as a variable and stops before the name; `var` statements (and
-  `<cfset var x = 1>`) are the statement and tag parsers' job.
+  `<cfset var x = 1>`, a `Tag` with `declaresVar`) are the statement and tag parsers' job.
 
 ### Accepted without an error
 
@@ -153,6 +196,19 @@ Lucee stops at the first error; the parser recovers (one error per recovery):
   the closing quote (`"#a b"`), a quote later on the same line still closes the string and the
   interpolation gets an `expected "#"` error.
 - A ternary without `:` gets a `Missing` alternate with `expected: ":"`.
+- **A missing or extra quote** swaps what is string and what is code for the rest of the file. A
+  string that closes on a later line is kept to its own line (one `unclosed` error) when it starts
+  right after an error, or when its closing quote is followed, with no space, by a name and another
+  quote of its kind (`"abc;⏎y = "def";`: the close is the quote before `def"`). Valid code does
+  neither: `param name="x⏎y"default="z";` (probed) has `default=` after the close.
+- **Lists:** a missing `,` at the start of a line, after an error or before a statement word (`var`,
+  `return`, `if`, `for`, `while`, `switch`, `try`, `throw`) or a function declaration, ends the list
+  as unclosed instead. An unclosed bracket also ends before a line that starts a function
+  declaration (`public string function f(`), which never continues an expression.
+- **A `{` in expression position that reads better as a block** (its first entry is on a later
+  line and the struct reading gives errors, as after a damaged closure header `fnction(a) {`) is
+  parsed both ways at the outermost level and the reading with fewer errors is kept; the block
+  reading is one `ErrorNode` with one error.
 - Past the depth limit (`MAX_DEPTH`) one `tooDeep` error is reported and the rest of the
   construct, brackets and strings balanced, becomes one `ErrorNode`. Brackets and call argument
   lists count as a depth level of their own as well as their elements, so deep bracket nesting

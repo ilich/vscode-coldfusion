@@ -39,6 +39,7 @@ export interface ParseResult {
     root: SourceFile;
     /** Every character of `text`, in order, without gaps. */
     tokens: Token[];
+    /** The errors to show, sorted by position, at most one starting on each line (`firstErrorPerLine`). */
     errors: SyntaxError[];
     lineIndex: LineIndex;
     /**
@@ -48,16 +49,73 @@ export interface ParseResult {
      * full parse when the previous or the new result has it.
      */
     degraded?: true;
+    /**
+     * Set when the parser threw, which is a bug: the result is then one `ErrorNode` over the
+     * whole text, with one `error` token and one error, so callers still get a lossless result.
+     * The message of what was thrown.
+     */
+    crashed?: string;
 }
 
-/** Parses `text`. Never throws; the tokens always cover the whole text. */
+let testHook: ((ctx: ParserContext) => void) | undefined;
+
+/**
+ * Runs `hook` at the start of every parse, inside its safety net; `undefined` removes it. For the
+ * tests of the fallback only (a hook that throws).
+ * @internal
+ */
+export function setParseHookForTesting(hook: ((ctx: ParserContext) => void) | undefined): void {
+    testHook = hook;
+}
+
+/**
+ * Parses `text`. Never throws; the tokens always cover the whole text. Should a sub-parser throw
+ * anyway (a bug), the result is a fallback with `crashed` set.
+ */
 export function parse(text: string, kind: SourceKind, options: ParseOptions): ParseResult {
+    try {
+        return parseOrThrow(text, kind, options);
+    } catch (error) {
+        const body = text.length > 0 ? [{ kind: "ErrorNode" as const, start: 0, end: text.length }] : [];
+        const root: SourceFile =
+            kind === "template"
+                ? { kind: "TemplateFile", start: 0, end: text.length, body }
+                : { kind: "ScriptFile", start: 0, end: text.length, body };
+        return {
+            text,
+            kind,
+            root,
+            tokens: text.length > 0 ? [{ kind: "error", start: 0, end: text.length }] : [],
+            errors: [
+                { code: "unexpected", message: "the parser failed on this file", start: 0, end: firstLineEnd(text) },
+            ],
+            lineIndex: new LineIndex(text),
+            degraded: true,
+            crashed: error instanceof Error ? error.message : String(error),
+        };
+    }
+}
+
+/** The end of the first line of `text` (before its line break). */
+function firstLineEnd(text: string): number {
+    const lf = text.indexOf("\n");
+    const cr = text.indexOf("\r");
+    const end = lf < 0 ? cr : cr < 0 ? lf : Math.min(lf, cr);
+    return end < 0 ? text.length : end;
+}
+
+function parseOrThrow(text: string, kind: SourceKind, options: ParseOptions): ParseResult {
     const ctx = new ParserContext(text, {
         tags: options.tags,
         unquotedAttributeAsString: options.unquotedAttributeAsString ?? true,
     });
+    testHook?.(ctx);
     let root: SourceFile;
     if (kind === "template") {
+        // A BOM is trivia, as in script (Lucee drops it when it reads the file).
+        if (text.charCodeAt(0) === 0xfeff) {
+            ctx.take("whitespace", 1);
+        }
         const body: TemplateNode[] = parseTemplate(ctx, () => false);
         const rest = skipRest(ctx);
         if (rest) {
@@ -65,6 +123,9 @@ export function parse(text: string, kind: SourceKind, options: ParseOptions): Pa
         }
         root = { kind: "TemplateFile", start: 0, end: text.length, body };
     } else {
+        if (kind === "component") {
+            ctx.flags = { ...ctx.flags, componentFile: true };
+        }
         const body: Statement[] = parseScript(ctx, "end");
         const rest = skipRest(ctx);
         if (rest) {
@@ -72,18 +133,49 @@ export function parse(text: string, kind: SourceKind, options: ParseOptions): Pa
         }
         root = { kind: "ScriptFile", start: 0, end: text.length, body };
     }
+    const lineIndex = new LineIndex(text);
     const result: ParseResult = {
         text,
         kind,
         root,
         tokens: ctx.tokens,
-        errors: ctx.errors,
-        lineIndex: new LineIndex(text),
+        errors: firstErrorPerLine(ctx.errors, lineIndex),
+        lineIndex,
     };
     if (ctx.degraded) {
         result.degraded = true;
     }
     return result;
+}
+
+/**
+ * The errors to show, sorted by position (start, then end, then code; a stable sort, so the result
+ * doesn't depend on the order the parser reported them in). Of the errors that start on one line
+ * only the first is kept, as the second error on a line is almost always a consequence of the
+ * first. Position alone decides: an `unclosed` at a construct's start wins its line when it is
+ * the earliest there, like any other error, and no code has priority. A `tooDeep` is always kept
+ * and doesn't take its line from another error (a parse reports at most one). A pass over the
+ * finished list, after parsing, so no parse decision depends on it; an incremental reparse
+ * applies it again to the merged list and gets the same result.
+ */
+export function firstErrorPerLine(errors: readonly SyntaxError[], lineIndex: LineIndex): SyntaxError[] {
+    const sorted = [...errors].sort(
+        (a, b) => a.start - b.start || a.end - b.end || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0),
+    );
+    const kept: SyntaxError[] = [];
+    let lastLine = -1;
+    for (const error of sorted) {
+        if (error.code === "tooDeep") {
+            kept.push(error);
+            continue;
+        }
+        const line = lineIndex.positionAt(error.start).line;
+        if (line !== lastLine) {
+            kept.push(error);
+            lastLine = line;
+        }
+    }
+    return kept;
 }
 
 /** A safety net: whatever a sub-parser left becomes one error node, so no text is lost. */

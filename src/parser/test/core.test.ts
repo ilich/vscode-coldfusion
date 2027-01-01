@@ -5,6 +5,7 @@ import {
     LineIndex,
     ParserContext,
     children,
+    firstErrorPerLine,
     reparse,
     sourceKindFor,
     tagTableFromDocs,
@@ -186,7 +187,7 @@ describe("ParserContext", () => {
     });
 
     it("error() reports once until recover() has consumed something", () => {
-        const ctx = context("x y ; z");
+        const ctx = context("x y ;\nz");
         ctx.error("expected", "expected a", 0, 0);
         ctx.error("expected", "expected b", 0, 0);
         assert.equal(ctx.errors.length, 1);
@@ -195,8 +196,21 @@ describe("ParserContext", () => {
         assert.equal(skipped.kind, "ErrorNode");
         assert.deepEqual([skipped.start, skipped.end], [0, 4]);
         assert.equal(ctx.errors.length, 1, "the recovery of a reported error reports nothing");
-        ctx.error("expected", "expected c", 4, 4);
+        ctx.error("expected", "expected c", 6, 6);
         assert.equal(ctx.errors.length, 2);
+    });
+
+    it("keeps every error in the context; parse() shows the first per line", () => {
+        const ctx = context("x y ;\r\nz w");
+        ctx.forceError("unexpected", "a", 0, 1);
+        ctx.forceError("unexpected", "b", 2, 3);
+        ctx.forceError("unexpected", "c", 7, 8);
+        ctx.forceError("unexpected", "d", 9, 10);
+        assert.equal(ctx.errors.length, 4, "parse decisions see the true count");
+        assert.deepEqual(
+            firstErrorPerLine(ctx.errors, new LineIndex(ctx.text)).map((e) => e.message),
+            ["a", "c"],
+        );
     });
 
     it("recover() reports the skipped text when no error is pending", () => {

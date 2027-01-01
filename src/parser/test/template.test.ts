@@ -581,15 +581,25 @@ describe("template recovery", () => {
     it("closes the tags down to a mismatched end tag and reports the unclosed one", () => {
         const text = "<cfif a><cfoutput></cfif>x";
         const result = parseText(text);
-        assert.deepEqual(codes(result), ["unclosed"]);
+        assert.deepEqual(codes(result), ["mismatchedEndTag"]);
         assert.equal(result.errors[0].start, 8, "the error is on <cfoutput>");
         assert.deepEqual(body(text), ["(Tag cfif (Identifier a) (Tag cfoutput) (EndTag cfif))", '(Text "x")']);
     });
 
-    it("reports each unclosed tag down to the match", () => {
-        const result = parseText('<cfif a><cfoutput><cfloop index="i"></cfif>');
-        assert.deepEqual(codes(result), ["unclosed", "unclosed"]);
+    it("reports only the innermost unclosed tag down to the match, once", () => {
+        const result = parseText('<cfif a>\n<cfoutput>\n<cfloop index="i">\n</cfif>');
+        assert.deepEqual(codes(result), ["mismatchedEndTag"]);
+        assert.equal(result.errors[0].start, 20, "the error is on <cfloop>");
         assert.ok(firstTag(result, "cfif").endTag);
+        // 400 tags left open by one end tag still give one error.
+        const many = parseText(`<cfif a>${"\n<cfoutput>".repeat(400)}\n</cfif>`);
+        assert.deepEqual(codes(many), ["mismatchedEndTag"]);
+    });
+
+    it("reports only the innermost tag without an end tag at the end of the file", () => {
+        const result = parseText("<cfif a>\n<cfoutput>\n<cfloop>\nx");
+        assert.deepEqual(codes(result), ["unclosed"]);
+        assert.equal(result.errors[0].start, 20, "the error is on <cfloop>");
     });
 
     it("reads an end tag with no open tag as text, with a strayEndTag error", () => {
@@ -642,7 +652,10 @@ describe("template recovery", () => {
             assert.deepEqual(codes(parseText(text)), ["unclosed"], text);
         }
         // Inside cfscript, `</` is script: Lucee reports "invalid construct" there, then the body is unclosed.
-        assert.deepEqual(codes(parseText("<cfscript>x = 1;</ cfscript>")), ["unexpected", "unclosed"]);
+        // Errors are shown by position.
+        assert.deepEqual(codes(parseText("<cfscript>x = 1;\n</ cfscript>")), ["unclosed", "unexpected"]);
+        // One error per line: the first by position shows.
+        assert.deepEqual(codes(parseText("<cfscript>x = 1;</ cfscript>")), ["unclosed"]);
     });
 
     it("reports an end tag that isn't closed", () => {
