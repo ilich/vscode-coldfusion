@@ -4,6 +4,12 @@ The parser follows the behaviour documents in [lucee-behaviour](lucee-behaviour/
 where it does something else on purpose, and why. Lucee stops at the first error; the parser never does, so
 everything about recovery is ours and isn't listed here unless it changes how valid code is read.
 
+The conformance test (`src/parser/test/conformance.test.ts`, CONTRIBUTING.md "Conformance fixtures") compares
+the tree with Lucee's `astFromString()` on the fixtures in `resources/test/parser/conformance/`. Differences in
+shape only are mapped by its adapter (`src/parser/test/luceeShape.ts`) and listed under "Tree shapes" below. The
+differences it keeps on purpose are in `known-differences.json`, and each of them is marked *(conformance:
+`fixture`)* here.
+
 Two rules hold for every part of the parser:
 
 - **One error per recovery, and at most one shown per line.** Inside the parser each recovery reports one error
@@ -32,7 +38,8 @@ Two rules hold for every part of the parser:
 - **No restarts.** `cfprocessingdirective` and `cfpageencoding` are ordinary free-body tags. Lucee restarts the
   parse when they change a setting; none of those settings changes the tree.
 - **Attributes Lucee reads raw are parsed like any other.** `cfloop condition` and `cflocation abort` keep `#`
-  as text in Lucee (rtexprvalue false); the parser reads `#…#` in them as interpolations.
+  as text in Lucee (rtexprvalue false); the parser reads `#…#` in them as interpolations. Lucee's AST mode parses
+  them as expressions too, so the conformance goldens agree (`tag-raw-attributes.cfm`).
 - **`#…#` in a body of `cffunction` or `cfcomponent`** is live when `output` is the constant `true` or `yes`
   (checked with Lucee 7.1.2.195: `output="yes"` turns hashes on). Other values that cast to true (`1`) leave it off.
 - **Stray end tags.** An end tag whose name no open tag has is a `strayEndTag` error and stays text; the open tags
@@ -68,6 +75,13 @@ Two rules hold for every part of the parser:
   close is the quote before `init"`), or that starts right after an error, ends at the end of its line. A valid
   multi-line value followed directly by the next attribute (`<cfparam name="x⏎y"default="z">`, probed) is read as
   Lucee does, because `default=` follows, not a quote.
+- **Tree shapes** (the conformance adapter maps these to Lucee's): the expression of `cfset`, `cfif`,
+  `cfelseif`, `cfreturn`, `cfbreak` and `cfcontinue` is `Tag.expression`; Lucee gives an attribute named `noname`,
+  `condition`, `expr` or `label` (a bare `<cfreturn>` has `expr` = `NullLiteral`). `<cfset var x = 1>` is a `Tag`
+  with `declaresVar`; Lucee gives an assignment to `LOCAL.X` with `declaration: "var"`. Literal attribute values
+  stay as written (`from="1"` is a string, `a=true` an `UnquotedValue`); Lucee casts them to the attribute's type
+  from its tag library. A tag that could have an end tag and has none ends at its `>`; Lucee's position ends
+  after the tag name (04 §5).
 - **`<cfscript` without its `>`** starts its script right after the name, with one error, when what follows
   doesn't read as attributes. **A `<cf…` or `</cf…` tag inside a cfscript body** ends the body with an `unclosed`
   error (a damaged `</cfscript>`), and the template goes on from that tag; Lucee rejects a tag there anyway.
@@ -77,7 +91,8 @@ Two rules hold for every part of the parser:
 Choices where Lucee fails (the parser reports the error and recovers, or accepts quietly where the brief says so):
 
 - **`else;`** is read as `else` with an empty statement (`EmptyStatement`). Lucee ends the `if` there and reads
-  `else;` as a bare variable statement (02 §8 Q7).
+  `else;` as a bare variable statement (02 §8 Q7). Lucee runs it, so this is a difference in valid code
+  *(conformance: `else-semicolon.cfs`)*.
 - **`case` boundary.** The looser rule (`case` not followed by a letter or `_`) ends a case body too, so
   `case 1: y = 1; case"a": …` parses. Lucee accepts `case"a":` only as the first clause (02 §8 Q8).
 - **`property name="x" }`** (no `;` before `}`) is accepted without an error. Lucee fails (02 §8 Q3).
@@ -114,7 +129,7 @@ Simplifications that never report code Lucee runs:
 - **Attribute values** of statement-form tags are expressions, except for `component`, `interface` and named
   `import`, whose values are simple values (strings, `#…#` or bare words as `UnquotedValue`). Lucee uses simple values
   wherever the tag's descriptor has `rtexprvalue=false`, which the tag table doesn't carry (so `dump var=x;` gives
-  `Identifier x` where Lucee gives the string `"x"`).
+  `Identifier x` where Lucee gives the string `"x"`) *(conformance: `script-dump.cfs`)*.
 - **Known tags without a script form in the table** (extension tags such as `cfdump`, `cfmail`) are read as
   multiple-attribute tags, as Lucee reads them when their extension is installed. Core tags with no script form
   (02 §5.5) never are.
@@ -140,6 +155,16 @@ Tree shapes (the conformance adapter maps these to Lucee's):
   `Identifier`.
 - **`try`, `catch` and `finally` bodies that aren't blocks** are wrapped in a `Block` with the statement's range.
 - **A `type="java"` function body** is a `Block` with no statements; its raw Java text is one `text` token.
+- **`param` and `property` attributes** are in source order. Lucee reorders them (04 §9: `param` puts the
+  shorthand words first and the named attributes in reverse order, `property` the named attributes first).
+- **A function without a body** (abstract, or an interface member) has no `body`; Lucee gives an empty block.
+  A function's attributes stay attributes; Lucee fills `access` and `returnType` from them (without
+  `accessExplicit` or `explicit`), folds `output` to a boolean, gives `returnFormat`, `cachedWithin`,
+  `displayName`, `description` … keys of their own and keeps the rest as text in `metadata` (a value-less name
+  is `"true"`, or `""` when it has a colon). Parameter hints from a doc comment's `@name` lines are only in
+  Lucee's tree.
+- **Bodies that aren't blocks** (`if (a) x = 1;`, `while (c) i++;`) stay single statements; Lucee wraps them in a
+  `BlockStatement`.
 
 ## Expressions
 
@@ -148,7 +173,8 @@ Tree shapes (the conformance adapter maps these to Lucee's):
 ### Parsed differently
 
 - **`1 + f()(2)` is `1 + (f()(2))`.** Lucee applies an immediate call to the whole expression
-  parsed so far, so it reads `(1 + f())(2)` (03 §5.11, §8 Q6, reproduced by the probe). The
+  parsed so far, so it reads `(1 + f())(2)` (03 §5.11, §8 Q6, reproduced by the probe)
+  *(conformance: `immediate-call.cfs`)*. The
   parser treats an immediate call as a postfix of its primary, like every other language. It keeps
   Lucee's line-break rule: a `(` on a new line doesn't call a call result, a parenthesised
   expression or a literal, while a name or member name followed by `(` on the next line is a call,
@@ -236,4 +262,10 @@ For the conformance adapter (04-ast-format.md):
 - `new component { … }`: `New.target` is the `component` keyword as an `Identifier`, and the
   `ComponentDeclaration` starts after the keyword.
 - An arrow function with an empty body (`() => ;`) has a zero-width empty `Block` as its body.
+- `5++` and `++5` keep their `Update` node; Lucee drops a postfix on a non-variable and reads a
+  prefix as `5 + 1`. `x ?: y` with a literal `x` stays an Elvis; Lucee keeps only `x`.
+- `a[1]` has the `NumberLiteral` as its index; Lucee's key is the string `"1"`.
+- `(x)` is a `Paren` node; Lucee has none. `a \= b` is `INTDIV_ASSIGN`; Lucee writes `a = a \ b`.
+- Lucee wraps coerced values in `CastExpression` (an `if` test, a bracket key, `#x#` output); the
+  tree has none.
 - A named argument's `name` is the source text of the name expression (`a.b`, `"my key"`).

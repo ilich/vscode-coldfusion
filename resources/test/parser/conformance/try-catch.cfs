@@ -1,0 +1,10 @@
+try {
+    x = 1;
+} catch (my.Type e) {
+    y = 1;
+} catch (any e) {
+    y = 2;
+} finally {
+    z = 3;
+}
+try { a(); } catch (e) {}

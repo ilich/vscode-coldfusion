@@ -346,8 +346,9 @@ plus a list of members. The dumper:
    `{type:"MemberExpression", origin?, computed, optional?, static?, object, property}`; each function member
    makes a `CallExpression`.
 - `computed` is true for bracket notation with a literal key, and for any non-literal key. Dot property ->
-  `property: Identifier`. Bracket literal -> `property` is the dumped `StringLiteral` (with `quoteChar`) or
-  `NumberLiteral`. Bracket variable -> `property` is a `CastExpression{typeAnnotation:"string", argument: ...}`
+  `property: Identifier`. Bracket string literal -> `property` is the dumped `StringLiteral` (with `quoteChar`).
+  Bracket number literal -> a `StringLiteral` of the digits **without** `quoteChar` (probed: `h.i[1]` gives
+  `StringLiteral "1"`; keys are strings), not a `NumberLiteral`. Bracket variable -> `property` is a `CastExpression{typeAnnotation:"string", argument: ...}`
   (`LDEV6013.cfc`, `LDEV6015.cfc`, `LDEV6024.cfc`).
 - `optional: true` only on the link written with `?.` (`LDEV6018.cfc`: `a.b?.c.d` marks only `.c`).
 - `origin: "var"` on every `MemberExpression` link of a `var`-declared variable (`VariableImpl.java:1317`).
@@ -466,16 +467,16 @@ typed tag attributes, `cfquery` output, dynamic `new`. Casts of literals are nor
 |---|---|
 | `name` | node (a `StringLiteral` with the function name); removed for closures and lambdas (`Closure.java:58`, `Lambda.java:58`, `LDEV6034.cfc`) |
 | `access` | `PRIVATE` `PACKAGE` `PUBLIC` `REMOTE`; present even when implicit (`toAccess`, `Function.java:941-947`) |
-| `accessExplicit` | `true` only when an access keyword/attribute was written (`LDEV6036.cfc`) |
+| `accessExplicit` | `true` only when an access **keyword** was written (`LDEV6036.cfc`); probed: an `access="private"` attribute sets `access` but not `accessExplicit` |
 | `modifier` | `ABSTRACT` or `FINAL` when present (`Function.java:933-939`) |
-| `returnType` | node (usually `StringLiteral`, value `any` when implicit); `explicit: true` added when written. Inline keyword (`boolean function f`) -> no `quoteChar`, no position; `returntype="boolean"` attribute -> `quoteChar`; unquoted `returntype=boolean` -> positioned, no `quoteChar` (`LDEV6015.cfc`, `LDEV6041.cfc`) |
+| `returnType` | node (usually `StringLiteral`, value `any` when implicit); `explicit: true` added when written as a keyword. Inline keyword (`boolean function f`) -> no `quoteChar`, no position; `returntype="boolean"` attribute -> `quoteChar` and, probed, **no** `explicit`; unquoted `returntype=boolean` -> positioned, no `quoteChar` (`LDEV6015.cfc`, `LDEV6041.cfc`). Probed: closures and lambdas without a return type get `any` with `explicit: true` |
 | `returnFormat`, `output`, `bufferOutput`, `displayName`, `description`, `secureJson`, `verifyClient`, `localMode` | nodes, only when given |
 | `docblock` | raw `/** ... */` text when the function has a doc comment (kept even if a `hint` attribute exists); absent otherwise; a closure used as a default value does not steal the outer docblock (`LDEV5990.cfc`) |
 | `annotations` | from the docblock: `description` + one key per `@tag` (`@return`, `@deprecated`, ...); literal values as plain strings |
 | `metadata` | inline custom attributes of the function (not from docblock); an inline `hint="..."` attribute goes here as `metadata.hint` (`Function.java:830-858`) |
 | `cachedWithin` | the source expression (`CallExpression createtimespan(...)`, `NumberLiteral`, `StringLiteral`) (`LDEV6029.cfc`) |
 | `params` | array of plain structs (no node `type`!): `type` (type node, e.g. `StringLiteral any`, with `explicit:true` if written), `name` (node, `StringLiteral`), `required`, `defaultValue`, `displayName`, `hint` (nodes; each omitted when absent). Docblock `@arg.hint` / `@param` hints fill `hint` without `quoteChar` (`Function.java:889-911`, `LDEV5990.cfc`, `LDEV6015.cfc`) |
-| `body` | `BlockStatement`; for `type="java"` functions (not compiled in AST mode) it also carries `raw` = the Java source (`Function.java:913-922`, `LDEV5985.cfc`) |
+| `body` | `BlockStatement`; probed: an abstract function or an interface member (no body in source) gets an empty `BlockStatement`; for `type="java"` functions (not compiled in AST mode) it also carries `raw` = the Java source (`Function.java:913-922`, `LDEV5985.cfc`) |
 
 Tag `<cffunction>` is **not** a `FunctionDeclaration` (see 4.3).
 
@@ -536,6 +537,23 @@ does not rewrite `cfquery` bodies (`evaluator/impl/Query.java:61`); does not com
   - template text: `start` is computed as `end - decoded length`, so with `##` escapes inside `cfoutput` the start
     is off by one per escape (`CFMLTransformer.java:627,665-668`) - quirk;
   - quasis of a `TemplateLiteral` all start at the string's opening quote.
+- Quirks found by comparing the conformance goldens with our parser (Lucee 7.1.2.195); none of these positions
+  is compared (§8.5):
+  - an expression's `end` takes the whitespace after it (`x = 1`: `Identifier X` is 0..2; `1 + 2`: the `1` ends
+    after the space);
+  - a member chain or a call on one ends where its **first** name ends (`a.b.c = d`: the left side is 0..1;
+    `a.b().c()` ends at 1), plus whitespace;
+  - a script statement starts after its keyword: `if (`, `for (`, `switch (`, `while (` start at the test,
+    `try` and a static block at the `{`, `return` after the word; a script tag after its name (`abort;`,
+    `param name=…`) or after `cfname(` in the call form; a labelled loop after `label: for (`; a static block is
+    zero width;
+  - a struct or array literal starts after its `{` or `[`; a ternary starts at its alternate; a `TemplateLiteral`
+    and a string that is only `"#x#"` have shifted ranges; a bare variable statement (`foo;`) ends after the `;`;
+    `new Foo(…)` ends early;
+  - `var x = 1` puts the `var` inside the left side's range (also in `<cfset var x = 1>`);
+  - in a template, a tag that could have an end tag and has none (`<cfdump var="#x#">`, `<cfUnknown a="1">`
+    without `</cfUnknown>`) ends after its **name**, not at its `>`. Tags with a body, self-closing tags and tags
+    that can't have a body (`<cfset …>`) end after their last `>`.
 - Nodes without positions: inner member-chain links, `NamedArgument`, `Property`, `Attribute`, `SwitchCase`,
   `CatchClause`, nested else-if `IfStatement`s, ordinary `BlockStatement` bodies, `ExpressionInvoker` chains,
   synthetic literals (shorthand attributes, implicit return types, the `1` of `++` on non-variables). The root takes
@@ -670,9 +688,14 @@ Apply to both trees:
 ### 8.5 Positions
 
 - Phase 1: ignore all `start`/`end`.
-- Phase 2: compare `start.offset`/`end.offset` only, on node types where Lucee is reliable: `CFMLTag`, top-level
-  script statements, assignment sides, call arguments, attribute values, literals in script. Skip text statements
-  (merge quirk, `##` start quirk), quasis, and any node where either side lacks a position.
+- Phase 2: compare `start.offset`/`end.offset` only, on node types where Lucee is reliable. Checked against the
+  goldens (§5, quirks), those are: literals (`StringLiteral`, `NumberLiteral`, `BooleanLiteral`, `NullLiteral`),
+  wherever they stand, attribute values included; a plain `Identifier` (not a link of a member chain), with its
+  `end` allowed to take the whitespace after it; and `CFMLTag`s in template code (not in script, where a tag
+  starts after its name), with a tag that has no end tag where it could have one ending after its name. Top-level
+  script statements, assignment sides and call arguments are **not** reliable (statement starts after keywords,
+  member chains ending after their first name). Skip text statements (merge quirk, `##` start quirk), quasis, and
+  any node where either side lacks a position.
 - Phase 3: compare `line`/`column` by converting both to offsets first (Lucee columns are 0-based on line 1 and
   effectively 1-based elsewhere; our parser should use one consistent convention and convert in the adapter).
 - Our offsets must be UTF-16 code-unit indices to match (JavaScript string indices already are).
@@ -751,8 +774,12 @@ Probes below were run with `pnpm run lucee:probe "<code>" --mode tag|script` (Lu
 
 Other behaviour found while probing:
 
-* Shorthand tags: `param name="x" default=1;` gives attributes in **alphabetical-ish library order** (`default`
-  before `name`), not source order. `include "a.cfm"` gives the attribute `template`, `import a.b.c;` the attribute
+* Shorthand tags: `param` and `property` don't keep source order (probed). `param` gives the shorthand
+  attributes first (`name`, `type`, then the `= default`), then the named attributes in **reverse** source order:
+  `param name="x" default=1;` gives `default`, `name`; `param string a = "b" max=3 min=1;` gives `name`, `type`,
+  `default`, `min`, `max`. `property` gives the named attributes in source order, then `name` and `type`:
+  `property string a default="x" required=true;` gives `default`, `required`, `name`, `type`. Other script tags
+  keep source order. `include "a.cfm"` gives the attribute `template`, `import a.b.c;` the attribute
   `path`. `abort "msg"` gives `showerror`, `throw "x"` gives `message`, `continue a` gives `label`.
 * A tag written with a trailing `/` (`<cfoutput/>`) gets an **empty body** block, and `<cfset x=1/>` has none.
   A CFML comment `<!--- … --->` never becomes a node, but an HTML comment `<!-- … -->` is text.

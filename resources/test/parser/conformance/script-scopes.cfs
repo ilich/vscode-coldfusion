@@ -1,0 +1,3 @@
+variables.a=url.a;
+local.b = arguments.c;
+form.x = session.y.z;

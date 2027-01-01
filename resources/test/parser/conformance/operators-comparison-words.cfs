@@ -1,0 +1,12 @@
+a = x eq y;
+b = x neq y;
+c = x lt y;
+d = x lte y;
+e = x gt y;
+f = x gte y;
+g = x le y;
+h = x ge y;
+i = x is y;
+j = x contains y;
+k = x ct y;
+l = x nct y;

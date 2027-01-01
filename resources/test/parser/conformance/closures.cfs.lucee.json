@@ -1,0 +1,454 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 5,
+      "column": 12,
+      "offset": 80
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 29,
+          "offset": 29
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 1,
+            "column": 2,
+            "offset": 2
+          },
+          "type": "Identifier",
+          "name": "F"
+        },
+        "right": {
+          "start": {
+            "line": 1,
+            "column": 12,
+            "offset": 12
+          },
+          "end": {
+            "line": 1,
+            "column": 29,
+            "offset": 29
+          },
+          "type": "ClosureDeclaration",
+          "access": "PUBLIC",
+          "returnType": {
+            "type": "StringLiteral",
+            "value": "any",
+            "raw": "\"any\"",
+            "explicit": true
+          },
+          "output": {
+            "type": "BooleanLiteral",
+            "value": true
+          },
+          "displayName": {
+            "type": "StringLiteral",
+            "value": "",
+            "raw": "\"\""
+          },
+          "params": [
+            {
+              "type": {
+                "type": "StringLiteral",
+                "value": "any",
+                "raw": "\"any\""
+              },
+              "name": {
+                "type": "StringLiteral",
+                "value": "a",
+                "raw": "\"a\""
+              },
+              "required": {
+                "type": "BooleanLiteral",
+                "value": false
+              },
+              "displayName": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              },
+              "hint": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              }
+            }
+          ],
+          "body": {
+            "type": "BlockStatement",
+            "body": [
+              {
+                "start": {
+                  "line": 1,
+                  "column": 24,
+                  "offset": 24
+                },
+                "end": {
+                  "line": 1,
+                  "column": 27,
+                  "offset": 27
+                },
+                "type": "ReturnStatement",
+                "argument": {
+                  "start": {
+                    "line": 1,
+                    "column": 25,
+                    "offset": 25
+                  },
+                  "end": {
+                    "line": 1,
+                    "column": 26,
+                    "offset": 26
+                  },
+                  "type": "Identifier",
+                  "name": "A"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 31
+        },
+        "end": {
+          "line": 2,
+          "column": 20,
+          "offset": 50
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 2,
+            "column": 1,
+            "offset": 31
+          },
+          "end": {
+            "line": 2,
+            "column": 3,
+            "offset": 33
+          },
+          "type": "Identifier",
+          "name": "G"
+        },
+        "right": {
+          "start": {
+            "line": 2,
+            "column": 14,
+            "offset": 44
+          },
+          "end": {
+            "line": 2,
+            "column": 20,
+            "offset": 50
+          },
+          "type": "LambdaDeclaration",
+          "access": "PUBLIC",
+          "returnType": {
+            "type": "StringLiteral",
+            "value": "any",
+            "raw": "\"any\"",
+            "explicit": true
+          },
+          "output": {
+            "type": "BooleanLiteral",
+            "value": true
+          },
+          "displayName": {
+            "type": "StringLiteral",
+            "value": "",
+            "raw": "\"\""
+          },
+          "params": [
+            {
+              "type": {
+                "type": "StringLiteral",
+                "value": "any",
+                "raw": "\"any\""
+              },
+              "name": {
+                "type": "StringLiteral",
+                "value": "a",
+                "raw": "\"a\""
+              },
+              "required": {
+                "type": "BooleanLiteral",
+                "value": false
+              },
+              "displayName": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              },
+              "hint": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              }
+            },
+            {
+              "type": {
+                "type": "StringLiteral",
+                "value": "any",
+                "raw": "\"any\""
+              },
+              "name": {
+                "type": "StringLiteral",
+                "value": "b",
+                "raw": "\"b\""
+              },
+              "required": {
+                "type": "BooleanLiteral",
+                "value": false
+              },
+              "displayName": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              },
+              "hint": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              }
+            }
+          ],
+          "body": {
+            "type": "BlockStatement",
+            "body": [
+              {
+                "start": {
+                  "line": 2,
+                  "column": 14,
+                  "offset": 44
+                },
+                "end": {
+                  "line": 2,
+                  "column": 20,
+                  "offset": 50
+                },
+                "type": "ReturnStatement",
+                "argument": {
+                  "start": {
+                    "line": 2,
+                    "column": 15,
+                    "offset": 45
+                  },
+                  "end": {
+                    "line": 2,
+                    "column": 20,
+                    "offset": 50
+                  },
+                  "type": "BinaryExpression",
+                  "operator": "PLUS",
+                  "left": {
+                    "start": {
+                      "line": 2,
+                      "column": 15,
+                      "offset": 45
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 17,
+                      "offset": 47
+                    },
+                    "type": "Identifier",
+                    "name": "A"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 2,
+                      "column": 19,
+                      "offset": 49
+                    },
+                    "end": {
+                      "line": 2,
+                      "column": 20,
+                      "offset": 50
+                    },
+                    "type": "Identifier",
+                    "name": "B"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 52
+        },
+        "end": {
+          "line": 3,
+          "column": 15,
+          "offset": 66
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 3,
+            "column": 1,
+            "offset": 52
+          },
+          "end": {
+            "line": 3,
+            "column": 3,
+            "offset": 54
+          },
+          "type": "Identifier",
+          "name": "H"
+        },
+        "right": {
+          "start": {
+            "line": 3,
+            "column": 9,
+            "offset": 60
+          },
+          "end": {
+            "line": 3,
+            "column": 15,
+            "offset": 66
+          },
+          "type": "LambdaDeclaration",
+          "access": "PUBLIC",
+          "returnType": {
+            "type": "StringLiteral",
+            "value": "any",
+            "raw": "\"any\"",
+            "explicit": true
+          },
+          "output": {
+            "type": "BooleanLiteral",
+            "value": true
+          },
+          "displayName": {
+            "type": "StringLiteral",
+            "value": "",
+            "raw": "\"\""
+          },
+          "params": [
+            {
+              "type": {
+                "type": "StringLiteral",
+                "value": "any",
+                "raw": "\"any\""
+              },
+              "name": {
+                "type": "StringLiteral",
+                "value": "x",
+                "raw": "\"x\""
+              },
+              "required": {
+                "type": "BooleanLiteral",
+                "value": false
+              },
+              "displayName": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              },
+              "hint": {
+                "type": "StringLiteral",
+                "value": "",
+                "raw": "\"\""
+              }
+            }
+          ],
+          "body": {
+            "type": "BlockStatement",
+            "body": [
+              {
+                "start": {
+                  "line": 3,
+                  "column": 9,
+                  "offset": 60
+                },
+                "end": {
+                  "line": 3,
+                  "column": 15,
+                  "offset": 66
+                },
+                "type": "ReturnStatement",
+                "argument": {
+                  "start": {
+                    "line": 3,
+                    "column": 10,
+                    "offset": 61
+                  },
+                  "end": {
+                    "line": 3,
+                    "column": 15,
+                    "offset": 66
+                  },
+                  "type": "BinaryExpression",
+                  "operator": "MULTIPLY",
+                  "left": {
+                    "start": {
+                      "line": 3,
+                      "column": 10,
+                      "offset": 61
+                    },
+                    "end": {
+                      "line": 3,
+                      "column": 12,
+                      "offset": 63
+                    },
+                    "type": "Identifier",
+                    "name": "X"
+                  },
+                  "right": {
+                    "start": {
+                      "line": 3,
+                      "column": 14,
+                      "offset": 65
+                    },
+                    "end": {
+                      "line": 3,
+                      "column": 15,
+                      "offset": 66
+                    },
+                    "type": "NumberLiteral",
+                    "raw": "2",
+                    "value": 2
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

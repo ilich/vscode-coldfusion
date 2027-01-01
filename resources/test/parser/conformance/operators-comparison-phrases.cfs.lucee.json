@@ -1,0 +1,580 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 10,
+      "column": 12,
+      "offset": 194
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 14,
+          "offset": 14
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 1,
+            "column": 2,
+            "offset": 2
+          },
+          "type": "Identifier",
+          "name": "A"
+        },
+        "right": {
+          "start": {
+            "line": 1,
+            "column": 4,
+            "offset": 4
+          },
+          "end": {
+            "line": 1,
+            "column": 14,
+            "offset": 14
+          },
+          "type": "BinaryExpression",
+          "operator": "NEQ",
+          "left": {
+            "start": {
+              "line": 1,
+              "column": 4,
+              "offset": 4
+            },
+            "end": {
+              "line": 1,
+              "column": 6,
+              "offset": 6
+            },
+            "type": "Identifier",
+            "name": "X"
+          },
+          "right": {
+            "start": {
+              "line": 1,
+              "column": 13,
+              "offset": 13
+            },
+            "end": {
+              "line": 1,
+              "column": 14,
+              "offset": 14
+            },
+            "type": "Identifier",
+            "name": "Y"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 16
+        },
+        "end": {
+          "line": 2,
+          "column": 18,
+          "offset": 33
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 2,
+            "column": 1,
+            "offset": 16
+          },
+          "end": {
+            "line": 2,
+            "column": 3,
+            "offset": 18
+          },
+          "type": "Identifier",
+          "name": "B"
+        },
+        "right": {
+          "start": {
+            "line": 2,
+            "column": 5,
+            "offset": 20
+          },
+          "end": {
+            "line": 2,
+            "column": 18,
+            "offset": 33
+          },
+          "type": "BinaryExpression",
+          "operator": "NEQ",
+          "left": {
+            "start": {
+              "line": 2,
+              "column": 5,
+              "offset": 20
+            },
+            "end": {
+              "line": 2,
+              "column": 7,
+              "offset": 22
+            },
+            "type": "Identifier",
+            "name": "X"
+          },
+          "right": {
+            "start": {
+              "line": 2,
+              "column": 17,
+              "offset": 32
+            },
+            "end": {
+              "line": 2,
+              "column": 18,
+              "offset": 33
+            },
+            "type": "Identifier",
+            "name": "Y"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 35
+        },
+        "end": {
+          "line": 3,
+          "column": 14,
+          "offset": 48
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 3,
+            "column": 1,
+            "offset": 35
+          },
+          "end": {
+            "line": 3,
+            "column": 3,
+            "offset": 37
+          },
+          "type": "Identifier",
+          "name": "C"
+        },
+        "right": {
+          "start": {
+            "line": 3,
+            "column": 5,
+            "offset": 39
+          },
+          "end": {
+            "line": 3,
+            "column": 14,
+            "offset": 48
+          },
+          "type": "BinaryExpression",
+          "operator": "EQ",
+          "left": {
+            "start": {
+              "line": 3,
+              "column": 5,
+              "offset": 39
+            },
+            "end": {
+              "line": 3,
+              "column": 7,
+              "offset": 41
+            },
+            "type": "Identifier",
+            "name": "X"
+          },
+          "right": {
+            "start": {
+              "line": 3,
+              "column": 13,
+              "offset": 47
+            },
+            "end": {
+              "line": 3,
+              "column": 14,
+              "offset": 48
+            },
+            "type": "Identifier",
+            "name": "Y"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 4,
+          "column": 1,
+          "offset": 50
+        },
+        "end": {
+          "line": 4,
+          "column": 18,
+          "offset": 67
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 4,
+            "column": 1,
+            "offset": 50
+          },
+          "end": {
+            "line": 4,
+            "column": 3,
+            "offset": 52
+          },
+          "type": "Identifier",
+          "name": "D"
+        },
+        "right": {
+          "start": {
+            "line": 4,
+            "column": 5,
+            "offset": 54
+          },
+          "end": {
+            "line": 4,
+            "column": 18,
+            "offset": 67
+          },
+          "type": "BinaryExpression",
+          "operator": "LT",
+          "left": {
+            "start": {
+              "line": 4,
+              "column": 5,
+              "offset": 54
+            },
+            "end": {
+              "line": 4,
+              "column": 7,
+              "offset": 56
+            },
+            "type": "Identifier",
+            "name": "X"
+          },
+          "right": {
+            "start": {
+              "line": 4,
+              "column": 17,
+              "offset": 66
+            },
+            "end": {
+              "line": 4,
+              "column": 18,
+              "offset": 67
+            },
+            "type": "Identifier",
+            "name": "Y"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 5,
+          "column": 1,
+          "offset": 69
+        },
+        "end": {
+          "line": 5,
+          "column": 21,
+          "offset": 89
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 5,
+            "column": 1,
+            "offset": 69
+          },
+          "end": {
+            "line": 5,
+            "column": 3,
+            "offset": 71
+          },
+          "type": "Identifier",
+          "name": "E"
+        },
+        "right": {
+          "start": {
+            "line": 5,
+            "column": 5,
+            "offset": 73
+          },
+          "end": {
+            "line": 5,
+            "column": 21,
+            "offset": 89
+          },
+          "type": "BinaryExpression",
+          "operator": "GT",
+          "left": {
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 73
+            },
+            "end": {
+              "line": 5,
+              "column": 7,
+              "offset": 75
+            },
+            "type": "Identifier",
+            "name": "X"
+          },
+          "right": {
+            "start": {
+              "line": 5,
+              "column": 20,
+              "offset": 88
+            },
+            "end": {
+              "line": 5,
+              "column": 21,
+              "offset": 89
+            },
+            "type": "Identifier",
+            "name": "Y"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 6,
+          "column": 1,
+          "offset": 91
+        },
+        "end": {
+          "line": 6,
+          "column": 30,
+          "offset": 120
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 6,
+            "column": 1,
+            "offset": 91
+          },
+          "end": {
+            "line": 6,
+            "column": 3,
+            "offset": 93
+          },
+          "type": "Identifier",
+          "name": "F"
+        },
+        "right": {
+          "start": {
+            "line": 6,
+            "column": 5,
+            "offset": 95
+          },
+          "end": {
+            "line": 6,
+            "column": 30,
+            "offset": 120
+          },
+          "type": "BinaryExpression",
+          "operator": "LTE",
+          "left": {
+            "start": {
+              "line": 6,
+              "column": 5,
+              "offset": 95
+            },
+            "end": {
+              "line": 6,
+              "column": 7,
+              "offset": 97
+            },
+            "type": "Identifier",
+            "name": "X"
+          },
+          "right": {
+            "start": {
+              "line": 6,
+              "column": 29,
+              "offset": 119
+            },
+            "end": {
+              "line": 6,
+              "column": 30,
+              "offset": 120
+            },
+            "type": "Identifier",
+            "name": "Y"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 7,
+          "column": 1,
+          "offset": 122
+        },
+        "end": {
+          "line": 7,
+          "column": 33,
+          "offset": 154
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 7,
+            "column": 1,
+            "offset": 122
+          },
+          "end": {
+            "line": 7,
+            "column": 3,
+            "offset": 124
+          },
+          "type": "Identifier",
+          "name": "G"
+        },
+        "right": {
+          "start": {
+            "line": 7,
+            "column": 5,
+            "offset": 126
+          },
+          "end": {
+            "line": 7,
+            "column": 33,
+            "offset": 154
+          },
+          "type": "BinaryExpression",
+          "operator": "GTE",
+          "left": {
+            "start": {
+              "line": 7,
+              "column": 5,
+              "offset": 126
+            },
+            "end": {
+              "line": 7,
+              "column": 7,
+              "offset": 128
+            },
+            "type": "Identifier",
+            "name": "X"
+          },
+          "right": {
+            "start": {
+              "line": 7,
+              "column": 32,
+              "offset": 153
+            },
+            "end": {
+              "line": 7,
+              "column": 33,
+              "offset": 154
+            },
+            "type": "Identifier",
+            "name": "Y"
+          }
+        }
+      },
+      {
+        "start": {
+          "line": 8,
+          "column": 1,
+          "offset": 156
+        },
+        "end": {
+          "line": 8,
+          "column": 25,
+          "offset": 180
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 8,
+            "column": 1,
+            "offset": 156
+          },
+          "end": {
+            "line": 8,
+            "column": 3,
+            "offset": 158
+          },
+          "type": "Identifier",
+          "name": "H"
+        },
+        "right": {
+          "start": {
+            "line": 8,
+            "column": 5,
+            "offset": 160
+          },
+          "end": {
+            "line": 8,
+            "column": 25,
+            "offset": 180
+          },
+          "type": "BinaryExpression",
+          "operator": "NOT_CONTAINS",
+          "left": {
+            "start": {
+              "line": 8,
+              "column": 5,
+              "offset": 160
+            },
+            "end": {
+              "line": 8,
+              "column": 7,
+              "offset": 162
+            },
+            "type": "Identifier",
+            "name": "X"
+          },
+          "right": {
+            "start": {
+              "line": 8,
+              "column": 24,
+              "offset": 179
+            },
+            "end": {
+              "line": 8,
+              "column": 25,
+              "offset": 180
+            },
+            "type": "Identifier",
+            "name": "Y"
+          }
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

@@ -1,0 +1,2 @@
+throw (message="x");
+throw "y";

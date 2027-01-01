@@ -1,0 +1,164 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 2,
+      "column": 1,
+      "offset": 57
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 56,
+          "offset": 56
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "lock",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cflock",
+        "attributes": [
+          {
+            "name": "name",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 13,
+                "offset": 13
+              },
+              "end": {
+                "line": 1,
+                "column": 16,
+                "offset": 16
+              },
+              "type": "StringLiteral",
+              "value": "n",
+              "raw": "\"n\"",
+              "quoteChar": "\""
+            }
+          },
+          {
+            "name": "timeout",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 25,
+                "offset": 25
+              },
+              "end": {
+                "line": 1,
+                "column": 28,
+                "offset": 28
+              },
+              "type": "StringLiteral",
+              "value": "5",
+              "raw": "\"5\"",
+              "quoteChar": "\""
+            }
+          },
+          {
+            "name": "type",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 34,
+                "offset": 34
+              },
+              "end": {
+                "line": 1,
+                "column": 45,
+                "offset": 45
+              },
+              "type": "StringLiteral",
+              "value": "exclusive",
+              "raw": "\"exclusive\"",
+              "quoteChar": "\""
+            }
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 1,
+                "column": 46,
+                "offset": 46
+              },
+              "end": {
+                "line": 1,
+                "column": 47,
+                "offset": 47
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 1,
+                  "column": 46,
+                  "offset": 46
+                },
+                "end": {
+                  "line": 1,
+                  "column": 47,
+                  "offset": 47
+                },
+                "type": "StringLiteral",
+                "value": "x",
+                "raw": "\"x\""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "start": {
+          "line": 1,
+          "column": 56,
+          "offset": 56
+        },
+        "end": {
+          "line": 2,
+          "column": 1,
+          "offset": 57
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 1,
+            "column": 56,
+            "offset": 56
+          },
+          "end": {
+            "line": 2,
+            "column": 1,
+            "offset": 57
+          },
+          "type": "StringLiteral",
+          "value": "\n",
+          "raw": "\"\n\""
+        }
+      }
+    ],
+    "sourceType": "tag",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

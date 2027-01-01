@@ -1,0 +1,120 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 4,
+      "column": 12,
+      "offset": 50
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 11,
+          "offset": 11
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "dump",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "dump",
+        "attributes": [
+          {
+            "name": "var",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 9,
+                "offset": 9
+              },
+              "end": {
+                "line": 1,
+                "column": 10,
+                "offset": 10
+              },
+              "type": "StringLiteral",
+              "value": "x",
+              "raw": "\"x\""
+            }
+          }
+        ]
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 12
+        },
+        "end": {
+          "line": 2,
+          "column": 26,
+          "offset": 37
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "dump",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "dump",
+        "attributes": [
+          {
+            "name": "var",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 2,
+                "column": 12,
+                "offset": 23
+              },
+              "end": {
+                "line": 2,
+                "column": 13,
+                "offset": 24
+              },
+              "type": "Identifier",
+              "name": "Y"
+            }
+          },
+          {
+            "name": "label",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 2,
+                "column": 22,
+                "offset": 33
+              },
+              "end": {
+                "line": 2,
+                "column": 25,
+                "offset": 36
+              },
+              "type": "StringLiteral",
+              "value": "l",
+              "raw": "\"l\"",
+              "quoteChar": "\""
+            }
+          }
+        ]
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

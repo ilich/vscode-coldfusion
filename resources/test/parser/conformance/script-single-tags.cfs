@@ -1,0 +1,10 @@
+include "a.cfm";
+abort "msg";
+exit;
+setting requesttimeout=60;
+savecontent variable="x" {
+    writeOutput("a");
+}
+lock name="n" timeout=1 {
+    x = 1;
+}

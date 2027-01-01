@@ -1,0 +1,180 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 2,
+      "column": 1,
+      "offset": 52
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 51,
+          "offset": 51
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "output",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cfoutput",
+        "attributes": [],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 1,
+                "column": 10,
+                "offset": 10
+              },
+              "end": {
+                "line": 1,
+                "column": 37,
+                "offset": 37
+              },
+              "type": "CFMLTag",
+              "isBuiltIn": true,
+              "name": "script",
+              "nameSpace": "cf",
+              "nameSpaceSeparator": "",
+              "fullname": "cfscript",
+              "attributes": [],
+              "body": {
+                "type": "BlockStatement",
+                "body": [
+                  {
+                    "start": {
+                      "line": 1,
+                      "column": 20,
+                      "offset": 20
+                    },
+                    "end": {
+                      "line": 1,
+                      "column": 25,
+                      "offset": 25
+                    },
+                    "type": "AssignmentExpression",
+                    "operator": "ASSIGN",
+                    "left": {
+                      "start": {
+                        "line": 1,
+                        "column": 20,
+                        "offset": 20
+                      },
+                      "end": {
+                        "line": 1,
+                        "column": 22,
+                        "offset": 22
+                      },
+                      "type": "Identifier",
+                      "name": "X"
+                    },
+                    "right": {
+                      "start": {
+                        "line": 1,
+                        "column": 24,
+                        "offset": 24
+                      },
+                      "end": {
+                        "line": 1,
+                        "column": 25,
+                        "offset": 25
+                      },
+                      "type": "NumberLiteral",
+                      "raw": "1",
+                      "value": 1
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "start": {
+                "line": 1,
+                "column": 38,
+                "offset": 38
+              },
+              "end": {
+                "line": 1,
+                "column": 39,
+                "offset": 39
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 1,
+                  "column": 38,
+                  "offset": 38
+                },
+                "end": {
+                  "line": 1,
+                  "column": 39,
+                  "offset": 39
+                },
+                "type": "CastExpression",
+                "typeAnnotation": "string",
+                "argument": {
+                  "start": {
+                    "line": 1,
+                    "column": 38,
+                    "offset": 38
+                  },
+                  "end": {
+                    "line": 1,
+                    "column": 39,
+                    "offset": 39
+                  },
+                  "type": "Identifier",
+                  "name": "X"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "start": {
+          "line": 1,
+          "column": 51,
+          "offset": 51
+        },
+        "end": {
+          "line": 2,
+          "column": 1,
+          "offset": 52
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 1,
+            "column": 51,
+            "offset": 51
+          },
+          "end": {
+            "line": 2,
+            "column": 1,
+            "offset": 52
+          },
+          "type": "StringLiteral",
+          "value": "\n",
+          "raw": "\"\n\""
+        }
+      }
+    ],
+    "sourceType": "tag",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

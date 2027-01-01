@@ -45,7 +45,10 @@ public class AstDump {
         System.exit(0);
     }
 
-    /** .cfs is script. A .cfc is script when it starts (after whitespace and comments) with component, interface, abstract or final. */
+    /**
+     * .cfs is script. A .cfc is script when it has no "<cf" or "</cf" anywhere, or when it starts (after whitespace
+     * and comments) with component, interface, abstract, final or import, as Lucee reads a file (01-tags.md §4.16).
+     */
     static String detectMode(String file, String src) {
         String name = Path.of(file).getFileName().toString().toLowerCase();
         if (name.endsWith(".cfs")) {
@@ -53,6 +56,10 @@ public class AstDump {
         }
         if (!name.endsWith(".cfc")) {
             return "tag";
+        }
+        String lower = src.toLowerCase();
+        if (!lower.contains("<cf") && !lower.contains("</cf")) {
+            return "script";
         }
         int i = 0;
         int n = src.length();
@@ -71,7 +78,7 @@ public class AstDump {
             }
         }
         String rest = src.substring(i).toLowerCase();
-        for (String word : new String[] {"component", "interface", "abstract", "final"}) {
+        for (String word : new String[] {"component", "interface", "abstract", "final", "import"}) {
             if (rest.startsWith(word) && (rest.length() == word.length() || !Character.isLetterOrDigit(rest.charAt(word.length())) && rest.charAt(word.length()) != '_')) {
                 return "script";
             }

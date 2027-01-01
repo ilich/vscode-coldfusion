@@ -1,0 +1,212 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 2,
+      "column": 1,
+      "offset": 52
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 51,
+          "offset": 51
+        },
+        "type": "CFMLTag",
+        "isBuiltIn": true,
+        "name": "output",
+        "nameSpace": "cf",
+        "nameSpaceSeparator": "",
+        "fullname": "cfoutput",
+        "attributes": [
+          {
+            "name": "query",
+            "type": "Attribute",
+            "separator": "=",
+            "value": {
+              "start": {
+                "line": 1,
+                "column": 16,
+                "offset": 16
+              },
+              "end": {
+                "line": 1,
+                "column": 19,
+                "offset": 19
+              },
+              "type": "StringLiteral",
+              "value": "q",
+              "raw": "\"q\"",
+              "quoteChar": "\""
+            }
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "body": [
+            {
+              "start": {
+                "line": 1,
+                "column": 21,
+                "offset": 21
+              },
+              "end": {
+                "line": 1,
+                "column": 24,
+                "offset": 24
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 1,
+                  "column": 21,
+                  "offset": 21
+                },
+                "end": {
+                  "line": 1,
+                  "column": 22,
+                  "offset": 22
+                },
+                "type": "CastExpression",
+                "typeAnnotation": "string",
+                "argument": {
+                  "start": {
+                    "line": 1,
+                    "column": 21,
+                    "offset": 21
+                  },
+                  "end": {
+                    "line": 1,
+                    "column": 22,
+                    "offset": 22
+                  },
+                  "type": "MemberExpression",
+                  "computed": false,
+                  "object": {
+                    "type": "Identifier",
+                    "name": "Q"
+                  },
+                  "property": {
+                    "type": "Identifier",
+                    "name": "A"
+                  }
+                }
+              }
+            },
+            {
+              "start": {
+                "line": 1,
+                "column": 26,
+                "offset": 26
+              },
+              "end": {
+                "line": 1,
+                "column": 29,
+                "offset": 29
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 1,
+                  "column": 26,
+                  "offset": 26
+                },
+                "end": {
+                  "line": 1,
+                  "column": 29,
+                  "offset": 29
+                },
+                "type": "StringLiteral",
+                "value": " - ",
+                "raw": "\" - \""
+              }
+            },
+            {
+              "start": {
+                "line": 1,
+                "column": 29,
+                "offset": 29
+              },
+              "end": {
+                "line": 1,
+                "column": 39,
+                "offset": 39
+              },
+              "type": "ExpressionStatement",
+              "expression": {
+                "start": {
+                  "line": 1,
+                  "column": 29,
+                  "offset": 29
+                },
+                "end": {
+                  "line": 1,
+                  "column": 39,
+                  "offset": 39
+                },
+                "type": "CastExpression",
+                "typeAnnotation": "string",
+                "argument": {
+                  "start": {
+                    "line": 1,
+                    "column": 29,
+                    "offset": 29
+                  },
+                  "end": {
+                    "line": 1,
+                    "column": 39,
+                    "offset": 39
+                  },
+                  "type": "Identifier",
+                  "name": "CURRENTROW"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "start": {
+          "line": 1,
+          "column": 51,
+          "offset": 51
+        },
+        "end": {
+          "line": 2,
+          "column": 1,
+          "offset": 52
+        },
+        "type": "ExpressionStatement",
+        "expression": {
+          "start": {
+            "line": 1,
+            "column": 51,
+            "offset": 51
+          },
+          "end": {
+            "line": 2,
+            "column": 1,
+            "offset": 52
+          },
+          "type": "StringLiteral",
+          "value": "\n",
+          "raw": "\"\n\""
+        }
+      }
+    ],
+    "sourceType": "tag",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

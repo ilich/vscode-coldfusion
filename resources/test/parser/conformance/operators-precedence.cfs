@@ -1,0 +1,5 @@
+a = x & y eq z;
+b = not x eq y;
+c = x + y & z;
+d = x eq y and z neq w;
+e = -x ^ 2;

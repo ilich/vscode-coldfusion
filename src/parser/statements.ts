@@ -2125,11 +2125,23 @@ function trySingleTag(ctx: ParserContext, info: ScriptTagInfo): ScriptTag | unde
     const beforeValue = ctx.mark();
     ctx.skipTrivia("script");
     let attributes: Attribute[] = [];
-    const nameEnd = tagIdentifierEnd(ctx, ctx.pos, true);
+    // `throw (message="m")`: named attributes in parentheses (02 §5.2 step 4).
+    const paren = ctx.peek() === "(";
+    const nameStart = paren ? triviaEnd(ctx, ctx.pos + 1) : ctx.pos;
+    const nameEnd = tagIdentifierEnd(ctx, nameStart, true);
     const eq = triviaEnd(ctx, nameEnd);
-    const named = nameEnd > ctx.pos && char(ctx, eq) === "=" && char(ctx, eq + 1) !== "=";
+    const named = nameEnd > nameStart && char(ctx, eq) === "=" && char(ctx, eq + 1) !== "=";
     const quoted = "\"'".includes(char(ctx, triviaEnd(ctx, eq + 1)) || "x");
-    if (named && (quoted || ctx.text.slice(ctx.pos, nameEnd).toLowerCase() !== info.single)) {
+    if (paren && named && quoted) {
+        ctx.take("punctuation", 1);
+        attributes = parseTagAttributes(ctx, {});
+        ctx.skipTrivia("script");
+        if (ctx.peek() === ")") {
+            ctx.take("punctuation", 1);
+        } else {
+            ctx.missing('")"');
+        }
+    } else if (!paren && named && (quoted || ctx.text.slice(ctx.pos, nameEnd).toLowerCase() !== info.single)) {
         // Named attributes: the multiple form (LDEV-2133).
         ctx.reset(beforeValue);
         attributes = parseTagAttributes(ctx, {});

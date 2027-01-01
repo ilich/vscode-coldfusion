@@ -1,0 +1,2 @@
+while (i < 3) i++;
+if (a) b = 1; else b = 2;
