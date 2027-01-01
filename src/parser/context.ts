@@ -347,6 +347,29 @@ export class ParserContext {
     }
 
     /**
+     * Goes one level deeper, like `nest()` but without callbacks, for hot recursive paths where
+     * every stack frame counts (the expression parser). Returns false at depth `MAX_DEPTH`, with
+     * the same single `tooDeep` report as `nest()`; the caller should then skip the rest of the
+     * construct and must not call `leave()`. After a true result, call `leave()` exactly once.
+     */
+    enter(): boolean {
+        if (this.depth >= MAX_DEPTH) {
+            if (!this.tooDeepReported) {
+                this.tooDeepReported = true;
+                this.push("tooDeep", "nesting is too deep", this.pos, Math.min(this.pos + 1, this.end));
+            }
+            return false;
+        }
+        this.depth++;
+        return true;
+    }
+
+    /** Leaves the level entered with a successful `enter()`. */
+    leave(): void {
+        this.depth--;
+    }
+
+    /**
      * Runs `parse` one level deeper. At depth `MAX_DEPTH` it runs `tooDeep` instead, which should
      * skip the rest of the construct. The first overflow of a parse reports `tooDeep`, whatever
      * errors are pending; later ones report nothing.

@@ -360,12 +360,16 @@ export interface Index extends NodeBase {
     object: Expression;
     index: Expression;
     optional: boolean;
+    /** `Class::[index]`: static access with a computed name. */
+    static?: boolean;
 }
 
 export interface Call extends NodeBase {
     kind: "Call";
     callee: Expression;
     arguments: Argument[];
+    /** Lucee's function listener: `f() : listener` (03-expressions §5.11). */
+    listener?: Expression;
 }
 
 /** A call argument, positional or named (`name = value`, `name: value`). */
@@ -378,9 +382,10 @@ export interface Argument extends NodeBase {
     value: Expression;
 }
 
-/** `Class::member`. */
+/** `Class::member`, optionally `java:Class::member` (`class:` is `java`, `cfc:` is `cfml`). */
 export interface StaticAccess extends NodeBase {
     kind: "StaticAccess";
+    prefix?: "java" | "cfml";
     object: Expression;
     member: Identifier | Missing;
 }

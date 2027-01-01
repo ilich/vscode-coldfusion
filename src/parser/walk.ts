@@ -31,7 +31,7 @@ const SOURCE_ORDER: Readonly<Record<string, readonly string[]>> = {
     StructProperty: ["key", "value"],
     Member: ["object", "property"],
     Index: ["object", "index"],
-    Call: ["callee", "arguments"],
+    Call: ["callee", "arguments", "listener"],
     StaticAccess: ["object", "member"],
     New: ["target", "arguments", "component"],
     Binary: ["left", "right"],
