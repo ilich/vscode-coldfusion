@@ -596,7 +596,7 @@ After `for _ (` (with an optional label first) and comments:
 
 Only **one comma-free expression** is allowed in each slot. `for (i=1, j=2;…)`
 depends on whether the expression layer supports comma expressions. It does
-not, so the parser reports an error (see open questions).
+not, so the parser reports an error (confirmed: Lucee fails with "invalid syntax in for statement", see open questions).
 
 What is being iterated (struct keys, array elements, query rows, list items)
 is runtime semantics. The parse tree is the same for all of them.
@@ -1651,58 +1651,56 @@ rather than syntax errors:
 
 ## 8. Open questions
 
-1. **Access and modifier word lists.** The helpers that map words to access
-   levels and modifiers aren't in this checkout. This spec assumes:
-   * access: `private`, `package`, `public`, `remote` (case-insensitive);
-   * modifiers: `abstract`, `final`.
+Probes below were run with `pnpm run lucee:probe "<code>" --mode tag|script` (Lucee 7.1.2.195, `astFromString`), on 2027-01-01.
 
-   Whether `static` also counts as a modifier is unclear. The function rule
-   handles `static` separately. This should be confirmed against Lucee
-   behaviour, for example with `function` declarations using each word.
-2. **Unwrapping doc tag values.** The unwrap helper isn't in this checkout.
-   The assumption is "trim, then remove one pair of matching surrounding
-   quotes". Check whether both `"` and `'` are removed, and whether
-   whitespace inside the quotes is kept.
-3. **Property without a semicolon before `}`.** Reading the code,
-   `property name="x"` followed directly by `}` (no `;`) fails, because the
-   attribute loop ends only at `;`. It falls back to an expression statement,
-   which also fails. This should be confirmed on a running Lucee, since
-   common code always writes the `;`.
-4. **Comma expressions in a `for` header** (`for (i=0, j=0; …)`). Whether the
-   expression layer accepts a comma operator is for the expression spec. The
-   statement layer reads exactly one expression per slot.
-5. **Dotted labels and dotted function names.** `a.b: while (…)` and
-   `function a.b()` get past the statement-level checks. Whether a later
-   stage rejects them is unverified. A new parser may reject them, with a
-   note.
-6. **Hash-map order of script tags.** It is unspecified. It only matters if
-   two script tags could both match at the same position. With the delimiter
-   rule the only candidate is the custom-tag `_` appendix tag versus a tag
-   whose name starts with `_`, and there are none in core.
-7. **`else` directly followed by a non-space character** (`else;` or
-   `else"x"`) isn't treated as `else`. The if statement ends and `else`
-   becomes an identifier statement. This is probably accidental. Decide
-   whether to copy it or diagnose it.
-8. **`case` boundary asymmetry** (§4.5). A clause *start* accepts `case"x":`,
-   but the *end of the previous body* only recognises `case` + whitespace.
-   A new parser should probably use the looser rule in both places.
-9. **`continue` has no `rtexprvalue`** in its script descriptor, so its label
-   would be read as a simple value while `break`'s is an expression. In
-   practice both are plain identifiers. Confirm that nothing relies on
-   expression labels.
-10. **Doc comment on a tag in a component body.** Through the parser-wide
-    component flag, a doc comment in front of a multiple-form tag statement
-    (for example `/** x */ lock …{}` directly in a component body) becomes
-    metadata on that tag. It isn't clear whether any runtime code reads it.
-11. **The `thread` context** is defined but not used by the thread tag's
-    script descriptor. Only contexts that are actually set (lock, loop,
-    query, savecontent, component, interface) affect parsing.
-12. **Versions.** This spec is for commit 9276b44 (Lucee 7 line). Many of the
-    LDEV-numbered behaviours are recent:
-    * LDEV-5310: `{` directly after a tag;
-    * LDEV-6036 / LDEV-6041: explicit-access and explicit-type flags;
-    * LDEV-3963: colon attributes;
-    * LDEV-4062: an empty arrow body.
+1. **Access and modifier word lists.** **Answered.** In a component, `package`, `remote`, `private` and `public`
+   set `access` (`PACKAGE`, `REMOTE`, `PRIVATE`, `PUBLIC`) and `accessExplicit:true`. `final` and `abstract` set
+   `modifier` (`"modifier":"FINAL"`). Words are case-insensitive (`PRIVATE FUNCTION a(){}` is `PRIVATE`).
+   `static` is **not** a modifier: `component { static function f(){} }` gives a `BlockStatement` with
+   `static:true` that wraps the `FunctionDeclaration`. `static public function g(){}` and
+   `public static function h(){}` are both accepted. `abstract function f();` in `component{}` is accepted.
+2. **Unwrapping doc tag values.** **Answered.** For `@a "q x"`, `@b 'sq'`, `@c  spaced  ` and `@d "  inner  "` the
+   `annotations` are `a: "q x"`, `b: "sq"`, `c: "spaced"`, `d: "  inner  "`: both quote kinds are removed, an
+   unquoted value is trimmed, and whitespace inside the quotes is kept. The free text is `annotations.description`
+   (`"doc"`), and `docblock` holds the whole comment text.
+3. **Property without a semicolon before `}`.** **Answered: error.** `component { property name="x" }` fails with
+   "Invalid Identifier, the following character cannot be part of an identifier [}]". With `;` it parses to a
+   `CFMLTag` `property` with the attribute `name`. Lucee runs neither, so the parser may report the error or
+   recover quietly, but must not crash.
+4. **Comma expressions in a `for` header.** **Answered: error.** `for (i=0, j=0; i<1; i++) {}` fails with
+   "invalid syntax in for statement" and so does `for (i=0; i<1; i++, j++) {}`.
+5. **Dotted labels and dotted function names.** **Answered: accepted.** `a.b: while (true) {}` gives a
+   `WhileStatement` with `label:"a.b"`. `function a.b() {}` gives a `FunctionDeclaration` whose `name` is
+   `StringLiteral "a.b"`.
+6. **Hash-map order of script tags.** **Open:** not observable through `astFromString`.
+7. **`else` directly followed by a non-space character.** **Answered: copy it.** `if (a) x=1; else;` gives an
+   `IfStatement` with `alternate:null` followed by a separate statement: `AssignmentExpression` of
+   `Identifier ELSE` with `right: EmptyLiteral`. That is how Lucee models any bare identifier statement
+   (`foo;` gives `AssignmentExpression FOO = EmptyLiteral`; `bar.baz;` the same with a member chain). `else"x";` is
+   an error ("Missing [;] or [line feed] after expression"). `elseif (b) {}` (one word) is accepted as an
+   `else if`. The branch of `if (a) x=1;` is wrapped in a `BlockStatement`.
+8. **`case` boundary asymmetry.** **Answered: confirmed.** `switch (x) { case"a": y=1; break; case 2: … }` parses
+   (clause start accepts `case"a":`), but `switch (x) { case 1: y=1; case"a": break; }` fails with "Missing [;] or
+   [line feed]" (the end of the previous body only recognises `case` followed by whitespace). The parser should use
+   the looser rule in both places, because the tighter failure is never something Lucee runs.
+9. **`continue` has no `rtexprvalue`.** **Answered.** `a: while (true) { continue a; break a; }` gives
+   `continue` with the attribute `label` = `StringLiteral "a"` and `break` with `label` =
+   `CastExpression string(Identifier A)`. Both labels are plain identifiers in practice.
+10. **Doc comment on a tag in a component body.** **Answered.** `component { /** x */ lock name="a" timeout=1 { } }`
+    gives the `lock` `CFMLTag` the keys `docblock:"/** x */"` and `annotations:{"description":"x"}`.
+11. **The `thread` context.** **Open:** no observable effect through `astFromString`.
+12. **Versions.** **Pinned:** every answer here is for Lucee 7.1.2.195. The parser accepts the newest syntax for
+    every file. `x = () => ;` (an empty arrow body) gives a `LambdaDeclaration` with an empty body block (LDEV-4062).
 
-    Older Lucee versions may reject them. If the new parser has to match an
-    older engine, these need version gating.
+Other behaviour found while probing:
+
+* A function with no `{` body, `x = function() x=1;`, is not an error and not a one-statement body: `x=1` is read as
+  an **attribute** (`metadata:{"x":"1"}`) and the body is empty. `x = function() return 1;` is an error.
+* An unknown word followed by attributes is a syntax error in script (`unknownthing a=1;` fails), an unknown word
+  alone is a bare identifier statement (`unknownthing;` is `AssignmentExpression UNKNOWNTHING = EmptyLiteral`), and a
+  custom tag written as a call is accepted: `cf_foo(a=1);` is a `CFMLTag` with `name:"_"`, `appendix:"foo"`,
+  `fullname:"cf_foo"`.
+* `<cfcomponent>…</cfcomponent>` inside a script-mode source is a syntax error.
+* `retry` outside `catch` fails with "Wrong Context, tag [cfretry] must be inside a [cfcatch] tag", and `rethrow`
+  outside `catch` fails in the same way. Both are fine inside `catch`. Lucee checks this at parse time, but the
+  parser never reports it (it is not a syntax error).

@@ -946,49 +946,51 @@ These are not Lucee behaviour; they list where Lucee would stop:
 
 ## 8. Open questions and things not determined
 
-1. **Config defaults** (config classes are not in this checkout):
-   * the default of `handleUnQuotedAttrValueAsString`. Believed to be on, which gives the
-     "as string" attribute reading of §4.5. With it off, attribute values are full expressions;
-   * the default of `dotNotationUpperCase`;
-   * the template charset.
-2. **`Constants.java` is missing**: the script extension (`cfs`), component extension (`cfc`;
-   possibly more), the script tag name (`script`) and the component tag name (`component`) are
-   inferred.
-3. **Whether a UTF-8 BOM is stripped** when the file is read (`PageSourceCode.toString` delegates
-   to `IOUtil`). The script-component sniff explicitly skips U+FEFF.
-4. **Alias bug in the required-attribute check** (`CFMLTransformer.java:1186-1204`): it compares
-   an alias against the attribute's own name, not against the name written. As written, a required
-   attribute given only through an alias (`cfdbinfo variable=`, `cfprocresult variable=`) seems to
-   fail with "required". This was not verified at runtime; check it against a running Lucee before
-   copying it.
-5. **Duplicate check versus aliases**: `name="a" variable="b"` on a tag where `variable` is an
-   alias of `name` passes the duplicate check. Which value wins depends on the attribute map of the
-   node (probably the last one).
-6. **Root end tag when the TL ignores unknown tags but the name is known**
-   (`CFMLTransformer.java:464-470`): no error and no text. The cursor stays after the name, and the
-   `>` becomes text. This only applies to third-party TLDs with `ignore-unknow-tags`.
-7. **`CustomTagLib.append`** never assigns the grown array when more than one TLD library is
-   chained under one prefix (`CustomTagLib.java` `append`). It looks like a bug.
-8. **Other tag libraries**: tags not in core-base (`cfdump`, `cfmail`, `cfchart`, `cfform` and
-   others, from extensions and CFML-implemented libraries) and their body-content and attribute
-   types. A new implementation needs a data source for them, such as the Lucee docs JSON export
-   already used by this project.
-9. **Exact column and line of errors** thrown through the template exception constructor. Its
-   class is not in the checkout, so it is not known whether it uses the 0-based or 1-based column
-   helper (§2.2).
-10. **Dialects**: this code has no "cfml vs lucee dialect" switch, no `allowLuceeDialect` and no
-    `.lucee`/`.lc` handling. Lucee 5 had them; they seem to be gone in this 7.x line. The only
-    dialect-like switches are AST mode (§4.19), the `.cfs` script files, and the
-    `dotNotationUpperCase` and `preserveCase` settings.
-11. **Version-specific fixes visible in the code**:
-    * LDEV-3228: a `.cfc` with `<cf` inside strings or comments is still detected as a script
-      component (§4.16);
-    * LDEV-6038: a comment at EOF is handled by the index check after comment stripping
-      (`CFMLTransformer.java:508-509`);
-    * LDEV-5901: TLD attribute groups, for documentation only;
-    * LDEV-5927: JSON validation of `javasettings`;
-    * code islands (three backticks);
-    * AST mode.
-12. **Code island escape edge cases**: how six backticks interact when they start a literal in
-    hashes-on mode versus hashes-off mode was read from the code but not tested
-    (`CFMLTransformer.java:591-601` versus `642-655`).
+Probes below were run with `pnpm run lucee:probe "<code>" --mode tag|script` (Lucee 7.1.2.195, `astFromString`), on 2027-01-01. Each item is marked **Answered** (with the probe input) or **Open** (with the reason).
+
+1. **Config defaults.**
+   * `handleUnQuotedAttrValueAsString`: **Answered.** The root node of every tree says
+     `"handleUnquotedAttrValueAsString":true`, so the "as string" reading of §4.5 is right.
+     `<cfhttp url=a.b.c method=get timeout=#x# port=1+2>` gives `StringLiteral "a.b.c"`, `StringLiteral "get"`,
+     `Identifier X` (for `#x#`) and `CastExpression number(StringLiteral "1+2")`.
+   * `dotNotationUpperCase`: **Answered.** `true` in every tree. Identifiers and dot keys are upper-cased
+     (`<cfset x=1>` has `Identifier X`), attribute names and tag names are lower-cased.
+   * The template charset: **Open**, not testable with `astFromString` (it takes a string, not a file).
+2. **`Constants.java` is missing.** **Answered** for the names: the script tag is `script` (`<cfscript>` gives `name:"script"`, `fullname:"cfscript"`)
+   and the component tag is `component` (`<cfcomponent>` gives `name:"component"`, `fullname:"cfcomponent"`). The
+   extension list (`cfs`, `cfc` and others) is **open**: not testable with `astFromString`, which takes a string and a
+   mode. The goldens tool picks the mode itself (`.cfs` is script, see CONTRIBUTING.md).
+3. **UTF-8 BOM.** **Answered for `astFromString`:** it does not strip a BOM. `"\uFEFF<cfset x=1>"` in tag mode
+   gives a one-character `StringLiteral` (offsets 0 to 1) and then the tag at offset 1. In script mode
+   `"\uFEFFx=1;"` is a syntax error. Whether Lucee strips a BOM when it reads a file is **open** (not testable with
+   `astFromString`). The parser must therefore treat a BOM as text in tag mode and should skip it at the start of a
+   file, never reporting it.
+4. **Alias bug in the required-attribute check.** **Answered: the bug is real.** `<cfdbinfo variable="x"
+   type="tables" datasource="d">` fails with "attribute [name] is required for tag [cfdbinfo]", and so does
+   `<cfprocresult variable="x">`. Do not copy it: the parser never flags a missing required attribute when an alias
+   of it is present (and per the global rule it does not report missing attributes at all unless Lucee would
+   certainly do so).
+5. **Duplicate check versus aliases.** **Answered.** `<cfdbinfo name="a" variable="b" type="tables"
+   datasource="d">` passes, and the tree has **one** attribute `name` whose value is `"b"`, so the last written
+   value wins and the alias is folded into the tag's own name. The same name twice (`<cfmail to="a" to="b" …>`) is
+   the error "you can't use the same tag attribute [to] twice".
+6. **Root end tag when the TL ignores unknown tags.** **Open:** applies only to third-party tag libraries, not
+   testable with `astFromString`.
+7. **`CustomTagLib.append`.** **Open:** not testable with `astFromString` (no third-party tag libraries).
+8. **Other tag libraries.** **Partly answered.** Tags outside core-base parse as built-in tags with the attributes
+   they were given (`<cfmodule template="a" Foo="1" bar=2 BAZ>` gives attributes `template`, `foo`, `bar`, `baz`;
+   `baz` without a value is `BooleanLiteral true`). `cfdump`, `cfmail`, `cfhttp` and others are known. The full
+   attribute list per tag still comes from the Lucee docs export.
+9. **Exact column and line of errors.** **Answered.** Error messages report `[line:column]` with a **1-based** column
+   (`</cfif>` alone: `[1:7]`, after the tag; `<cfif a>x`: `[1:1]`, at the tag start; `  <cfelse x y>` on line 3:
+   `[3:12]`). In script mode the source is wrapped in `<cfscript>`, so a column on line 1 is 10 too high
+   (`é = 1;` fails at `[1:11]`). Error positions are not part of the parser's contract, only "an error exists".
+   The AST columns use a different base (see 04 §9, item 4).
+10. **Dialects.** **Answered:** no dialect switch is visible. `astFromString` parses everything in one dialect.
+11. **Version-specific fixes.** Code islands **answered**: in script, `` ```hello``` `` gives a `TagIsland` with one
+    `ExpressionStatement "hello"`; in `<cfscript>` in a tag file
+    `"<cfscript>\n```<b>hi</b>```\n</cfscript>"` gives a `TagIsland` too. A code island is not allowed
+    where an expression is expected (`x = ```a #b# c```;` is a syntax error).
+12. **Code island escape edge cases.** **Partly answered.** Six backticks in tag-mode text are plain text:
+    `<cfoutput>``````</cfoutput>` gives `StringLiteral "``````"` (no island outside script). Their behaviour
+    inside a script island is **open**.
