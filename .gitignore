@@ -5,3 +5,4 @@ node_modules
 .vs/
 coverage/
 vendor/lucee-docs/
+vendor/lucee/
