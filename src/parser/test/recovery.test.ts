@@ -4,7 +4,8 @@
 
 import * as assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LineIndex, MAX_DEPTH, parse, type ParseResult, type SourceKind } from "../index";
+import { LineIndex, parse, type ParseResult, type SourceKind } from "../index";
+import { MAX_DEPTH } from "../internal";
 import { LUCEE_TAGS, checkInvariants, count, declarations, fixtures, swallowedFrom } from "./helpers";
 
 /** mulberry32: a small seeded generator of numbers in [0, 1). */

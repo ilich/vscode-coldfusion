@@ -1,7 +1,10 @@
 // The CFML parser: an error-tolerant, lossless parser for the editor. It never throws.
 
+// This file is the public API, for the editor: what it exports is what a consumer may use. The
+// sub-parsers, the parser context and the hooks for the tests are in `internal.ts`.
+
 import type { SourceFile, Statement, TemplateNode } from "./ast";
-import { ParserContext } from "./context";
+import { ParserContext, runParseHookForTesting } from "./context";
 import type { SyntaxError } from "./errors";
 import { rememberParse, reparseIncrementally } from "./incremental";
 import { LineIndex } from "./lineIndex";
@@ -11,16 +14,11 @@ import { parseTemplate } from "./template";
 import type { Token } from "./tokens";
 
 export * from "./ast";
-export * from "./context";
-export * from "./errors";
-export * from "./expressions";
-export { setReparseHookForTesting, setSpliceFaultForTesting, type ReparseInfo } from "./incremental";
-export * from "./lineIndex";
-export * from "./statements";
-export * from "./tagData";
-export * from "./template";
-export * from "./tokens";
-export * from "./walk";
+export type { ErrorCode, SyntaxError } from "./errors";
+export { LineIndex } from "./lineIndex";
+export { tagTableFromDocs, type TagSyntax, type TagSyntaxTable } from "./tagData";
+export { isTrivia, type Token, type TokenKind } from "./tokens";
+export { children, walk } from "./walk";
 
 /**
  * How to read a file: a tag template, a script component (a `.cfc` in script) or a script file
@@ -67,17 +65,6 @@ export interface ParseResult {
     superseded?: true;
 }
 
-let testHook: ((ctx: ParserContext) => void) | undefined;
-
-/**
- * Runs `hook` at the start of every parse, inside its safety net; `undefined` removes it. For the
- * tests of the fallback only (a hook that throws).
- * @internal
- */
-export function setParseHookForTesting(hook: ((ctx: ParserContext) => void) | undefined): void {
-    testHook = hook;
-}
-
 /**
  * Parses `text`. Never throws; the tokens always cover the whole text. Should a sub-parser throw
  * anyway (a bug), the result is a fallback with `crashed` set.
@@ -119,7 +106,7 @@ function parseOrThrow(text: string, kind: SourceKind, options: ParseOptions): Pa
         tags: options.tags,
         unquotedAttributeAsString: options.unquotedAttributeAsString ?? true,
     });
-    testHook?.(ctx);
+    runParseHookForTesting(ctx);
     let root: SourceFile;
     if (kind === "template") {
         // A BOM is trivia, as in script (Lucee drops it when it reads the file).

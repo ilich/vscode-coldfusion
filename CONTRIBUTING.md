@@ -284,7 +284,8 @@ Lucee is licensed under the LGPL 2.1 and this extension under MIT. Build the par
 
 | File | What it does |
 | --- | --- |
-| `index.ts` | The public API: `parse(text, kind, options)`, `reparse(previous, changes, options)`, `sourceKindFor(fileName, text)`, `firstErrorPerLine()`, and the re-exports of the modules below. |
+| `index.ts` | The public API, all that editor code may import: `parse(text, kind, options)`, `reparse(previous, changes, options)`, `sourceKindFor(fileName, text)`, `firstErrorPerLine()`, the node, error and token types (with `isTrivia()`), `walk()` and `children()`, `LineIndex`, and `tagTableFromDocs()` with its types. A test in `core.test.ts` pins the list. |
+| `internal.ts` | The internals, for the parser's own tests: `ParserContext`, the sub-parsers (`parseExpression`, `parseScript`, `parseTemplate` …), the incremental bookkeeping, `MAX_DEPTH`, `HIDDEN_CORE_TAGS` and the test hooks (`setParseHookForTesting`, `setReparseHookForTesting`, `setSpliceFaultForTesting`, `setPrescanBudgetForTesting`). Nothing outside `src/parser/` imports it. |
 | `ast.ts` | The node types. |
 | `tokens.ts` | The token kinds. Trivia (whitespace, line breaks, comments) are tokens too. |
 | `errors.ts` | The error codes: `expected`, `unexpected`, `unclosed`, `mismatchedEndTag`, `strayEndTag` and `tooDeep`. |

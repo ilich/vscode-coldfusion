@@ -6,19 +6,21 @@ import { describe, it } from "node:test";
 import {
     parse,
     reparse,
-    setParseHookForTesting,
-    setPrescanBudgetForTesting,
-    setReparseHookForTesting,
-    setSpliceFaultForTesting,
     type FunctionDeclaration,
     type Node,
     type ParseResult,
-    type ReparseInfo,
     type SourceKind,
     type Tag,
     type TextChange,
     walk,
 } from "../index";
+import {
+    setParseHookForTesting,
+    setPrescanBudgetForTesting,
+    setReparseHookForTesting,
+    setSpliceFaultForTesting,
+    type ReparseInfo,
+} from "../internal";
 import { LUCEE_TAGS, checkInvariants, dump, fixtures } from "./helpers";
 
 const OPTIONS = { tags: LUCEE_TAGS };

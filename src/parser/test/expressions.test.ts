@@ -1,18 +1,20 @@
 import * as assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-    ParserContext,
-    parseExpression,
-    setPrescanBudgetForTesting,
-    type ContextFlags,
     type ErrorCode,
     type Expression,
-    type ExpressionStops,
     type ParseOptions,
     type ParseResult,
     type Statement,
     LineIndex,
 } from "../index";
+import {
+    ParserContext,
+    parseExpression,
+    setPrescanBudgetForTesting,
+    type ContextFlags,
+    type ExpressionStops,
+} from "../internal";
 import { TEST_TAGS, checkInvariants, dump, parseText } from "./helpers";
 
 const OPTIONS: Required<ParseOptions> = { tags: TEST_TAGS, unquotedAttributeAsString: true };

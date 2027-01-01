@@ -9,18 +9,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, it } from "node:test";
 import type { DocsFile } from "../../docs/docsFile";
-import {
-    MAX_DEPTH,
-    ParserContext,
-    parse,
-    parseTemplate,
-    tagTableFromDocs,
-    walk,
-    type Node,
-    type ParseResult,
-    type Tag,
-    type TemplateFile,
-} from "../index";
+import { parse, tagTableFromDocs, walk, type Node, type ParseResult, type Tag, type TemplateFile } from "../index";
+import { MAX_DEPTH, ParserContext, parseTemplate } from "../internal";
 import { TEST_TAGS, checkInvariants, dump, parseText } from "./helpers";
 
 /** The dumps of the root's body, one per node. */

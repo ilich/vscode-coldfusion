@@ -3,9 +3,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, it } from "node:test";
 import type { DocsFile } from "../../docs/docsFile";
+import * as publicApi from "../index";
 import {
     LineIndex,
-    ParserContext,
     children,
     firstErrorPerLine,
     reparse,
@@ -17,6 +17,7 @@ import {
     type ParseOptions,
     type ParseResult,
 } from "../index";
+import { ParserContext } from "../internal";
 import { TEST_TAGS, checkInvariants, dump, moduleReferences, parseText, type ModuleReference } from "./helpers";
 
 const OPTIONS: Required<ParseOptions> = { tags: TEST_TAGS, unquotedAttributeAsString: true };
@@ -537,6 +538,22 @@ describe("walk and the test helpers", () => {
             children(fn).map((n) => n.kind),
             ["DocComment", "TypeName", "Identifier", "Block"],
         );
+    });
+});
+
+describe("public API", () => {
+    it("exports only what an editor consumer needs; the internals are in internal.ts", () => {
+        assert.deepEqual(Object.keys(publicApi).sort(), [
+            "LineIndex",
+            "children",
+            "firstErrorPerLine",
+            "isTrivia",
+            "parse",
+            "reparse",
+            "sourceKindFor",
+            "tagTableFromDocs",
+            "walk",
+        ]);
     });
 });
 

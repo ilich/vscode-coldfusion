@@ -6,7 +6,8 @@
 
 import * as assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ParserContext, parseScript, type ParseResult, type Statement } from "../index";
+import { type ParseResult, type Statement } from "../index";
+import { ParserContext, parseScript } from "../internal";
 import { TEST_TAGS, dump, parseText } from "./helpers";
 
 function run(text: string): ParseResult {

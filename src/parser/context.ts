@@ -7,6 +7,22 @@ import type { ParseOptions } from "./index";
 import type { TagSyntaxTable } from "./tagData";
 import { isTrivia, type Token, type TokenKind } from "./tokens";
 
+let parseHook: ((ctx: ParserContext) => void) | undefined;
+
+/**
+ * Runs `hook` at the start of every `parse()`, inside its safety net; `undefined` removes it. For
+ * the tests of the fallback only (a hook that throws).
+ * @internal
+ */
+export function setParseHookForTesting(hook: ((ctx: ParserContext) => void) | undefined): void {
+    parseHook = hook;
+}
+
+/** Runs the hook of `setParseHookForTesting()`, if any. For `parse()`. @internal */
+export function runParseHookForTesting(ctx: ParserContext): void {
+    parseHook?.(ctx);
+}
+
 /** How deep `nest()` goes before it gives up (Review focus: 10,000 nested brackets or tags). */
 export const MAX_DEPTH = 500;
 
