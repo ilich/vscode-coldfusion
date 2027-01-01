@@ -1,0 +1,114 @@
+{
+  "ast": {
+    "start": {
+      "line": 1,
+      "column": 0,
+      "offset": 0
+    },
+    "end": {
+      "line": 4,
+      "column": 12,
+      "offset": 99
+    },
+    "type": "Program",
+    "body": [
+      {
+        "start": {
+          "line": 1,
+          "column": 0,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 55,
+          "offset": 55
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 1,
+            "column": 0,
+            "offset": 0
+          },
+          "end": {
+            "line": 1,
+            "column": 2,
+            "offset": 2
+          },
+          "type": "Identifier",
+          "name": "Q"
+        },
+        "right": {
+          "start": {
+            "line": 1,
+            "column": 4,
+            "offset": 4
+          },
+          "end": {
+            "line": 1,
+            "column": 8,
+            "offset": 8
+          },
+          "type": "NewExpression",
+          "callee": {
+            "type": "StringLiteral",
+            "value": "Query",
+            "raw": "\"Query\""
+          },
+          "arguments": []
+        }
+      },
+      {
+        "start": {
+          "line": 2,
+          "column": 1,
+          "offset": 57
+        },
+        "end": {
+          "line": 2,
+          "column": 29,
+          "offset": 85
+        },
+        "type": "AssignmentExpression",
+        "operator": "ASSIGN",
+        "left": {
+          "start": {
+            "line": 2,
+            "column": 1,
+            "offset": 57
+          },
+          "end": {
+            "line": 2,
+            "column": 3,
+            "offset": 59
+          },
+          "type": "Identifier",
+          "name": "C"
+        },
+        "right": {
+          "start": {
+            "line": 2,
+            "column": 5,
+            "offset": 61
+          },
+          "end": {
+            "line": 2,
+            "column": 9,
+            "offset": 65
+          },
+          "type": "NewExpression",
+          "callee": {
+            "type": "StringLiteral",
+            "value": "app.Service",
+            "raw": "\"app.Service\""
+          },
+          "arguments": []
+        }
+      }
+    ],
+    "sourceType": "script",
+    "dotNotationUpperCase": true,
+    "handleUnquotedAttrValueAsString": true
+  }
+}

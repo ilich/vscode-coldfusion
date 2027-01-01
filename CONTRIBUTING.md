@@ -59,6 +59,8 @@ ESLint isn't used because typescript-eslint requires a `typescript` package olde
 | `pnpm run sync:lucee-docs` | Syncs the snippets, the grammar's tag names and the docs file (`resources/docs/lucee.json`) with the downloaded Lucee docs. |
 | `pnpm run snippets` | Syncs only the snippet files. |
 | `pnpm run grammar` | Syncs only the tag names in the grammar. |
+| `pnpm run bench:parser` | Compiles, then benchmarks the CFML parser against its performance targets (see [Parser benchmark and corpus](#parser-benchmark-and-corpus)). |
+| `pnpm run corpus:parser` | Compiles, then parses every CFML file of a corpus of open-source projects in `vendor/corpus/`; `--fetch` clones them first. |
 
 oxfmt doesn't format `resources/`, `syntaxes/` or Markdown files. Those are generated or third-party data, and reformatting them would only add noise to diffs.
 
@@ -99,6 +101,9 @@ scripts/
   sync-lucee-docs.test.mts    Unit tests for the docs file target of the sync
   grammar-harness.mts         Tokenizes CFML with the real grammar, for the grammar tests
   grammar.test.mts            Grammar tests: checks the scopes of tokens in small CFML samples
+  parser-bench.mts            Benchmarks the CFML parser against its performance targets
+  parser-corpus.mts           Parses a corpus of open-source CFML (listed in parser-corpus.json)
+  parser-runtime.mts          Loads the compiled parser (out/parser) for the two scripts above
 resources/snippets/           Generated function and tag snippets shipped with the extension
 resources/docs/lucee.json     Generated Lucee reference that hover and the docs command read
 resources/test/               Test fixtures
@@ -107,6 +112,7 @@ syntaxes/cfscript.tmLanguage.json  Grammar for .cfs script-only templates: reuse
 syntaxes/docbox.tmLanguage.json  Injection grammar for DocBox tags inside /** */ comments
 cfml.configuration.json       Brackets, auto-closing pairs and default comment tokens
 vendor/lucee-docs/            Downloaded Lucee docs (git-ignored): the source of the snippets and grammar tag names
+vendor/corpus/                The parser corpus, fetched by `pnpm run corpus:parser --fetch` (git-ignored)
 .github/workflows/ci.yml      CI: lint and tests on every pull request
 ```
 
@@ -200,7 +206,7 @@ The docs aren't committed. To sync after the Lucee docs change:
     pnpm run download:lucee-docs
     ```
 
-    It downloads the archive, checks it against the SHA-1 that Lucee publishes next to it ([lucee-docs-json.sha1](https://docs.lucee.org/lucee-docs-json.sha1)), and replaces `vendor/lucee-docs/` with its JSON files. It also downloads Lucee's `core-base.tld` (the core tag library, pinned to a commit in `LUCEE_TLD_URL`) into the same folder, and writes `vendor/lucee-docs/.source.json` with the URL, SHA-1 and `Last-Modified` date of the archive and the URL and SHA-1 of the TLD, which the sync reports. The TLD is data: the sync reads it with `scripts/lucee-tld.mts` and stores per-tag syntax facts for the parser (`tagSyntax`: body content, script form, expression attribute) on the matching tags in the docs file. Tags the TLD doesn't define (extension tags such as `cfmail`) have none. `--dir <dir>` extracts somewhere else, `--zip <file>` extracts an archive you already have instead of downloading (and then skips the TLD unless you pass `--tld <file>` too).
+    It downloads the archive, checks it against the SHA-1 that Lucee publishes next to it ([lucee-docs-json.sha1](https://docs.lucee.org/lucee-docs-json.sha1)), and replaces `vendor/lucee-docs/` with its JSON files. It also downloads Lucee's `core-base.tld` (the core tag library, pinned to a commit in `LUCEE_TLD_URL`) into the same folder, and writes `vendor/lucee-docs/.source.json` with the URL, SHA-1 and `Last-Modified` date of the archive and the URL and SHA-1 of the TLD, which the sync reports. The TLD is data: the sync reads it with `scripts/lucee-tld.mts` and stores per-tag syntax facts for the parser (`tagSyntax`: body content, script form, expression attribute) on the matching tags in the docs file. Tags the TLD doesn't define (extension tags such as `cfmail`) have none. Core tags the TLD marks hidden (`cfadmin`, `cfluceeai` and a few more) aren't in the docs, so the sync doesn't see them; the parser's tag table adds them from `HIDDEN_CORE_TAGS` in `src/parser/tagData.ts`, whose facts come from the same TLD. `--dir <dir>` extracts somewhere else, `--zip <file>` extracts an archive you already have instead of downloading (and then skips the TLD unless you pass `--tld <file>` too).
 
 2. Run the sync:
 
@@ -278,6 +284,18 @@ To add a fixture:
     - a difference on purpose: add `{ "file", "path", "reason" }` to `known-differences.json`, where `path` is the location in the normalised tree as the failure prints it (everything under it is skipped), and list it in `docs/parser/deviations.md`.
 
 The test reads only the committed goldens, so it needs neither Java nor the network.
+
+## Parser benchmark and corpus
+
+Two developer scripts check the parser on more than the tests do. Neither runs in `pnpm test` or CI.
+
+**Benchmark.** `pnpm run bench:parser` (`scripts/parser-bench.mts`) generates its inputs from the parser fixtures and from code, so it needs no network: a template, a script component and a tag component of 2,000 and of 20,000 lines, a minified script component on one 1 MB line, a script component with 5,000 tag islands, a template with 10,000 distinct custom tags, and keystroke sessions that type a statement one character at a time and delete it again, calling `reparse()` after each keystroke, near the top, in the middle and near the end of a 20,000-line script component and template. It prints the median and 95th percentile of each case against the design's targets: under 20 ms for a 2,000-line file, under 200 ms for a 20,000-line file (and for the 1 MB line and the two stress files, which are as large), under 5 ms for a keystroke. It exits with 1 when a gated median misses its target. `--runs <n>` sets the runs a case (default 30, twice that for the 2,000-line files).
+
+The keystroke cases are printed but **not gated** by default, because `reparse()` is a full parse until incremental re-parsing lands. `pnpm run bench:parser --gate-incremental` (or `PARSER_BENCH_GATE_INCREMENTAL=1`) gates them: for each file, the position whose median is slowest (the `worst` row) must be under 5 ms, as an incremental re-parse costs more the earlier in the file the edit is. Profile a slow case with `node --cpu-prof scripts/parser-bench.mts` after `pnpm run compile`.
+
+**Corpus.** `scripts/parser-corpus.json` lists about 20 public CFML repositories (Lucee's own `test/` folder, ColdBox, TestBox, CommandBox, FW/1, Wheels, ContentBox, Preside, Masa CMS and others), each pinned to a commit, with its licence. `pnpm run corpus:parser --fetch` clones each one shallowly (blob-less, sparse when the entry lists `paths`) into the git-ignored `vendor/corpus/<name>`, at its pinned commit; without `--fetch` the script parses what is there. The fetched code is only read, never run, never committed, and never used by the tests. The script parses every `.cfm`, `.cfml`, `.cfc` and `.cfs` with the real tag table and `sourceKindFor()`, checks the test invariants on each (`checkInvariants`), and prints the files per repository, the exceptions and invariant failures (both must be 0; the exit code is 1 otherwise), the files with errors, the 20 most common errors with example locations (`--examples <n>`) and the slowest files. `--only <name>` limits it to one repository, and `--grep <text>` prints every error whose message contains the text.
+
+Files with errors are expected: real code has Adobe-only syntax, templates for code generators and broken files, and Lucee's tests include code that must fail. For an error on code that Lucee compiles (check with `pnpm run lucee:probe`), write a small fixture of your own that shows it, never a copy of the corpus file, in `resources/test/parser/conformance/` or in the parser tests, and then fix the parser. To add a repository, confirm its name and licence with `gh repo view owner/name --json nameWithOwner,licenseInfo,defaultBranchRef` and pin the commit.
 
 ## Packaging and publishing
 

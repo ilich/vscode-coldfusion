@@ -26,6 +26,7 @@ import type {
     StructLiteral,
     StructProperty,
     TypeName,
+    VarExpression,
 } from "./ast";
 import { isIdentifierPart, isIdentifierStart, scanCfmlComment, type ParserContext } from "./context";
 import { parseBlock, parseComponentBody, parseFunctionRest } from "./statements";
@@ -1194,7 +1195,7 @@ function parseParameter(ctx: ParserContext): Parameter {
 }
 
 /** `=>` and the body of an arrow function whose parameters are read (03 §5.15). */
-function parseArrow(ctx: ParserContext, flags: number, start: number, params: Parameter[]): ArrowFunction {
+function parseArrow(ctx: ParserContext, flags: number, start: number, params: Parameter[]): Expression {
     const mark = ctx.mark();
     ctx.skipTrivia("script");
     if (!ctx.at("=>")) {
@@ -1219,7 +1220,19 @@ function parseArrow(ctx: ParserContext, flags: number, start: number, params: Pa
         }
         body = parseAssignment(ctx, flags);
     }
-    return { kind: "ArrowFunction", start, end: body.end, params, body };
+    const node: ArrowFunction = { kind: "ArrowFunction", start, end: body.end, params, body };
+    if (body.kind === "Block") {
+        // `(x) => { … }(1)` calls the lambda, as Lucee calls any complete expression followed by
+        // `(` on its line (03 §5.11, immediate calls).
+        const after = ctx.mark();
+        const { newline } = ctx.skipTrivia("script");
+        const paren = !newline && ctx.peek() === "(";
+        ctx.reset(after);
+        if (paren) {
+            return parseChain(ctx, flags, node, false);
+        }
+    }
+    return node;
 }
 
 /** A primary that starts with a name: literals, closures, lambdas, `new`, prefixes, variables. */
@@ -1251,6 +1264,25 @@ function parseName(ctx: ParserContext, flags: number): Expression {
             }
             break;
         }
+        case "var":
+            // `var x = 1` in an expression declares a local variable (02 §4.3).
+            if (isRawSpace(code(ctx, after)) && isIdentifierStart(code(ctx, triviaEnd(ctx, after)))) {
+                ctx.take("keyword", length);
+                ctx.skipTrivia("script");
+                const declared = parseAssignment(ctx, flags);
+                const node: VarExpression =
+                    declared.kind === "Assignment" && declared.operator === "ASSIGN"
+                        ? {
+                              kind: "VarExpression",
+                              start,
+                              end: declared.end,
+                              target: declared.target,
+                              value: declared.value,
+                          }
+                        : { kind: "VarExpression", start, end: declared.end, target: declared };
+                return node;
+            }
+            break;
         case "function":
             if (code(ctx, triviaEnd(ctx, after)) === 40) {
                 ctx.take("keyword", length);
@@ -1361,6 +1393,7 @@ function parseNew(ctx: ParserContext, flags: number): New | undefined {
         node.prefix = prefix;
     }
     node.end = ctx.pos;
+    parseListener(ctx, flags, node);
     return node;
 }
 
@@ -1477,19 +1510,25 @@ function parseCall(ctx: ParserContext, flags: number, callee: Expression): Call 
     const call: Call = { kind: "Call", start: callee.start, end: callee.end, callee, arguments: [] };
     call.arguments = parseArguments(ctx, flags);
     call.end = ctx.pos;
-    if ((flags & NO_LISTENER) === 0) {
-        const mark = ctx.mark();
-        ctx.skipTrivia("script");
-        if (ctx.peek() === ":" && ctx.peek(1) !== ":") {
-            ctx.take("punctuation", 1);
-            ctx.skipTrivia("script");
-            call.listener = parseAssignment(ctx, flags);
-            call.end = ctx.pos;
-        } else {
-            ctx.reset(mark);
-        }
-    }
+    parseListener(ctx, flags, call);
     return call;
+}
+
+/** A function listener `: listener` after a call or `new X(…)` (03 §5.11), into `node`. */
+function parseListener(ctx: ParserContext, flags: number, node: Call | New): void {
+    if ((flags & NO_LISTENER) !== 0) {
+        return;
+    }
+    const mark = ctx.mark();
+    ctx.skipTrivia("script");
+    if (ctx.peek() === ":" && ctx.peek(1) !== ":") {
+        ctx.take("punctuation", 1);
+        ctx.skipTrivia("script");
+        node.listener = parseAssignment(ctx, flags);
+        node.end = ctx.pos;
+    } else {
+        ctx.reset(mark);
+    }
 }
 
 // Lists: arguments, array and struct literals

@@ -458,7 +458,11 @@ class Adapter {
             param: {
                 type: handler.type ?? "any",
                 name:
-                    handler.variable.kind === "Identifier" ? this.expression(handler.variable) : { type: "ErrorNode" },
+                    handler.variable.kind === "Missing"
+                        ? { type: "ErrorNode" }
+                        : handler.declaresVar
+                          ? this.localChain(handler.variable)
+                          : this.expression(handler.variable),
             },
             body: this.block(handler.body),
         };
@@ -939,6 +943,10 @@ class Adapter {
                 );
             }
             case "Unary":
+                if (node.operator === "NEGATE" && node.operand.kind === "NumberLiteral") {
+                    // Lucee folds the sign of a number literal (04 §4.5).
+                    return this.structKey(node);
+                }
                 return at(
                     {
                         type: "UnaryExpression",
@@ -999,6 +1007,10 @@ class Adapter {
                     node.start,
                     node.end,
                 );
+            case "VarExpression":
+                return node.value === undefined
+                    ? this.localChain(node.target)
+                    : this.varStatement(node.target, node.value, node.start, node.end);
             case "Assignment":
                 if (node.operator === "INTDIV_ASSIGN") {
                     // Lucee rewrites `a \= b` as `a = a \ b` (04 §4.4).
@@ -1051,7 +1063,7 @@ class Adapter {
         }
     }
 
-    /** A struct key: a negative number is folded (`-1` is `NumberLiteral -1`, 04 §4.5). */
+    /** A struct key, or any `-1`: a negative number is folded (`NumberLiteral -1`, 04 §4.5). */
     structKey(key: Expression): LuceeNode {
         if (key.kind === "Unary" && key.operator === "NEGATE" && key.operand.kind === "NumberLiteral") {
             const raw = `-${key.operand.raw}`;
@@ -1334,8 +1346,8 @@ export interface Difference {
 /**
  * The differences between two normalised trees, with `path`s such as `body[0].right.value`.
  * A `range` missing on either side is not a difference (04 §8.5: skip nodes where either side
- * lacks a position). An end that Lucee puts after the whitespace that follows ours is the same
- * end. Paths in `skip`, and everything under them, are left out.
+ * lacks a position). An end that Lucee puts after the whitespace and block comments that follow
+ * ours is the same end. Paths in `skip`, and everything under them, are left out.
  */
 export function differences(
     ours: unknown,
@@ -1349,8 +1361,13 @@ export function differences(
             return;
         }
         if (path.endsWith(".range[1]") && typeof a === "number" && typeof b === "number" && b > a) {
-            // Lucee's end of an expression takes the whitespace after it (04 §5).
-            if (text.slice(a, b).trim() === "") {
+            // Lucee's end of an expression takes the whitespace and comments after it (04 §5).
+            if (
+                text
+                    .slice(a, b)
+                    .replace(/\/\*[\s\S]*?\*\//g, "")
+                    .trim() === ""
+            ) {
                 return;
             }
         }

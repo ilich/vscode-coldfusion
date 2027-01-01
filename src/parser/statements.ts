@@ -1148,7 +1148,7 @@ function parseCatch(ctx: ParserContext): Catch {
     ctx.skipTrivia("script");
     let type: string | undefined;
     let typeStart: number | undefined;
-    let variable: Identifier | Missing;
+    let variable: CatchVariable;
     const c = ctx.peek();
     const close = c === '"' || c === "'" ? quotedEnd(ctx, ctx.pos) : -1;
     const first = identifierEnd(ctx, ctx.pos);
@@ -1157,11 +1157,7 @@ function parseCatch(ctx: ParserContext): Catch {
         type = ctx.text.slice(typeStart, close - 1);
         takeSpan(ctx, close, "identifier");
         variable = catchVariable(ctx);
-    } else if (first > ctx.pos && char(ctx, triviaEnd(ctx, first)) === ")") {
-        // One word: it is the variable, and the type is any (02 §4.8).
-        variable = catchVariable(ctx);
     } else if (first > ctx.pos) {
-        typeStart = ctx.pos;
         let end = first;
         let text = ctx.text.slice(ctx.pos, first);
         for (;;) {
@@ -1177,31 +1173,48 @@ function parseCatch(ctx: ParserContext): Catch {
             text += `.${ctx.text.slice(s, e)}`;
             end = e;
         }
-        type = text;
-        takeSpan(ctx, end, "identifier");
-        variable = catchVariable(ctx);
+        if (char(ctx, triviaEnd(ctx, end)) === ")") {
+            // A name alone, dotted or not, is the variable, and the type is any (02 §4.8).
+            variable = catchVariable(ctx);
+        } else {
+            typeStart = ctx.pos;
+            type = text;
+            takeSpan(ctx, end, "identifier");
+            variable = catchVariable(ctx);
+        }
     } else {
-        variable = ctx.missing("a catch type");
+        variable = { expression: ctx.missing("a catch type"), declaresVar: false };
     }
     expect(ctx, ")");
     const body = parseBlockBody(ctx, "other");
-    const node: Catch = { kind: "Catch", start, end: body.end, variable, body };
+    const node: Catch = { kind: "Catch", start, end: body.end, variable: variable.expression, body };
     if (type !== undefined) {
         node.type = type;
         node.typeStart = typeStart;
     }
+    if (variable.declaresVar) {
+        node.declaresVar = true;
+    }
     return node;
 }
 
-function catchVariable(ctx: ParserContext): Identifier | Missing {
+interface CatchVariable {
+    expression: Expression;
+    declaresVar: boolean;
+}
+
+/** The catch variable: an expression, usually a name, after an optional `var` (02 §4.8). */
+function catchVariable(ctx: ParserContext): CatchVariable {
     ctx.skipTrivia("script");
-    const length = ctx.identifierLength();
-    if (length === 0) {
-        return ctx.missing("a variable name");
+    const declaresVar = atVar(ctx);
+    if (declaresVar) {
+        ctx.take("keyword", 3);
+        ctx.skipTrivia("script");
     }
-    const start = ctx.pos;
-    ctx.take("identifier", length);
-    return { kind: "Identifier", start, end: ctx.pos, name: ctx.text.slice(start, ctx.pos) };
+    if (ctx.identifierLength() === 0) {
+        return { expression: ctx.missing("a variable name"), declaresVar };
+    }
+    return { expression: parseExpression(ctx), declaresVar };
 }
 
 // Tag islands (02 §4.20) and static blocks (02 §4.14)
@@ -2118,7 +2131,10 @@ function tryMultipleTag(ctx: ParserContext, info: ScriptTagInfo, doc: DocComment
     ctx.take("keyword", info.name.length);
     const attributes = parseTagAttributes(ctx, {});
     const finish = parseTagEnd(ctx, info);
-    if (finish) {
+    // With no attribute, only a body, `;` or `{}` ends the tag: `query` alone on its line is a
+    // variable, so `query` then `.newQuery()` on the next line is a call (02 §5.3 step 7).
+    const ended = finish && (attributes.length > 0 || finish.body || /[;}]/.test(ctx.text[finish.end - 1] ?? ""));
+    if (finish && ended) {
         return scriptTag(start, finish.end, info.name, "statement", attributes, finish.body, taken);
     }
     if (attributes.length === 0) {
@@ -2128,6 +2144,9 @@ function tryMultipleTag(ctx: ParserContext, info: ScriptTagInfo, doc: DocComment
     }
     return scriptTag(start, expectTerminator(ctx, {}), info.name, "statement", attributes, undefined, taken);
 }
+
+/** The parses that are reading the value of a single-form tag (`trySingleTag`). */
+const inSingleValue = new WeakSet<ParserContext>();
 
 function trySingleTag(ctx: ParserContext, info: ScriptTagInfo): ScriptTag | undefined {
     const after = ctx.pos + info.name.length;
@@ -2177,7 +2196,20 @@ function trySingleTag(ctx: ParserContext, info: ScriptTagInfo): ScriptTag | unde
                 ctx.reset(mark);
                 return undefined;
             }
+            const errors = ctx.errors.length;
+            const outer = inSingleValue.has(ctx);
+            inSingleValue.add(ctx);
             const value = parseExpression(ctx);
+            if (!outer) {
+                inSingleValue.delete(ctx);
+            }
+            // An error in the value: Lucee reads the statement again as an expression, so
+            // `throw (type=(t), message="m")` is a call of throw() (02 §5.2 step 8). Only the
+            // outermost tag does, so nested ones can't make the parse exponential.
+            if (!outer && next === "(" && ctx.errors.length > errors) {
+                ctx.reset(mark);
+                return undefined;
+            }
             attributes.push({
                 kind: "Attribute",
                 start: value.start,

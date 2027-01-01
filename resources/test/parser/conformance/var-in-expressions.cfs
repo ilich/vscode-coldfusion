@@ -1,0 +1,4 @@
+while ( ( var c = r.read() ) != -1 ) { n++; }
+x = var y = 1;
+var a = var b = f();
+z = var w;

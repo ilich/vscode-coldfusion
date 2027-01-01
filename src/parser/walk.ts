@@ -15,6 +15,7 @@ function isNode(value: unknown): value is Node {
 const SOURCE_ORDER: { readonly [K in Node["kind"]]?: readonly (keyof Extract<Node, { kind: K }> & string)[] } = {
     Tag: ["attributes", "expression", "body", "script", "endTag"],
     VarStatement: ["target", "value"],
+    VarExpression: ["target", "value"],
     If: ["test", "consequent", "alternate"],
     While: ["test", "body"],
     DoWhile: ["body", "test"],
@@ -33,7 +34,7 @@ const SOURCE_ORDER: { readonly [K in Node["kind"]]?: readonly (keyof Extract<Nod
     Index: ["object", "index"],
     Call: ["callee", "arguments", "listener"],
     StaticAccess: ["object", "member"],
-    New: ["target", "arguments", "component"],
+    New: ["target", "arguments", "component", "listener"],
     Binary: ["left", "right"],
     Assignment: ["target", "value"],
     Conditional: ["test", "consequent", "alternate"],

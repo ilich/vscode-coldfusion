@@ -448,7 +448,8 @@ typed tag attributes, `cfquery` output, dynamic `new`. Casts of literals are nor
   (`Identifier X`, no `TemplateLiteral`, no `quoteChar`; `LDEV6017.cfc`, `LDEV6018.cfc`).
 - **NumberLiteral** `{raw, value}`: `raw` = source digits as written (`"1"`, `"1.5"`), `value` = a big-decimal number
   (serialises as a JSON number) (`LitNumberImpl.java:65-92,162-167`). A negative key `-1` in a struct is reported
-  as `NumberLiteral -1` (`LDEV6028.cfc`) - the sign is folded.
+  as `NumberLiteral -1` (`LDEV6028.cfc`) - the sign is folded. The same holds anywhere: probed on Lucee 7.1.2.195,
+  `x = -1` and `y = - 2.5` give `NumberLiteral` with raw `"-1"` and `"-2.5"`, while `-a` stays a `UnaryExpression`.
 - **IntegerLiteral** / **LongLiteral** `{value}` (probed: ordinary source, even `12345678901` or a numeric `switch`, gives `NumberLiteral`; see §9 item 5): compiler-generated numbers (e.g. native switch, evaluated values),
   no `raw`. Lucee fixed `cachedWithin` to show the source expression instead of an evaluated `LongLiteral`
   (`LDEV6029.cfc`).
@@ -540,7 +541,7 @@ does not rewrite `cfquery` bodies (`evaluator/impl/Query.java:61`); does not com
 - Quirks found by comparing the conformance goldens with our parser (Lucee 7.1.2.195); none of these positions
   is compared (§8.5):
   - an expression's `end` takes the whitespace after it (`x = 1`: `Identifier X` is 0..2; `1 + 2`: the `1` ends
-    after the space);
+    after the space), and the comments there too (`<cfset b = 1 /* note */ >`: the `1` ends before the `>`);
   - a member chain or a call on one ends where its **first** name ends (`a.b.c = d`: the left side is 0..1;
     `a.b().c()` ends at 1), plus whitespace;
   - a script statement starts after its keyword: `if (`, `for (`, `switch (`, `while (` start at the test,
@@ -691,7 +692,7 @@ Apply to both trees:
 - Phase 2: compare `start.offset`/`end.offset` only, on node types where Lucee is reliable. Checked against the
   goldens (§5, quirks), those are: literals (`StringLiteral`, `NumberLiteral`, `BooleanLiteral`, `NullLiteral`),
   wherever they stand, attribute values included; a plain `Identifier` (not a link of a member chain), with its
-  `end` allowed to take the whitespace after it; and `CFMLTag`s in template code (not in script, where a tag
+  `end` allowed to take the whitespace and comments after it; and `CFMLTag`s in template code (not in script, where a tag
   starts after its name), with a tag that has no end tag where it could have one ending after its name. Top-level
   script statements, assignment sides and call arguments are **not** reliable (statement starts after keywords,
   member chains ending after their first name). Skip text statements (merge quirk, `##` start quirk), quasis, and

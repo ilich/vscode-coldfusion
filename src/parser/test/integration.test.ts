@@ -73,6 +73,14 @@ describe("integration: the parsers inside each other", () => {
     });
 });
 
+describe("integration: the real tag table", () => {
+    it("knows Lucee's hidden core tags, such as admin in script", () => {
+        const result = parseReal('admin action="getMappings" type="web" password="p" returnVariable="m";', "script");
+        assert.deepEqual(errorsOf(result), []);
+        assert.equal(dump(result.root.body[0]).startsWith("(ScriptTag admin statement"), true);
+    });
+});
+
 describe("integration: the fixture files", () => {
     for (const file of fixtures()) {
         it(`parses ${file.name} (${file.kind}) with no errors`, () => {

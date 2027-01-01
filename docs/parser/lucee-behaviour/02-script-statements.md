@@ -486,6 +486,13 @@ as a *local-scope declaration*:
 
 See `Expr:1824-1837`.
 
+Because this is the expression parser, `var` works inside any expression, not
+only at the start of a statement. Probed on Lucee 7.1.2.195: `x = var y = 1`,
+`var a = var b = f()`, `f(var y = 1)` and `while ((var c = r.read()) != -1)`
+all compile; Lucee's tree shows the inner declaration as an assignment to
+`LOCAL.Y` with `declaration: "var"`, and `x = var y` as `LOCAL.Y` with
+`origin: "var"`.
+
 The statement layer adds one rule (`Script:2578-2585`): if the **whole
 expression statement is a plain variable reference with only dot or bracket
 members** (no call, no assignment), it becomes an **assignment of the empty
@@ -622,7 +629,12 @@ lbl: for (x in arr) { if (x) continue lbl; }
     parsed as a full expression** (normally a simple name).
   * **One word only.** If `)` immediately follows the first word, the parser
     rewinds and re-reads that word as the *variable*. The type becomes `any`
-    (`Script:2702-2709`).
+    (`Script:2702-2709`). The same holds for a dotted name: probed on Lucee
+    7.1.2.195, `catch (local.e)` has type `any` and the variable `local.e`.
+  * Since the variable is an expression, it may be dotted (`catch (any
+    local.e)`) or declared local with `var` (`catch (any var e)`, where Lucee's
+    tree shows `LOCAL.E` with `origin: "var"`). `catch (var e)` has the type
+    `var` and the variable `e`. All probed on Lucee 7.1.2.195.
   * Then `)` is required, followed by one `Statement` as the body.
 * `finally` (same follow rule as `try`), then one `Statement`.
 * A try needs at least one catch **or** a finally. Neither is a hard error.
@@ -633,6 +645,8 @@ catch (MyApp.NotFound e) { … }      // dotted type
 catch ("database" e) { … }          // string type
 catch (any e) { rethrow; }
 catch (e) { … }                     // type any, variable e
+catch (local.e) { … }               // type any, variable local.e
+catch (any var e) { … }             // variable e, declared local
 finally { cleanup(); }
 ```
 
@@ -1185,7 +1199,9 @@ Rule (`Script:2238-2389`):
    named-attribute path), the rule declines.
 7. The body or the terminator follows (§5.4).
 8. **Fallbacks on error:** if anything throws, the parser rewinds and tries an
-   **expression statement**. If that also fails, it tries the **multiple
+   **expression statement**. Probed on Lucee 7.1.2.195: `throw ( type=( t ),
+   message="m" );` is a call of the `throw()` function with two named
+   arguments, because the single value `( type=( t )` stops at the `,`. If that also fails, it tries the **multiple
    form**. If that fails too, it reports the *first* error.
 
 ### 5.3 Generic form: multiple-attribute tags (`type=multiple`)
@@ -1227,7 +1243,11 @@ Rule (`Script:1531-1640`):
      with a "default" flag.
 6. The body or the terminator follows (§5.4).
 7. **Fallbacks on error.** If the error happened **before any attribute name
-   was read**, the parser rewinds and tries an expression statement. Once an
+   was read**, the parser rewinds and tries an expression statement. A tag
+   with no attribute and no body is a tag only when `;` (or `{}`) follows:
+   otherwise it is read again as an expression. Probed on Lucee 7.1.2.195:
+   `lock` alone on its line (before `}`) is the variable `lock`, and `query`
+   followed by `.newQuery()` on the next line is the call `query.newQuery()`. Once an
    attribute name has been read, the error is final. For component and
    interface tags the error is wrapped as a component error (§7).
 

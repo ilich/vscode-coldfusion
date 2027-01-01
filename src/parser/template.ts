@@ -251,9 +251,13 @@ function atTagClose(ctx: ParserContext): boolean {
 function parseHashed(ctx: ParserContext, tagEnd: boolean): Expression {
     ctx.take("hash", 1);
     const expression = ctx.withFlags({ inHash: true }, () => parseExpression(ctx, { hashEnd: true, tagEnd }));
+    // Whitespace, line breaks included, and comments may come before the closing `#` (03 §6.1).
+    const mark = ctx.mark();
+    ctx.skipTrivia("script");
     if (ctx.peek() === "#") {
         ctx.take("hash", 1);
     } else {
+        ctx.reset(mark);
         ctx.error("expected", 'expected "#"', ctx.pos, ctx.pos);
     }
     return expression;
@@ -509,7 +513,13 @@ function parseExpressionAttribute(ctx: ParserContext, tag: Tag): void {
         }
     }
     tag.expression = ctx.withFlags({ inTagAttribute: true }, () => parseExpression(ctx, { tagEnd: true }));
-    ctx.skipTrivia("tag");
+    // The expression's own comments may come before the `>`: `<cfset x = f() /* note */ >` (01 §4.1).
+    const mark = ctx.mark();
+    ctx.skipTrivia("script");
+    if (!atTagClose(ctx)) {
+        ctx.reset(mark);
+        ctx.skipTrivia("tag");
+    }
     if (!ctx.eof && !atTagClose(ctx) && !atTag(ctx)) {
         // The skipped text stays inside the tag's range, as error tokens, with no node.
         ctx.recover((c) => c.peek() === ">" || atTagClose(c) || atTag(c), { atLeastOne: true });
