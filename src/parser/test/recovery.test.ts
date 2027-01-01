@@ -281,6 +281,22 @@ describe("recovery: regressions", () => {
         assert.ok(elapsed < 10 * baseline + 500, `${elapsed.toFixed(0)} ms, baseline ${baseline.toFixed(0)} ms`);
     });
 
+    it("parses many unclosed block comments in linear time", () => {
+        for (const [kind, unclosed, closed] of [
+            ["template", "<cfset x = 1 /* note >\n", "<cfset x = 1 /* note */>\n"],
+            ["template", "<cfoutput>#x /* #</cfoutput>\n", "<cfoutput>#x /* */#</cfoutput>\n"],
+            ["script", "```<cfset x = 1 /* n>``` y = 1;\n", "```<cfset x = 1 /* n */>``` y = 1;\n"],
+        ] as const) {
+            const baseline = timed(closed.repeat(20_000), kind, closed);
+            const elapsed = timed(unclosed.repeat(20_000), kind, unclosed);
+            // Quadratic was about 6 s for each at this size, against about 50 ms for the baseline.
+            assert.ok(
+                elapsed < 10 * baseline + 500,
+                `${JSON.stringify(unclosed)}: ${elapsed.toFixed(0)} ms, baseline ${baseline.toFixed(0)} ms`,
+            );
+        }
+    });
+
     it("parses many distinct free-body tags in linear time", () => {
         const n = 40_000;
         const time = (text: string): number => {

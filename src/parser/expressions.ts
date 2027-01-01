@@ -133,7 +133,7 @@ function triviaEnd(ctx: ParserContext, i: number): number {
                 i++;
             }
         } else if (c === 47 && code(ctx, i + 1) === 42) {
-            const close = text.indexOf("*/", i + 2);
+            const close = ctx.commentClose(i + 2);
             i = close < 0 || close + 2 > ctx.end ? ctx.end : close + 2;
         } else if (c === 60 && text.startsWith("<!---", i)) {
             i = scanCfmlComment(text, i, ctx.end).end;
