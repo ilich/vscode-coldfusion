@@ -1,4 +1,6 @@
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, it } from "node:test";
 import type { DocsFile } from "../../docs/docsFile";
 import {
@@ -525,5 +527,23 @@ describe("walk and the test helpers", () => {
             children(fn).map((n) => n.kind),
             ["DocComment", "TypeName", "Identifier", "Block"],
         );
+    });
+});
+
+describe("parser imports", () => {
+    it("imports only its own modules and the docs file types, so it runs outside VS Code", () => {
+        const dir = path.join(__dirname, "..", "..", "..", "src", "parser");
+        for (const file of fs.readdirSync(dir).filter((name) => name.endsWith(".ts"))) {
+            const text = fs.readFileSync(path.join(dir, file), "utf8");
+            for (const match of text.matchAll(/^(import|export)\b[^;]*?from\s+"([^"]+)"/gms)) {
+                const [statement, , specifier] = match;
+                const allowed =
+                    specifier.startsWith("./") ||
+                    (specifier === "../docs/docsFile" && statement.startsWith("import type"));
+                assert.ok(allowed, `${file} imports "${specifier}"`);
+            }
+
+            assert.doesNotMatch(text, /\brequire\(|\bimport\(/, `${file} loads a module at run time`);
+        }
     });
 });
